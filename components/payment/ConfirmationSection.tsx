@@ -1,8 +1,8 @@
 'use client'
 import PaymentSection from "./PaymentSection"
 import { useStripe, useElements, CardNumberElement } from "@stripe/react-stripe-js"
-import { useParams } from "next/navigation"
-import { useTransition } from "react"
+import { useRouter, useParams } from "next/navigation"
+import { useState, useTransition } from "react"
 import { rentCar, RentCarDTO } from "../../lib/actions"
 import {createPaymentIntent} from "../../lib/actions"
 import { useFormContext } from "react-hook-form"
@@ -10,43 +10,62 @@ import { PaymentFormValues } from "../../lib/validations/payment"
 
 
 export default function ConfirmationSection() {
+    const router = useRouter()
+    const [submitError, setSubmitError] = useState<string | null>(null)
     const stripe = useStripe()
     const elements = useElements()
     const params = useParams<{id: string}>()
     const [isPending, startTransition] = useTransition()
-    const { handleSubmit } = useFormContext<PaymentFormValues>();
+    const { handleSubmit, reset } = useFormContext<PaymentFormValues>();
     const { id } = params
 
 
     //когда отправляет запрос
     async function onSubmit(data: PaymentFormValues) {
         if (!stripe || !elements || !id) return;
-
+        
+        setSubmitError(null) // Очищаем старую ошибку при новой попытке
 
         startTransition(async () => {
-            const clientSecret = await createPaymentIntent(id);
-            const card = elements.getElement(CardNumberElement)
+            try {
+                const dateValidationObject = {
+                    carId: id,
+                    currentPUD: `${data.pickUpDate}T${data.pickUpTime}`,
+                    currentDOD: `${data.dropOffDate}T${data.dropOffTime}`,
+                }
+                const clientSecret = await createPaymentIntent(dateValidationObject);
+                const card = elements.getElement(CardNumberElement)
 
-            const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
+                const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
                     payment_method: { card: card! }
                 })
 
-            if (error || !paymentIntent)  return;
+                if (error || !paymentIntent) {
+                    throw new Error(error?.message || "Stripe payment failed")
+                }
 
-            const contractInfo: RentCarDTO = {
-                carId: id,
-                paymentIntentId: paymentIntent.id,
-                formData: data
+                const contractInfo: RentCarDTO = {
+                    carId: id,
+                    paymentIntentId: paymentIntent.id,
+                    formData: data
+                }
+                
+                await rentCar(contractInfo)
+
+                // 1. Очищаем все поля формы
+                reset() 
+                
+                // 2. Очищаем форму в самом Stripe (чтобы номер карты пропал)
+                elements.getElement(CardNumberElement)?.clear()
+
+                // 3. Выполняем клиентский редирект
+                router.push("/profile")
+
+            } catch (err: any) {
+                // Перехватываем throw new Error(...) из Server Actions
+                setSubmitError(err.message || "Something went wrong. Please try again.")
             }
-            
-            await rentCar(contractInfo)
-
-            
-            })
-
-        
-
-        
+        })
     }
 
     return (
@@ -63,11 +82,18 @@ export default function ConfirmationSection() {
                 </label>
             </div>
 
+            {submitError && (
+                <div className="text-s-8 font-semibold text-red-500">
+                    {submitError}
+                </div>
+            )}
+
             <button 
-            onClick={handleSubmit(onSubmit)}
-            disabled={isPending}
-            type="button" 
-            className="btn w-[140px] h-[56px] rounded-[10px]! bg-primary-500 text-s-8 font-bold tracking-[-0.32px] text-white disabled:opacity-60">
+                onClick={handleSubmit(onSubmit)}
+                disabled={isPending}
+                type="button" 
+                className="btn w-[140px] h-[56px] rounded-[10px] bg-primary-500 text-s-8 font-bold tracking-[-0.32px] text-white disabled:opacity-60"
+            >
                 {isPending ? <span>Loading...</span> : <span>Rent Now</span>}
             </button>
 

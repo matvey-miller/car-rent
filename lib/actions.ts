@@ -105,9 +105,16 @@ export async function rentCar(payInfo: RentCarDTO) {
     //проверка платежного контракта и айди машины
     const intentId = payInfo.paymentIntentId
     const carId = payInfo.carId
+    const pickUpDate = `${payInfo.formData.pickUpDate}T${payInfo.formData.pickUpTime}`
+    const dropOffDate = `${payInfo.formData.dropOffDate}T${payInfo.formData.dropOffTime}`
 
     const currentPaymentIntent = await stripe.paymentIntents.retrieve(intentId)
-    if (currentPaymentIntent.status !== 'succeeded' || currentPaymentIntent.metadata.carId !== carId) {
+    if (
+        currentPaymentIntent.status !== 'succeeded' ||
+        currentPaymentIntent.metadata.carId !== carId ||
+        currentPaymentIntent.metadata.pickUpDate !== pickUpDate ||
+        currentPaymentIntent.metadata.dropOffDate !== dropOffDate
+    ) {
         throw new Error("Payment was declined")
     }
 
@@ -119,6 +126,8 @@ export async function rentCar(payInfo: RentCarDTO) {
     if (!car) {
         throw new Error("Car is not found")
     }
+
+
 
 
     //проверка на цену машины
@@ -160,17 +169,27 @@ export async function rentCar(payInfo: RentCarDTO) {
         body: JSON.stringify(rentObject),
     })
 
-    redirect("/profile")
 }   
 
 
-export async function createPaymentIntent(carId: string) {
+interface DateValidationObject {
+    carId: string,
+    currentPUD: string,
+    currentDOD: string,
+}
+
+export async function createPaymentIntent(dateValidationObject: DateValidationObject ) {
+    const carId = dateValidationObject.carId
 
     const car = await getCar(carId)
 
     if (!car) {
         throw new Error("Car is not found")
     }
+
+    //если нет то выбросит ошибку
+    await validateDates(dateValidationObject)
+
 
     const amountInCents = car.pricePerDay * 100
 
@@ -179,9 +198,44 @@ export async function createPaymentIntent(carId: string) {
         currency: "usd",
         metadata: {
             carId: carId,
+            pickUpDate: dateValidationObject.currentPUD,
+            dropOffDate: dateValidationObject.currentDOD,
         }
     });
 
     //возвращаем ключ для фронтенда, чтобы страйп принимал транзакции без моего участия. (напрямую, я данных карточки не вижу)
     return paymentIntent.client_secret
+}
+
+
+
+export async function validateDates({carId, currentPUD, currentDOD} : DateValidationObject) {
+    const res = await fetchOk(`${API_URL}/rentals?carId=${carId}`)
+    const allRentals: NewRentalTransaction[] = await res.json()
+
+    const reqStart = new Date(currentPUD).getTime();
+    const reqEnd = new Date(currentDOD).getTime();
+    const now = Date.now(); // Текущее время в миллисекундах
+
+    // 1. Запрет бронирования в прошлом
+    if (reqStart < now) {
+        throw new Error("Pick-up date cannot be in the past");
+    }
+
+    // 2. Дата сдачи должна быть строго позже даты получения
+    if (reqEnd <= reqStart) {
+        throw new Error("Drop-off date must be after pick-up date");
+    }
+
+    for (const rental of allRentals) {
+        const bookedStart = new Date(rental.pickUpDate).getTime();
+        const bookedEnd = new Date(rental.dropOffDate).getTime();
+        
+        if (bookedStart <= reqEnd && bookedEnd >= reqStart) {
+            throw new Error ("This car is already booked in this time")
+        }
+    
+    }
+
+
 }
