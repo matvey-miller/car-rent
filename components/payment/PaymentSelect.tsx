@@ -1,5 +1,6 @@
 import { useFormContext } from "react-hook-form";
 import { PaymentFormValues } from "../../lib/validations/payment";
+import { CITIES } from "../../data/locations";
 
 interface PaymentSelectProps {
     label: string;
@@ -20,9 +21,8 @@ export default function PaymentSelect({ label, name, placeholder }: PaymentSelec
                 defaultValue="" 
                 {...register(name)}
                 className="payment-field payment-select">
-                    <option value="" disabled>{placeholder}</option>
-                    <option value="Berlin">Berlin</option>
-                    <option value="Munich">Munich</option>
+                        <option value="" disabled>Select your city</option>
+                        {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
                 <img
                     src="/rental-details/arrow-down.svg"

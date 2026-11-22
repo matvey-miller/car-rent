@@ -21,7 +21,10 @@ export default function Home() {
             <div className="flex flex-col gap-[32px] w-[1312px] m-auto">
 
                 <AdvertisementSection/>
-                <RentalDetailsSection/>
+                <Suspense fallback={<div className="w-[1312px] h-[132px] bg-secondary-100 rounded-[10px]"></div>}>
+                    <RentalDetailsSection/>
+                </Suspense>
+                
                 <CarsCategorySection title="Popular Car" action={{buttonLabel: "View All", href: "/category?category=popular"}}  className="mt-[4px]"/>
 
                 <Suspense fallback={<CarCardsGridSkeleton count={4} columns={4} />}>

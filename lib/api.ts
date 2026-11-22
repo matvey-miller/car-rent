@@ -3,6 +3,7 @@
 import type { Car } from "../data/cars"
 import type { Review } from "../data/reviews"
 import { fetchOk, API_URL } from "./utils"
+import { NewRentalTransaction } from "../data/rentals";
 
 export interface CarFilters {
     types: string[];
@@ -11,6 +12,11 @@ export interface CarFilters {
     category?: Car["category"];
     ids?: string[];
     q?: string;
+    // Наш новый контракт
+    dateRange?: {
+        start: string;
+        end: string;
+    };
 }
 
 export const CARS_PER_PAGE = 9
@@ -42,12 +48,36 @@ function capacityPattern(capacities: string[]): string {
     return `^(${parts.join("|")}) People$`
 }
 
-export async function getCarsPage(limit: number, filters: CarFilters): Promise<{ cars: Car[]; total: number }>
-{
+export async function getCarsPage(limit: number, filters: CarFilters): Promise<{ cars: Car[]; total: number }> {
     const query = new URLSearchParams({_limit: String(limit)})
 
-    filters.types.forEach((type) => query.append('type', type));
+    // 1. Блок фильтрации по датам
+    if (filters.dateRange) {
+        const reqStart = new Date(filters.dateRange.start).getTime();
+        const reqEnd = new Date(filters.dateRange.end).getTime();
 
+        // Получаем все транзакции
+        const rentalsRes = await fetchOk(`${API_URL}/rentals`, { cache: "no-store" });
+        const allRentals: NewRentalTransaction[] = await rentalsRes.json();
+
+        const busyCarIds = new Set<string>(); // Используем Set, чтобы ID не дублировались
+
+        for (const rental of allRentals) {
+            const bookedStart = new Date(rental.pickUpDate).getTime();
+            const bookedEnd = new Date(rental.dropOffDate).getTime();
+
+            // Если есть пересечение — машина занята
+            if (reqStart < bookedEnd && bookedStart < reqEnd) {
+                busyCarIds.add(rental.carId);
+            }
+        }
+
+        // Исключаем занятые ID из выдачи json-server
+        busyCarIds.forEach((id) => query.append("id_ne", id));
+    }
+
+    // 2. Стандартные фильтры
+    filters.types.forEach((type) => query.append('type', type));
     filters.ids?.forEach((id) => query.append("id", id));
 
     const capacities = filters.capacities.filter((value) => /^\d+$/.test(value))
@@ -71,9 +101,7 @@ export async function getCarsPage(limit: number, filters: CarFilters): Promise<{
     return {
         cars: await res.json(),
         total: Number(res.headers.get("X-Total-Count"))
-
     }
-    
 }
 
 export async function getCarsByIds(ids: string[]): Promise<Car[]> {

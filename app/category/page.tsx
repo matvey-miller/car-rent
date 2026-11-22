@@ -17,6 +17,11 @@ interface CategoryPageProps {
         category?: string;
         id?: string | string[];
         q?: string;
+        // Новые ключи из URL
+        puDate?: string;
+        puTime?: string;
+        doDate?: string;
+        doTime?: string;
     }>;
 }
 
@@ -32,7 +37,9 @@ export default function CategoryPage({ searchParams }: CategoryPageProps) {
             </Suspense>
 
             <div className="flex-1 flex flex-col gap-[36px] p-[32px]">
-                <RentalDetailsSection compact />
+                <Suspense fallback={<div className="w-[1001px] h-[132px] bg-secondary-100 rounded-[10px]"></div>}>
+                    <RentalDetailsSection compact/>
+                </Suspense>
 
                 <Suspense fallback={
                     <>
@@ -49,7 +56,10 @@ export default function CategoryPage({ searchParams }: CategoryPageProps) {
 
 async function CategoryCars({ searchParams }: CategoryPageProps) {
     const rawParams = await searchParams
-    const { limit, type, capacity, maxPrice: maxPriceParam, category: categoryParam, id, q} = rawParams
+    const { 
+        limit, type, capacity, maxPrice: maxPriceParam, category: categoryParam, 
+        id, q, puDate, puTime, doDate, doTime 
+    } = rawParams
 
     const count = Math.max(Number(limit) || CARS_PER_PAGE, CARS_PER_PAGE)
     const types = toArray(type)
@@ -59,7 +69,20 @@ async function CategoryCars({ searchParams }: CategoryPageProps) {
     const ids = toArray(id)
     const searchQuery = typeof q === 'string' ? q : Array.isArray(q) ? q[0] : undefined
 
-    const { cars, total } = await getCarsPage(count, { types, capacities, maxPrice, category, ids, q: searchQuery})
+    const getStr = (val?: string | string[]) => typeof val === 'string' ? val : Array.isArray(val) ? val[0] : undefined;
+
+    const puD = getStr(puDate);
+    const puT = getStr(puTime);
+    const doD = getStr(doDate);
+    const doT = getStr(doTime);
+
+    // 1. Формируем dateRange с гарантированно строковыми значениями
+    const dateRange = (puD && puT && doD && doT) 
+        ? { start: `${puD}T${puT}`, end: `${doD}T${doT}` } 
+        : undefined;
+
+    // 2. Передаем dateRange в функцию
+    const { cars, total } = await getCarsPage(count, { types, capacities, maxPrice, category, ids, q: searchQuery, dateRange })
 
     // Автоматически переносим все текущие параметры из URL и обновляем только limit
     const nextParams = new URLSearchParams()
