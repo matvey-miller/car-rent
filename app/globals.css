@@ -11,6 +11,7 @@
                           Car cards, Show more
    5. CATEGORY PAGE ..... Filter sidebar, Detail car, Car gallery
    6. PAYMENT PAGE
+   7. BOOKING PAGE
    ========================================================================== */
 
 
@@ -612,5 +613,55 @@
   width: 100%;
   height: 100%;
   opacity: 0;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   7. BOOKING PAGE (Manage Booking)
+   Только внешний вид: layout (flex/grid) оставляем в Tailwind,
+   иначе эти стили без @layer перебьют md:/lg: варианты
+   ========================================================================== */
+
+.booking-card {
+  border-radius: 10px;
+  background-color: var(--white);
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.booking-card-title {
+  font-size: var(--text-s-6);
+  font-weight: 600;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+  color: var(--secondary-500);
+}
+
+/* серая подпись */
+.booking-label {
+  font-size: var(--text-s-9);
+  font-weight: 500;
+  line-height: 21px;
+  letter-spacing: -0.02em;
+  color: var(--secondary-300);
+}
+
+/* значение рядом с подписью */
+.booking-value {
+  font-size: var(--text-s-9);
+  font-weight: 600;
+  line-height: 21px;
+  letter-spacing: -0.02em;
+  color: var(--secondary-500);
+}
+
+/* кнопки панели действий (цвета и рамки — в Tailwind, у каждой свои) */
+.booking-btn {
+  width: 100%;
+  height: 44px;
+  gap: 8px;
+  font-size: var(--text-s-8);
+  font-weight: 600;
+  letter-spacing: -0.02em;
   cursor: pointer;
 }

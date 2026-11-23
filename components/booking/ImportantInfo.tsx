@@ -1,0 +1,42 @@
+import { Fuel, Gauge, QrCode } from "lucide-react"
+import type { Booking } from "../../data/booking"
+
+export default function ImportantInfo({ booking }: { booking: Booking }) {
+    const rows = [
+        { icon: Fuel, label: "Fuel policy", value: booking.fuelPolicy },
+        { icon: Gauge, label: "Mileage limit", value: booking.mileageLimit },
+    ]
+
+    return (
+        <section className="booking-card flex flex-col gap-6">
+            <h2 className="booking-card-title">Important Information</h2>
+
+            <div className="flex flex-col gap-4">
+                {rows.map(({ icon: Icon, label, value }) => (
+                    <div key={label} className="flex items-center justify-between gap-4 h-[28px]">
+                        <div className="flex items-center gap-2 text-secondary-300">
+                            <Icon className="w-[24px] h-[24px]" aria-hidden="true" />
+                            <span className="booking-label">{label}</span>
+                        </div>
+                        <span className="booking-value">{value}</span>
+                    </div>
+                ))}
+            </div>
+
+            <div className="h-px w-full bg-secondary-100" />
+
+            {/* ключи: QR-заглушка + PIN */}
+            <div className="flex items-center gap-4">
+                <div className="w-[96px] h-[96px] shrink-0 rounded-[10px] border border-dashed border-secondary-200 bg-bg-color flex items-center justify-center text-secondary-300">
+                    <QrCode className="w-[40px] h-[40px]" aria-label="QR code placeholder" />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                    <span className="booking-label">Key pick-up PIN</span>
+                    {/* tracking-[0.3em] разносит цифры, как буквы в заголовках фильтров */}
+                    <span className="text-s-2 font-bold leading-[1.2] tracking-[0.3em] text-secondary-500">{booking.pin}</span>
+                </div>
+            </div>
+        </section>
+    )
+}
