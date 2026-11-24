@@ -1,7 +1,12 @@
 import { MapPin } from "lucide-react"
-import type { Booking, BookingPoint } from "../../data/booking"
+import type { BookingPoint } from "../../data/booking"
 
-export default function BookingMap({ booking }: { booking: Booking }) {
+interface BookingMapProps {
+    pickUp: BookingPoint;
+    dropOff: BookingPoint;
+}
+
+export default function BookingMap({ pickUp, dropOff }: BookingMapProps) {
     return (
         <section className="booking-card flex flex-col gap-6">
             <h2 className="booking-card-title">Rental Route</h2>
@@ -13,9 +18,9 @@ export default function BookingMap({ booking }: { booking: Booking }) {
             </div>
 
             <div className="flex flex-col gap-6">
-                <RoutePoint title="Pick - Up" number={1} point={booking.pickUp} />
+                <RoutePoint title="Pick - Up" number={1} point={pickUp} />
                 <div className="h-px w-full bg-secondary-100" />
-                <RoutePoint title="Drop - Off" number={2} point={booking.dropOff} />
+                <RoutePoint title="Drop - Off" number={2} point={dropOff} />
             </div>
         </section>
     )

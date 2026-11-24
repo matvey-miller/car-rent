@@ -8,6 +8,7 @@ export const config = {
         "/profile/:path*",
         "/favorites/:path*",
         "/recent/:path*",
-        "/payment/:path*"
+        "/payment/:path*",
+        "/my-rentals/:path*"
     ]
 }

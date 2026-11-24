@@ -1,6 +1,22 @@
-import { CalendarPlus, FileDown, Share2, XCircle } from "lucide-react"
+'use client'
 
-export default function BookingActions() {
+import { useState } from "react"
+import { CalendarPlus, FileDown, Share2, XCircle } from "lucide-react"
+import type { BookingStatus } from "../../data/booking"
+import CancelBookingModal from "./CancelBookingModal"
+
+interface BookingActionsProps {
+    status: BookingStatus;
+}
+
+export default function BookingActions({ status }: BookingActionsProps) {
+    const [isModalOpen, setIsModalOpen] = useState(false)
+
+    function handleConfirmCancel() {
+        // Сюда ты подключишь вызов своей функции cancelBooking из actions
+        setIsModalOpen(false)
+    }
+
     return (
         <section className="booking-card flex flex-col gap-6">
             <h2 className="booking-card-title">Actions</h2>
@@ -22,13 +38,27 @@ export default function BookingActions() {
                 </button>
             </div>
 
-            <div className="h-px w-full bg-secondary-100" />
+            {status === "upcoming" && (
+                <>
+                    <div className="h-px w-full bg-secondary-100" />
 
-            {/* опасное действие: отделено линией и покрашено в красный outlined */}
-            <button type="button" className="btn booking-btn border border-[#FF4423] text-[#FF4423]">
-                <XCircle className="w-[20px] h-[20px]" aria-hidden="true" />
-                Cancel Booking
-            </button>
+                    {/* опасное действие: отделено линией и покрашено в красный outlined */}
+                    <button
+                        type="button"
+                        onClick={() => setIsModalOpen(true)}
+                        className="btn booking-btn border border-[#FF4423] text-[#FF4423]"
+                    >
+                        <XCircle className="w-[20px] h-[20px]" aria-hidden="true" />
+                        Cancel Booking
+                    </button>
+
+                    <CancelBookingModal
+                        isOpen={isModalOpen}
+                        onClose={() => setIsModalOpen(false)}
+                        onConfirm={handleConfirmCancel}
+                    />
+                </>
+            )}
         </section>
     )
 }

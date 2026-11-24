@@ -1,8 +1,53 @@
-import type { Booking } from "../../data/booking"
+'use client'
+
+import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import type { BookingPoint, BookingStatus } from "../../data/booking"
+import { calculateTimeState, getLiveStatus, type TimeState } from "../../lib/booking-time"
 import PenaltyAlert from "./PenaltyAlert"
 
-export default function RentalTimeCard({ booking }: { booking: Booking }) {
-    const isOverdue = booking.status === "overdue"
+interface RentalTimeCardProps {
+    pickUpISO: string;
+    dropOffISO: string;
+    pickUp: BookingPoint;
+    dropOff: BookingPoint;
+    status: BookingStatus;
+    pricePerDay: number;
+}
+
+export default function RentalTimeCard({
+    pickUpISO,
+    dropOffISO,
+    pickUp,
+    dropOff,
+    status,
+    pricePerDay,
+}: RentalTimeCardProps) {
+
+    
+    const router = useRouter()
+
+    const [timeState, setTimeState] = useState<TimeState>(() =>
+        calculateTimeState(pickUpISO, dropOffISO, status, pricePerDay)
+    )
+
+    useEffect(() => {
+        function tick() {
+            const liveStatus = getLiveStatus(pickUpISO, dropOffISO, status)
+            setTimeState(calculateTimeState(pickUpISO, dropOffISO, liveStatus, pricePerDay))
+
+            if (liveStatus !== status) {
+                router.refresh()
+            }
+        }
+
+        tick()
+        const interval = setInterval(tick, 15_000)
+
+        return () => clearInterval(interval)
+    }, [pickUpISO, dropOffISO, status, pricePerDay, router])
+
+    const isOverdue = status === "overdue"
 
     return (
         <section className="booking-card flex flex-col gap-6">
@@ -10,33 +55,32 @@ export default function RentalTimeCard({ booking }: { booking: Booking }) {
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="booking-card-title">Rental Time</h2>
                 <span className={`text-s-6 font-bold tracking-[-0.02em] ${isOverdue ? "text-[#FF4423]" : "text-secondary-500"}`}>
-                    {booking.timeLabel}
+                    {timeState.timeLabel}
                 </span>
             </div>
 
             <div className="flex flex-col gap-3">
                 <div
                     role="progressbar"
-                    aria-valuenow={booking.progress}
+                    aria-valuenow={timeState.progress}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     className="h-[12px] w-full overflow-hidden rounded-full bg-secondary-100"
                 >
-                    {/* ширина зависит от данных, поэтому inline style, а не класс */}
                     <div
                         className={`h-full rounded-full ${isOverdue ? "bg-[#FF4423]" : "bg-primary-500"}`}
-                        style={{ width: `${booking.progress}%` }}
+                        style={{ width: `${timeState.progress}%` }}
                     />
                 </div>
 
                 <div className="flex justify-between gap-4">
-                    <span className="booking-label">{booking.pickUp.date}, {booking.pickUp.time}</span>
-                    <span className="booking-label text-right">{booking.dropOff.date}, {booking.dropOff.time}</span>
+                    <span className="booking-label">{pickUp.date}, {pickUp.time}</span>
+                    <span className="booking-label text-right">{dropOff.date}, {dropOff.time}</span>
                 </div>
             </div>
 
-            {booking.lateFee !== undefined && (
-                <PenaltyAlert lateFee={booking.lateFee} lateTime={booking.lateTime} />
+            {timeState.lateFee !== undefined && (
+                <PenaltyAlert lateFee={timeState.lateFee} lateTime={timeState.lateTime} />
             )}
 
         </section>

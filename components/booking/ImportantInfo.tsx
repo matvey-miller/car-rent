@@ -1,10 +1,15 @@
 import { Fuel, Gauge, QrCode } from "lucide-react"
-import type { Booking } from "../../data/booking"
 
-export default function ImportantInfo({ booking }: { booking: Booking }) {
+interface ImportantInfoProps {
+    fuelPolicy: string;
+    mileageLimit: string;
+    pin: string;
+}
+
+export default function ImportantInfo({ fuelPolicy, mileageLimit, pin }: ImportantInfoProps) {
     const rows = [
-        { icon: Fuel, label: "Fuel policy", value: booking.fuelPolicy },
-        { icon: Gauge, label: "Mileage limit", value: booking.mileageLimit },
+        { icon: Fuel, label: "Fuel policy", value: fuelPolicy },
+        { icon: Gauge, label: "Mileage limit", value: mileageLimit },
     ]
 
     return (
@@ -34,7 +39,7 @@ export default function ImportantInfo({ booking }: { booking: Booking }) {
                 <div className="flex flex-col gap-1">
                     <span className="booking-label">Key pick-up PIN</span>
                     {/* tracking-[0.3em] разносит цифры, как буквы в заголовках фильтров */}
-                    <span className="text-s-2 font-bold leading-[1.2] tracking-[0.3em] text-secondary-500">{booking.pin}</span>
+                    <span className="text-s-2 font-bold leading-[1.2] tracking-[0.3em] text-secondary-500">{pin}</span>
                 </div>
             </div>
         </section>

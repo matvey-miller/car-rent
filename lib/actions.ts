@@ -11,6 +11,7 @@ import { redirect } from "next/navigation";
 import Stripe from "stripe";
 import { paymentFormSchema, PaymentFormValues } from "./validations/payment";
 import { RentalTransaction, NewRentalTransaction, Rental } from "../data/rentals";
+import type { BookingDetails, BookingStatus } from "../data/booking";
 
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
@@ -264,7 +265,8 @@ export async function getFormattedRentals(): Promise<Rental[]> {
 
         // Возвращаем твой красивый UI-интерфейс
         return {
-            id: rental.id, // ID контракта для ссылки
+            id: rental.id,
+            carId: rental.carId, // ID контракта для ссылки
             carName: car.name,
             carType: car.type,
             carImage: car.image,
@@ -334,4 +336,75 @@ function generateStatusNote(status: string, pickUp: string, dropOff: string): st
     }
 
     return "";
+}
+
+export async function getBookingById(rentalId: string): Promise<BookingDetails | null> {
+    const user = await requireAuth();
+
+    const res = await fetch(`${API_URL}/rentals/${rentalId}`, { cache: "no-store" });
+    if (!res.ok) return null;
+
+    const rental: RentalTransaction = await res.json();
+
+    // Защита: проверяем, что бронь принадлежит текущему пользователю
+    if (String(rental.userId) !== String(user.userId)) {
+        return null;
+    }
+
+    const car = await getCar(rental.carId);
+    if (!car) return null;
+
+    const status: BookingStatus = rental.status === "cancelled"
+        ? "cancelled"
+        : determineStatus(rental.pickUpDate, rental.dropOffDate);
+
+    return {
+        id: String(rental.id),
+        carId: car.id,
+        status,
+        carName: car.name,
+        carType: car.type,
+        carImage: `/${car.image.replace(/^\//, "")}`,
+        pricePerDay: car.pricePerDay,
+        pickUpISO: rental.pickUpDate,
+        dropOffISO: rental.dropOffDate,
+        pickUp: formatBookingPoint(rental.pickUpLocation, rental.pickUpDate),
+        dropOff: formatBookingPoint(rental.dropOffLocation, rental.dropOffDate),
+        fuelPolicy: "Full to Full",
+        mileageLimit: "200 km / day",
+        pin: generatePinFromId(String(rental.id)),
+    };
+}
+
+function formatBookingPoint(location: string, isoDate: string) {
+    const [datePart, timePart] = isoDate.split("T");
+    const dateObj = new Date(isoDate);
+
+    const formattedDate = !isNaN(dateObj.getTime())
+        ? dateObj.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
+        : datePart;
+
+    return {
+        location,
+        date: formattedDate,
+        time: timePart ? timePart.slice(0, 5) : "00:00",
+    };
+}
+
+// Генерирует постоянный 4-значный PIN на основе ID брони и paymentIntent
+function generatePinFromId(seed: string): string {
+    let hash = 0;
+    for (let i = 0; i < seed.length; i++) {
+        hash = (hash * 31 + seed.charCodeAt(i)) % 9000;
+    }
+    return String(1000 + Math.abs(hash));
+}
+
+
+export async function cancelBooking(rentalId: string) {
+    const user = await requireAuth();
+    
+
+    ///////Тут должна быть логика отмены брони
+
 }
