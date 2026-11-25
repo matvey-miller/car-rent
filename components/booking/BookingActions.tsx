@@ -1,20 +1,35 @@
 'use client'
 
-import { useState } from "react"
+import { useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
 import { CalendarPlus, FileDown, Share2, XCircle } from "lucide-react"
 import type { BookingStatus } from "../../data/booking"
 import CancelBookingModal from "./CancelBookingModal"
+import { cancelBooking } from "../../lib/actions"
 
 interface BookingActionsProps {
     status: BookingStatus;
+    rentalId: string;
 }
 
-export default function BookingActions({ status }: BookingActionsProps) {
+export default function BookingActions({ status, rentalId }: BookingActionsProps) {
+    const router = useRouter()
     const [isModalOpen, setIsModalOpen] = useState(false)
+    const [isPending, startTransition] = useTransition()
+    const [error, setError] = useState<string | null>(null)
 
     function handleConfirmCancel() {
-        // Сюда ты подключишь вызов своей функции cancelBooking из actions
-        setIsModalOpen(false)
+        setError(null)
+
+        startTransition(async () => {
+            try {
+                await cancelBooking(rentalId)
+                router.replace("/profile")
+            } catch (err: any) {
+                setError(err.message || "Could not cancel booking. Please try again.")
+                setIsModalOpen(false)
+            }
+        })
     }
 
     return (
@@ -42,6 +57,12 @@ export default function BookingActions({ status }: BookingActionsProps) {
                 <>
                     <div className="h-px w-full bg-secondary-100" />
 
+                    {error && (
+                        <p role="alert" className="text-s-9 font-semibold text-[#FF4423]">
+                            {error}
+                        </p>
+                    )}
+
                     {/* опасное действие: отделено линией и покрашено в красный outlined */}
                     <button
                         type="button"
@@ -54,6 +75,7 @@ export default function BookingActions({ status }: BookingActionsProps) {
 
                     <CancelBookingModal
                         isOpen={isModalOpen}
+                        isPending={isPending}
                         onClose={() => setIsModalOpen(false)}
                         onConfirm={handleConfirmCancel}
                     />

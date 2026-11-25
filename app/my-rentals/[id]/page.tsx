@@ -67,7 +67,7 @@ async function BookingContent({ params }: BookingPageProps) {
                         mileageLimit={booking.mileageLimit}
                         pin={booking.pin}
                     />
-                    <BookingActions status={booking.status} />
+                    <BookingActions status={booking.status} rentalId={id} />
                 </div>
             </div>
         </div>

@@ -12,6 +12,7 @@ import Stripe from "stripe";
 import { paymentFormSchema, PaymentFormValues } from "./validations/payment";
 import { RentalTransaction, NewRentalTransaction, Rental } from "../data/rentals";
 import type { BookingDetails, BookingStatus } from "../data/booking";
+import { revalidatePath } from "next/cache";
 
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string);
@@ -402,9 +403,35 @@ function generatePinFromId(seed: string): string {
 
 
 export async function cancelBooking(rentalId: string) {
-    const user = await requireAuth();
-    
+    const { userId } = await requireAuth();
 
-    ///////Тут должна быть логика отмены брони
+    const res = await fetchOk(`${API_URL}/rentals/${rentalId}`, { cache: "no-store" });
+    const rental: RentalTransaction = await res.json();
+
+    if (String(rental.userId) !== String(userId)) {
+        throw new Error("Cancellation was declined");
+    }
+
+    const now = Date.now();
+    const pickUpTime = new Date(rental.pickUpDate).getTime();
+
+    if (now >= pickUpTime) {
+        throw new Error("Cannot cancel a booking that has already started");
+    }
+
+    await stripe.refunds.create({
+        payment_intent: rental.paymentIntentId,
+    });
+
+    await deleteRental(rentalId);
+    revalidatePath("/profile");
+}
+
+async function deleteRental(rentalId: string){
+
+    await fetchOk(`${API_URL}/rentals/${rentalId}`, {
+        method: "DELETE",
+    })
+
 
 }

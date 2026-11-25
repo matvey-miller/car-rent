@@ -4,11 +4,12 @@ import { AlertTriangle } from "lucide-react"
 
 interface CancelBookingModalProps {
     isOpen: boolean;
+    isPending?: boolean;
     onClose: () => void;
     onConfirm: () => void;
 }
 
-export default function CancelBookingModal({ isOpen, onClose, onConfirm }: CancelBookingModalProps) {
+export default function CancelBookingModal({ isOpen, isPending = false, onClose, onConfirm }: CancelBookingModalProps) {
     if (!isOpen) return null
 
     return (
@@ -16,7 +17,7 @@ export default function CancelBookingModal({ isOpen, onClose, onConfirm }: Cance
             role="dialog"
             aria-modal="true"
             aria-labelledby="cancel-modal-title"
-            onClick={onClose}
+            onClick={isPending ? undefined : onClose}
             className="fixed inset-0 z-50 flex items-center justify-center bg-secondary-900/50 backdrop-blur-[2px] p-4 fade-in"
         >
             {/* stopPropagation — чтобы клик внутри самой карточки не закрывал окно */}
@@ -42,7 +43,8 @@ export default function CancelBookingModal({ isOpen, onClose, onConfirm }: Cance
                     <button
                         type="button"
                         onClick={onClose}
-                        className="btn h-[56px] rounded-[10px] border border-secondary-200 bg-white text-s-8 font-bold tracking-[-0.02em] text-secondary-400 cursor-pointer"
+                        disabled={isPending}
+                        className="btn h-[56px] rounded-[10px] border border-secondary-200 bg-white text-s-8 font-bold tracking-[-0.02em] text-secondary-400 cursor-pointer disabled:opacity-60"
                     >
                         No
                     </button>
@@ -51,9 +53,10 @@ export default function CancelBookingModal({ isOpen, onClose, onConfirm }: Cance
                     <button
                         type="button"
                         onClick={onConfirm}
-                        className="btn h-[56px] rounded-[10px] bg-[#FF4423] text-s-8 font-bold tracking-[-0.02em] text-white cursor-pointer"
+                        disabled={isPending}
+                        className="btn h-[56px] rounded-[10px] bg-[#FF4423] text-s-8 font-bold tracking-[-0.02em] text-white cursor-pointer disabled:opacity-60"
                     >
-                        Yes
+                        {isPending ? "Cancelling..." : "Yes"}
                     </button>
                 </div>
             </div>
