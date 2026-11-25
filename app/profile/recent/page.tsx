@@ -3,7 +3,7 @@ import Link from "next/link"
 import type { Car } from "../../../data/cars"
 import CarCardsGrid from "../../../components/car/CarCardsGrid"
 import StatusMessage from "../../../components/ui/StatusMessage"
-import { getRecentCars } from "../../../lib/actions"
+import { getRecentCars } from "../../../lib/api"
 import { Suspense } from "react"
 
 export const metadata: Metadata = { title: "Recent Cars" }

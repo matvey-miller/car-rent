@@ -1,9 +1,13 @@
-
-
+import { getServerSession } from "next-auth"
+import { redirect } from "next/navigation"
+import crypto from "crypto"
+import { authOptions } from "../app/api/auth/[...nextauth]/route"
+import type { BookingDetails, BookingStatus } from "../data/booking"
 import type { Car } from "../data/cars"
+import type { NewRentalTransaction, Rental, RentalTransaction } from "../data/rentals"
 import type { Review } from "../data/reviews"
-import { fetchOk, API_URL } from "./utils"
-import { NewRentalTransaction } from "../data/rentals";
+import { getUserData } from "./user"
+import { API_URL, fetchOk } from "./utils"
 
 export interface CarFilters {
     types: string[];
@@ -12,7 +16,6 @@ export interface CarFilters {
     category?: Car["category"];
     ids?: string[];
     q?: string;
-    // Наш новый контракт
     dateRange?: {
         start: string;
         end: string;
@@ -23,7 +26,54 @@ export const CARS_PER_PAGE = 9
 export const PROFILE_CARDS_LIMIT = 4
 
 
-//force-cache -> данные меняются редко,кешируй и если завтра другой пользователь зайдет,выдавай их, а не долби бд
+/* ==========================================================================
+   1. GUARDS ............. проверки сессии, юзера и машины
+   2. CARS & REVIEWS ..... получение машин, фильтрация, избранное, отзывы
+   3. RENTALS & BOOKING .. получение аренд пользователя и деталей брони
+   4. HELPERS ............ форматирование дат, статусов и регулярки
+   ========================================================================== */
+
+
+/* ==========================================================================
+   1. GUARDS (Проверки доступа на сервере)
+   ========================================================================== */
+
+export async function requireAuth() {
+    const session = await getServerSession(authOptions)
+    const userId = (session as any)?.user?.id
+
+    if (!userId) {
+        redirect("/login")
+    }
+
+    return {
+        userId: String(userId),
+        name: session?.user?.name as string,
+        avatar: session?.user?.image as string,
+    }
+}
+
+export async function requireUser() {
+    const userData = await getUserData()
+    if (!userData) {
+        redirect("/login")
+    }
+    return userData
+}
+
+export async function requireCar(carId: string): Promise<Car> {
+    const car = await getCar(carId)
+    if (!car) {
+        throw new Error("Car is not found")
+    }
+    return car
+}
+
+
+/* ==========================================================================
+   2. CARS & REVIEWS (Получение машин и отзывов)
+   ========================================================================== */
+
 export async function getCars(category: Car["category"], limit: number): Promise<Car[]> {
     const res = await fetchOk(`${API_URL}/cars?category=${category}&_limit=${limit}`, { cache: "force-cache" })
     return res.json()
@@ -34,51 +84,51 @@ export async function getCar(id: string): Promise<Car | null> {
     return res.ok ? res.json() : null
 }
 
-export async function getReviews(id: string) : Promise<Review[]> {
-    const res = await fetchOk(`${API_URL}/reviews?carId=${id}&_sort=date&_order=desc`, {cache: "no-store"})
-    return res.json();
+export async function getCarsByIds(ids: string[]): Promise<Car[]> {
+    if (ids.length === 0) return []
+
+    const query = new URLSearchParams()
+    ids.forEach((id) => query.append("id", id))
+
+    const res = await fetchOk(`${API_URL}/cars?${query}`, { cache: "no-store" })
+    const cars: Car[] = await res.json()
+
+    return ids.flatMap((id) => cars.filter((car) => car.id === id))
 }
 
-
-
-
-// "8" в фильтре = "8 or More"; в базе вместимость хранится строкой "2 People"
-function capacityPattern(capacities: string[]): string {
-    const parts = capacities.map((value) => (value === "8" ? "[89]|\\d{2,}" : value))
-    return `^(${parts.join("|")}) People$`
+export async function getCarsCount(): Promise<number> {
+    const res = await fetchOk(`${API_URL}/cars?_limit=1`, { cache: "force-cache" })
+    return Number(res.headers.get("X-Total-Count"))
 }
 
 export async function getCarsPage(limit: number, filters: CarFilters): Promise<{ cars: Car[]; total: number }> {
-    const query = new URLSearchParams({_limit: String(limit)})
+    const query = new URLSearchParams({ _limit: String(limit) })
 
-    // 1. Блок фильтрации по датам
+    // 1. Фильтрация по свободным датам
     if (filters.dateRange) {
-        const reqStart = new Date(filters.dateRange.start).getTime();
-        const reqEnd = new Date(filters.dateRange.end).getTime();
+        const reqStart = new Date(filters.dateRange.start).getTime()
+        const reqEnd = new Date(filters.dateRange.end).getTime()
 
-        // Получаем все транзакции
-        const rentalsRes = await fetchOk(`${API_URL}/rentals`, { cache: "no-store" });
-        const allRentals: NewRentalTransaction[] = await rentalsRes.json();
+        const rentalsRes = await fetchOk(`${API_URL}/rentals`, { cache: "no-store" })
+        const allRentals: NewRentalTransaction[] = await rentalsRes.json()
 
-        const busyCarIds = new Set<string>(); // Используем Set, чтобы ID не дублировались
+        const busyCarIds = new Set<string>()
 
         for (const rental of allRentals) {
-            const bookedStart = new Date(rental.pickUpDate).getTime();
-            const bookedEnd = new Date(rental.dropOffDate).getTime();
+            const bookedStart = new Date(rental.pickUpDate).getTime()
+            const bookedEnd = new Date(rental.dropOffDate).getTime()
 
-            // Если есть пересечение — машина занята
             if (reqStart < bookedEnd && bookedStart < reqEnd) {
-                busyCarIds.add(rental.carId);
+                busyCarIds.add(rental.carId)
             }
         }
 
-        // Исключаем занятые ID из выдачи json-server
-        busyCarIds.forEach((id) => query.append("id_ne", id));
+        busyCarIds.forEach((id) => query.append("id_ne", id))
     }
 
     // 2. Стандартные фильтры
-    filters.types.forEach((type) => query.append('type', type));
-    filters.ids?.forEach((id) => query.append("id", id));
+    filters.types.forEach((type) => query.append("type", type))
+    filters.ids?.forEach((id) => query.append("id", id))
 
     const capacities = filters.capacities.filter((value) => /^\d+$/.test(value))
     if (capacities.length > 0) {
@@ -92,35 +142,236 @@ export async function getCarsPage(limit: number, filters: CarFilters): Promise<{
     if (filters.category) {
         query.set("category", filters.category)
     }
+
     if (filters.q) {
         query.set("q", filters.q)
     }
 
-    const res = await fetchOk(`${API_URL}/cars?${query}`, {cache: "no-store"})
+    const res = await fetchOk(`${API_URL}/cars?${query}`, { cache: "no-store" })
 
     return {
         cars: await res.json(),
-        total: Number(res.headers.get("X-Total-Count"))
+        total: Number(res.headers.get("X-Total-Count")),
     }
 }
 
-export async function getCarsByIds(ids: string[]): Promise<Car[]> {
-    if (ids.length === 0) return []
+export async function getFavoriteCars(count?: number): Promise<Car[]> {
+    const userData = await requireUser()
 
-    const query = new URLSearchParams()
-    ids.forEach((id) => query.append("id", id))
+    const ids = userData.favorites || []
+    const favoritesIds = count ? ids.slice(0, count) : ids
 
-    const res = await fetchOk(`${API_URL}/cars?${query}`, { cache: "no-store" })
-    const cars: Car[] = await res.json()
-
-    // json-server отдаёт машины в порядке базы, а нужен порядок просмотра;
-    // flatMap заодно выкидывает id, которых уже нет в базе
-    return ids.flatMap((id) => cars.filter((car) => car.id === id))
+    const favorites = await getCarsByIds(favoritesIds)
+    return favorites || []
 }
 
-export async function getCarsCount(): Promise<number> {
-    //мы делаем вызов в базу для одной машины, чтобы не делать реальный сложный запрос
-    //а затем вытаскиваем total для написания Car Count
-    const res = await fetchOk(`${API_URL}/cars?_limit=1`, { cache: "force-cache" })
-    return Number(res.headers.get("X-Total-Count"))
+export async function getRecentCars(count?: number): Promise<Car[]> {
+    const userData = await requireUser()
+
+    const ids = userData.recentCars || []
+    const recentIds = count ? ids.slice(0, count) : ids
+
+    return await getCarsByIds(recentIds)
+}
+
+export async function getReviews(id: string): Promise<Review[]> {
+    const res = await fetchOk(`${API_URL}/reviews?carId=${id}&_sort=date&_order=desc`, { cache: "no-store" })
+    return res.json()
+}
+
+
+/* ==========================================================================
+   3. RENTALS & BOOKING (Получение аренд пользователя)
+   ========================================================================== */
+
+export async function getRental(rentalId: string): Promise<RentalTransaction> {
+    const { userId } = await requireAuth()
+
+    const res = await fetchOk(`${API_URL}/rentals/${rentalId}`, { cache: "no-store" })
+    const rental: RentalTransaction = await res.json()
+
+    if (String(rental.userId) !== String(userId)) {
+        throw new Error("Access denied")
+    }
+
+    return rental
+}
+
+export async function getRentals(): Promise<RentalTransaction[]> {
+    const { userId } = await requireAuth()
+
+    const res = await fetchOk(`${API_URL}/rentals?userId=${userId}`, { cache: "no-store" })
+    const rentals: RentalTransaction[] = await res.json()
+
+    if (!rentals || rentals.length === 0) {
+        return []
+    }
+
+    return rentals.sort((a, b) => {
+        return new Date(a.pickUpDate).getTime() - new Date(b.pickUpDate).getTime()
+    })
+}
+
+export async function getFormattedRentals(): Promise<Rental[]> {
+    const rawRentals = await getRentals()
+    if (rawRentals.length === 0) return []
+
+    const carIds = rawRentals.map((r) => r.carId)
+    const cars = await getCarsByIds(carIds)
+
+    return rawRentals.map((rental) => {
+        const car = cars.find((c) => c.id === rental.carId)!
+        const status = determineStatus(rental.pickUpDate, rental.dropOffDate)
+        const statusNote = generateStatusNote(status, rental.pickUpDate, rental.dropOffDate)
+
+        return {
+            id: rental.id,
+            carId: rental.carId,
+            carName: car.name,
+            carType: car.type,
+            carImage: car.image,
+            status,
+            statusNote,
+            startDate: formatDate(rental.pickUpDate),
+            endDate: formatDate(rental.dropOffDate),
+        }
+    })
+}
+
+export async function getBookingById(rentalId: string): Promise<BookingDetails | null> {
+    const user = await requireAuth()
+
+    const res = await fetch(`${API_URL}/rentals/${rentalId}`, { cache: "no-store" })
+    if (!res.ok) return null
+
+    const rental: RentalTransaction = await res.json()
+
+    if (String(rental.userId) !== String(user.userId)) {
+        return null
+    }
+
+    const car = await getCar(rental.carId)
+    if (!car) return null
+
+    const status: BookingStatus = rental.status === "cancelled"
+        ? "cancelled"
+        : determineStatus(rental.pickUpDate, rental.dropOffDate)
+
+    return {
+        id: String(rental.id),
+        carId: car.id,
+        status,
+        carName: car.name,
+        carType: car.type,
+        carImage: `/${car.image.replace(/^\//, "")}`,
+        pricePerDay: car.pricePerDay,
+        pickUpISO: rental.pickUpDate,
+        dropOffISO: rental.dropOffDate,
+        pickUp: formatBookingPoint(rental.pickUpLocation, rental.pickUpDate),
+        dropOff: formatBookingPoint(rental.dropOffLocation, rental.dropOffDate),
+        fuelPolicy: "Full to Full",
+        mileageLimit: "200 km / day",
+        pin: generatePinFromId(String(rental.id)),
+    }
+}
+
+
+/* ==========================================================================
+   4. HELPERS 
+   ========================================================================== */
+
+function capacityPattern(capacities: string[]): string {
+    const parts = capacities.map((value) => (value === "8" ? "[89]|\\d{2,}" : value))
+    return `^(${parts.join("|")}) People$`
+}
+
+function formatDate(dateString: string): string {
+    const date = new Date(dateString)
+    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+}
+
+function determineStatus(pickUp: string, dropOff: string): "upcoming" | "active" | "completed" {
+    const now = Date.now()
+    const start = new Date(pickUp).getTime()
+    const end = new Date(dropOff).getTime()
+
+    if (now < start) return "upcoming"
+    if (now >= start && now <= end) return "active"
+    return "completed"
+}
+
+function generateStatusNote(status: string, pickUp: string, dropOff: string): string {
+    const now = Date.now()
+    const start = new Date(pickUp).getTime()
+    const end = new Date(dropOff).getTime()
+
+    if (status === "upcoming") {
+        const diffDays = Math.ceil((start - now) / (1000 * 60 * 60 * 24))
+
+        if (diffDays <= 0) return "Starts today"
+        if (diffDays === 1) return "Starts tomorrow"
+        if (diffDays < 30) return `Starts in ${diffDays} days`
+
+        const months = Math.floor(diffDays / 30)
+        return `Starts in ${months} ${months === 1 ? "month" : "months"}`
+    }
+
+    if (status === "active") {
+        const diffDays = Math.ceil((end - now) / (1000 * 60 * 60 * 24))
+
+        if (diffDays <= 0) return "Ends today"
+        if (diffDays === 1) return "Ends tomorrow"
+        if (diffDays < 30) return `Ends in ${diffDays} days`
+
+        const months = Math.floor(diffDays / 30)
+        return `Ends in ${months} ${months === 1 ? "month" : "months"}`
+    }
+
+    if (status === "completed") {
+        return "Rental completed"
+    }
+
+    return ""
+}
+
+function formatBookingPoint(location: string, isoDate: string) {
+    const [datePart, timePart] = isoDate.split("T")
+    const dateObj = new Date(isoDate)
+
+    const formattedDate = !isNaN(dateObj.getTime())
+        ? dateObj.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
+        : datePart
+
+    return {
+        location,
+        date: formattedDate,
+        time: timePart ? timePart.slice(0, 5) : "00:00",
+    }
+}
+
+export function generatePinFromId(seed: string): string {
+    let hash = 0
+    for (let i = 0; i < seed.length; i++) {
+        hash = (hash * 31 + seed.charCodeAt(i)) % 9000
+    }
+    return String(1000 + Math.abs(hash))
+}
+
+             // 3. Получаем готовый хеш в виде hex-строки
+//hash-crypto-signature
+export function generateContractSignature(rental: RentalTransaction): string {
+    const secretKey = process.env.CONTRACT_SECRET
+    if (!secretKey) {
+        throw new Error ("Contract couldn't be created")
+    }
+    const payload = `${rental.id}:${rental.userId}:${rental.carId}:${rental.paymentIntentId}:${rental.totalPrice}`
+
+    return crypto
+        .createHmac("sha256", secretKey) // 1. Создаем HMAC-генератор (алгоритм + секрет)
+        .update(payload)                 // 2. Передаем строку данных для хеширования
+        .digest("hex")                   // 3. Получаем готовый хеш в виде hex-строки
+        .slice(0,16)
+
+
+    
 }

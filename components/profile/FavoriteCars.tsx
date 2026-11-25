@@ -1,5 +1,5 @@
 import CarCardsGrid from "../car/CarCardsGrid"
-import { getFavoriteCars } from "../../lib/actions"
+import { getFavoriteCars } from "../../lib/api"
 import { PROFILE_CARDS_LIMIT } from "../../lib/api"
 
 export default async function FavoriteCars() {

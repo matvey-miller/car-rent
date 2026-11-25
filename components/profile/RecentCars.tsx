@@ -1,5 +1,5 @@
 import CarCardsGrid from "../car/CarCardsGrid"
-import { getRecentCars } from "../../lib/actions"
+import { getRecentCars } from "../../lib/api"
 import { PROFILE_CARDS_LIMIT } from "../../lib/api"
 
 

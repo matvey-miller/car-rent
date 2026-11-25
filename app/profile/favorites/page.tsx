@@ -3,7 +3,7 @@ import Link from "next/link"
 import type { Car } from "../../../data/cars"
 import CarCardsGrid from "../../../components/car/CarCardsGrid"
 import StatusMessage from "../../../components/ui/StatusMessage"
-import { getFavoriteCars } from "../../../lib/actions"
+import { getFavoriteCars } from "../../../lib/api"
 import { Suspense } from "react"
 
 export const metadata: Metadata = { title: "Favorite Cars" }

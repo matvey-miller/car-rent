@@ -7,6 +7,7 @@ import type { BookingStatus } from "../../data/booking"
 import CancelBookingModal from "./CancelBookingModal"
 import { cancelBooking } from "../../lib/actions"
 
+
 interface BookingActionsProps {
     status: BookingStatus;
     rentalId: string;

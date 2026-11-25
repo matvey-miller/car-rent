@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
-import { getBookingById } from "../../../lib/actions"
+import { getBookingById } from "../../../lib/api"
 import BookingHeader from "../../../components/booking/BookingHeader"
 import BookingMap from "../../../components/booking/BookingMap"
 import RentalTimeCard from "../../../components/booking/RentalTimeCard"

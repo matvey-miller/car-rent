@@ -65,7 +65,7 @@ function ButtonsPannel() {
     const router = useRouter()
     return (
         <div className="ml-auto flex items-center gap-[20px]">
-            <Link href="/favorites" aria-label="Favorites" className="w-[44px] h-[44px]">
+            <Link href="/profile/favorites" aria-label="Favorites" className="w-[44px] h-[44px]">
                 <img src="/header/Like.svg" alt="" aria-hidden="true" className="w-full h-full" />
             </Link>
 

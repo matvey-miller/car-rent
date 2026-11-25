@@ -1,6 +1,6 @@
 import { Rental } from "../../data/rentals"
 import RentalCard from "./RentalCard"
-import { getFormattedRentals } from "../../lib/actions"
+import { getFormattedRentals } from "../../lib/api"
 
 export default async function RentalsSection() {
     const rentals: Rental[] = await getFormattedRentals()
