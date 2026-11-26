@@ -12,6 +12,7 @@
    5. CATEGORY PAGE ..... Filter sidebar, Detail car, Car gallery
    6. PAYMENT PAGE
    7. BOOKING PAGE
+   8. VERIFY PAGE
    ========================================================================== */
 
 
@@ -664,4 +665,41 @@
   font-weight: 600;
   letter-spacing: -0.02em;
   cursor: pointer;
+}
+
+/* ==========================================================================
+   8. VERIFY PAGE
+   ========================================================================== */
+
+.verify-card {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 32px 24px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background-color: var(--white);
+  text-align: center;
+}
+
+.verify-icon {
+  width: 80px;
+  height: 80px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50%;
+}
+
+.verify-icon-success {
+  background-color: #DDF7E8;
+  color: #0E9F5B;
+}
+
+.verify-icon-error {
+  background-color: #FFE3DE;
+  color: #FF4423;   /* тот же красный, что в .review-error */
 }

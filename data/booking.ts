@@ -22,4 +22,5 @@ export interface BookingDetails {
   fuelPolicy: string;
   mileageLimit: string;
   pin: string;
+  qrCodeImage: string;
 }

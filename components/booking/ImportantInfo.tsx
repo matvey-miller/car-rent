@@ -1,12 +1,14 @@
-import { Fuel, Gauge, QrCode } from "lucide-react"
+import { Fuel, Gauge } from "lucide-react"
+import Image from "next/image";
 
 interface ImportantInfoProps {
     fuelPolicy: string;
     mileageLimit: string;
     pin: string;
+    qr: string;
 }
 
-export default function ImportantInfo({ fuelPolicy, mileageLimit, pin }: ImportantInfoProps) {
+export default function ImportantInfo({ fuelPolicy, mileageLimit, pin, qr }: ImportantInfoProps) {
     const rows = [
         { icon: Fuel, label: "Fuel policy", value: fuelPolicy },
         { icon: Gauge, label: "Mileage limit", value: mileageLimit },
@@ -32,8 +34,14 @@ export default function ImportantInfo({ fuelPolicy, mileageLimit, pin }: Importa
 
             {/* ключи: QR-заглушка + PIN */}
             <div className="flex items-center gap-4">
-                <div className="w-[96px] h-[96px] shrink-0 rounded-[10px] border border-dashed border-secondary-200 bg-bg-color flex items-center justify-center text-secondary-300">
-                    <QrCode className="w-[40px] h-[40px]" aria-label="QR code placeholder" />
+                <div className="w-[96px] h-[96px] shrink-0 p-[8px] rounded-[10px] border border-secondary-100 bg-white flex items-center justify-center">
+                    <Image
+                        src={qr}
+                        width={80}
+                        height={80}
+                        alt="Booking verification QR code"
+                        className="w-full h-full object-contain"
+                    />
                 </div>
 
                 <div className="flex flex-col gap-1">

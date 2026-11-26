@@ -8,6 +8,7 @@ import type { NewRentalTransaction, Rental, RentalTransaction } from "../data/re
 import type { Review } from "../data/reviews"
 import { getUserData } from "./user"
 import { API_URL, fetchOk } from "./utils"
+import QRCode  from "qrcode"
 
 export interface CarFilters {
     types: string[];
@@ -238,6 +239,20 @@ export async function getFormattedRentals(): Promise<Rental[]> {
     })
 }
 
+export async function getRentalForContractVerifying(rentalId: string): Promise<RentalTransaction | null> {
+    const res = await fetch(`${API_URL}/rentals/${rentalId}`, { cache: "no-store" })
+    
+    if (res.status === 404) {
+        return null // Контракта не существует в БД -> это подделка (InvalidContract)
+    }
+    if (!res.ok) {
+        throw new Error(`Failed to fetch rental: ${res.status}`) // База упала (500) -> уйдет в catch (ContractUnavailable)
+    }
+
+    return res.json()
+}
+
+
 export async function getBookingById(rentalId: string): Promise<BookingDetails | null> {
     const user = await requireAuth()
 
@@ -257,6 +272,17 @@ export async function getBookingById(rentalId: string): Promise<BookingDetails |
         ? "cancelled"
         : determineStatus(rental.pickUpDate, rental.dropOffDate)
 
+    const sig = generateContractSignature(rental)
+    const origin = process.env.URL_LOCAL
+    const verifyUrl = `${origin}/verify/${rental.id}?sig=${sig}`
+    const qrImage = await QRCode.toDataURL(verifyUrl, {
+        margin: 0,
+        color: {
+            dark: "#1A202C",  // var(--secondary-500)
+            light: "#FFFFFF", // var(--white)
+        },
+    })
+
     return {
         id: String(rental.id),
         carId: car.id,
@@ -272,6 +298,7 @@ export async function getBookingById(rentalId: string): Promise<BookingDetails |
         fuelPolicy: "Full to Full",
         mileageLimit: "200 km / day",
         pin: generatePinFromId(String(rental.id)),
+        qrCodeImage: qrImage
     }
 }
 
@@ -357,7 +384,6 @@ export function generatePinFromId(seed: string): string {
     return String(1000 + Math.abs(hash))
 }
 
-             // 3. Получаем готовый хеш в виде hex-строки
 //hash-crypto-signature
 export function generateContractSignature(rental: RentalTransaction): string {
     const secretKey = process.env.CONTRACT_SECRET

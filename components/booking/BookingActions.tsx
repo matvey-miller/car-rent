@@ -38,15 +38,27 @@ export default function BookingActions({ status, rentalId }: BookingActionsProps
             <h2 className="booking-card-title">Actions</h2>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
-                <button type="button" className="btn booking-btn bg-primary-500 text-white sm:col-span-2 lg:col-span-1">
-                    <CalendarPlus className="w-[20px] h-[20px]" aria-hidden="true" />
-                    Extend Rental
-                </button>
+                {status !== "cancelled" && 
+                <>
+                    <button type="button" className="btn booking-btn bg-primary-500 text-white sm:col-span-2 lg:col-span-1">
+                        <CalendarPlus className="w-[20px] h-[20px]" aria-hidden="true" />
+                        Extend Rental
+                    </button>
 
-                <button type="button" className="btn booking-btn border border-primary-500 text-primary-500">
-                    <FileDown className="w-[20px] h-[20px]" aria-hidden="true" />
-                    Download Invoice
-                </button>
+                    <a
+                        href={`/api/rentals/${rentalId}/invoice`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="btn booking-btn border border-primary-500 text-primary-500"
+                    >
+                        <FileDown className="w-[20px] h-[20px]" aria-hidden="true" />
+                        Download Invoice
+                    </a>
+                </>
+                
+                }
+                
+                
 
                 <button type="button" className="btn booking-btn border border-secondary-200 text-secondary-400">
                     <Share2 className="w-[20px] h-[20px]" aria-hidden="true" />

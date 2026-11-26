@@ -10,9 +10,13 @@ export async function GET(
     { params }: { params: Promise<{ id: string }> }
 ) {
     const { id } = await params
+    
 
     try {
         const rental: RentalTransaction = await getRental(id)
+        if (rental.status === "cancelled") {
+            return NextResponse.json({ error: "Cannot generate invoice for a cancelled booking" }, { status: 403 })
+        }
         const car = await requireCar(rental.carId)
 
         const doc = new jsPDF()
@@ -23,7 +27,7 @@ export async function GET(
         const pin = generatePinFromId(String(rental.id))
 
         const signature = generateContractSignature(rental)
-        const origin = process.env.URL_ORIGIN
+        const origin = process.env.URL_LOCAL
 
         const verifyUrl = `${origin}/verify/${rental.id}?sig=${signature}`
         const qrImage = await QRCode.toDataURL(verifyUrl, { margin: 1 })
