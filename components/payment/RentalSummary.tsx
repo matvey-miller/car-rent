@@ -1,10 +1,24 @@
-import type {Car} from "../../data/cars"
+'use client'
 
-export default async function RentalSummary({ car }: { car: Car }) {
+import { useWatch } from "react-hook-form"
+import type { Car } from "../../data/cars"
+import type { PaymentFormValues } from "../../lib/validations/payment"
 
-    // заглушки: реальный подсчёт (дни аренды, налог) — твоя логика
+const DAY_IN_MS = 1000 * 60 * 60 * 24
+
+export default function RentalSummary({ car }: { car: Car }) {
+    const [pickUpDate, pickUpTime, dropOffDate, dropOffTime] = useWatch<PaymentFormValues>({
+        name: ["pickUpDate", "pickUpTime", "dropOffDate", "dropOffTime"],
+    })
+
+    const days = calculateDays(pickUpDate, pickUpTime, dropOffDate, dropOffTime)
+    const totalPrice = car.pricePerDay * days
+
     const rows = [
-        { label: "Subtotal", value: `$${car.pricePerDay.toFixed(2)}` },
+        {
+            label: days > 1 ? `Subtotal (${days} days)` : "Subtotal (1 day)",
+            value: `$${totalPrice.toFixed(2)}`,
+        },
         { label: "Tax", value: "$0.00" },
     ]
 
@@ -51,8 +65,24 @@ export default async function RentalSummary({ car }: { car: Car }) {
                     <span className="text-s-8 font-bold tracking-[-0.02em] text-secondary-500">Total Rental Price</span>
                     <span className="text-s-9 font-medium tracking-[-0.02em] text-secondary-300">Overall price and includes rental discount</span>
                 </div>
-                <span className="text-s-4 font-bold tracking-[-0.96px] text-secondary-500">${car.pricePerDay.toFixed(2)}</span>
+                <span className="text-s-4 font-bold tracking-[-0.96px] text-secondary-500">${totalPrice.toFixed(2)}</span>
             </div>
         </aside>
     )
+}
+
+function calculateDays(
+    pickUpDate?: string,
+    pickUpTime?: string,
+    dropOffDate?: string,
+    dropOffTime?: string
+): number {
+    if (!pickUpDate || !dropOffDate) return 1
+
+    const startMs = new Date(`${pickUpDate}T${pickUpTime || "00:00"}`).getTime()
+    const endMs = new Date(`${dropOffDate}T${dropOffTime || "00:00"}`).getTime()
+
+    if (isNaN(startMs) || isNaN(endMs) || endMs <= startMs) return 1
+
+    return Math.max(1, Math.ceil((endMs - startMs) / DAY_IN_MS))
 }

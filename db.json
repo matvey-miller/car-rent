@@ -366,9 +366,9 @@
         "5"
       ],
       "recentCars": [
+        "2",
         "1",
         "7",
-        "2",
         "3",
         "4",
         "14",
@@ -385,7 +385,7 @@
       "userId": "Uy3k4xB",
       "carId": "1",
       "paymentIntentId": "pi_3Uee2sIj4TbVq3Us0g5YUuhf",
-      "totalPrice": 99,
+      "totalPrice": 693,
       "status": "succeeded",
       "createdAt": "2026-11-22T16:55:20.739Z",
       "clientName": "Matvey Miller",
@@ -395,8 +395,10 @@
       "pickUpLocation": "Berlin",
       "pickUpDate": "2026-11-24T20:21",
       "dropOffLocation": "Berlin",
-      "dropOffDate": "2026-11-30T19:00",
-      "id": 4
+      "dropOffDate": "2026-11-28T17:00",
+      "id": 4,
+      "originalDropOffDate": "2026-11-30T19:00",
+      "extensionPaymentIntentId": "pi_3UgndWIj4TbVq3Us2rd2l5nU"
     },
     {
       "userId": "Uy3k4xB",
@@ -414,6 +416,25 @@
       "dropOffLocation": "Munich",
       "dropOffDate": "2026-11-29T18:06",
       "id": 5
+    },
+    {
+      "userId": "Uy3k4xB",
+      "carId": "2",
+      "paymentIntentId": "pi_3UgnwfIj4TbVq3Us1aw5876G",
+      "totalPrice": 1280,
+      "status": "succeeded",
+      "createdAt": "2026-11-28T15:53:50.612Z",
+      "clientName": "Matvey Miller",
+      "clientPhone": "+4917627560255",
+      "clientAddress": "asdasdasdasd",
+      "clientCity": "Berlin",
+      "pickUpLocation": "Munich",
+      "pickUpDate": "2026-11-29T16:52",
+      "dropOffLocation": "Munich",
+      "dropOffDate": "2026-12-15T16:52",
+      "id": 6,
+      "originalDropOffDate": "2026-12-13T16:52",
+      "extensionPaymentIntentId": "pi_3Ugny8Ij4TbVq3Us1xJUtfFZ"
     }
   ]
 }

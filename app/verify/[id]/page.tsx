@@ -6,22 +6,18 @@ import { generateContractSignature, getRentalForContractVerifying, requireCar } 
 import ContractUnavailable from "../../../components/verify/ContractUnavailable"
 
 interface VerifyPageProps {
-    params: Promise<{ id: string }>,
-    searchParams: Promise<{ sig?: string }>
+    params: Promise<{ id: string }>;
+    searchParams: Promise<{ sig?: string }>;
 }
 
-export default async function VerifyPage({ params, searchParams, }: VerifyPageProps) {
-
+export default async function VerifyPage({ params, searchParams }: VerifyPageProps) {
     return (
         <div className="flex justify-center px-[16px] py-[48px]">
-            <Suspense fallback={<div>SKELTON</div>}>
+            <Suspense fallback={<div>SKELETON</div>}>
                 <VerifyPageAnswer params={params} searchParams={searchParams} />
             </Suspense>
         </div>
-        
     )
-
-
 }
 
 async function VerifyPageAnswer({ params, searchParams }: VerifyPageProps) {
@@ -31,21 +27,17 @@ async function VerifyPageAnswer({ params, searchParams }: VerifyPageProps) {
         const rental: RentalTransaction | null = await getRentalForContractVerifying(id)
 
         if (!rental || !sig || rental.status === "cancelled") {
-            return (
-                <InvalidContract contractNumber={id} />
-            )
+            return <InvalidContract contractNumber={id} />
         }
 
         const ourSig: string = generateContractSignature(rental)
 
         if (ourSig !== sig) {
-            return (
-                <InvalidContract contractNumber={id} />
-            )
+            return <InvalidContract contractNumber={id} />
         }
 
         const car = await requireCar(rental.carId)
-
+        const isCompleted = Date.now() > new Date(rental.dropOffDate).getTime()
 
         return (
             <VerifiedContract
@@ -53,13 +45,10 @@ async function VerifyPageAnswer({ params, searchParams }: VerifyPageProps) {
                 renterName={rental.clientName}
                 carName={car.name}
                 totalPaid={rental.totalPrice}
+                isCompleted={isCompleted}
             />
         )
     } catch {
-        //если контракт загрузить просто не получилось и вышла ошибка
-        return (
-            <ContractUnavailable contractNumber={id} />
-        )
+        return <ContractUnavailable contractNumber={id} />
     }
-    
-}   
+}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect } from "react"
 import { AlertTriangle } from "lucide-react"
 
 interface CancelBookingModalProps {
@@ -10,6 +11,17 @@ interface CancelBookingModalProps {
 }
 
 export default function CancelBookingModal({ isOpen, isPending = false, onClose, onConfirm }: CancelBookingModalProps) {
+    useEffect(() => {
+        if (!isOpen) return
+
+        const originalOverflow = document.body.style.overflow
+        document.body.style.overflow = "hidden"
+
+        return () => {
+            document.body.style.overflow = originalOverflow
+        }
+    }, [isOpen])
+
     if (!isOpen) return null
 
     return (

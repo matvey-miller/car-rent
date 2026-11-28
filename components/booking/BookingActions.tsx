@@ -5,19 +5,36 @@ import { useRouter } from "next/navigation"
 import { CalendarPlus, FileDown, Share2, XCircle } from "lucide-react"
 import type { BookingStatus } from "../../data/booking"
 import CancelBookingModal from "./CancelBookingModal"
+import ExtendBookingModal from "./ExtendBookingModal"
 import { cancelBooking } from "../../lib/actions"
 
+const FIVE_HOURS_MS = 5 * 60 * 60 * 1000
 
 interface BookingActionsProps {
     status: BookingStatus;
     rentalId: string;
+    pickUpISO: string;
+    dropOffISO: string;
+    pricePerDay: number;
 }
 
-export default function BookingActions({ status, rentalId }: BookingActionsProps) {
+export default function BookingActions({
+    status,
+    rentalId,
+    pickUpISO,
+    dropOffISO,
+    pricePerDay,
+}: BookingActionsProps) {
     const router = useRouter()
-    const [isModalOpen, setIsModalOpen] = useState(false)
+    const [isCancelModalOpen, setIsCancelModalOpen] = useState(false)
+    const [isExtendModalOpen, setIsExtendModalOpen] = useState(false)
     const [isPending, startTransition] = useTransition()
     const [error, setError] = useState<string | null>(null)
+
+    // Продление доступно для upcoming и active, если до конца аренды осталось >= 5 часов
+    const timeUntilDropOff = new Date(dropOffISO).getTime() - Date.now()
+    const canExtend =
+        (status === "upcoming" || status === "active") && timeUntilDropOff >= FIVE_HOURS_MS
 
     function handleConfirmCancel() {
         setError(null)
@@ -28,7 +45,7 @@ export default function BookingActions({ status, rentalId }: BookingActionsProps
                 router.replace("/profile")
             } catch (err: any) {
                 setError(err.message || "Could not cancel booking. Please try again.")
-                setIsModalOpen(false)
+                setIsCancelModalOpen(false)
             }
         })
     }
@@ -38,33 +55,47 @@ export default function BookingActions({ status, rentalId }: BookingActionsProps
             <h2 className="booking-card-title">Actions</h2>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
-                {status !== "cancelled" && 
-                <>
-                    <button type="button" className="btn booking-btn bg-primary-500 text-white sm:col-span-2 lg:col-span-1">
-                        <CalendarPlus className="w-[20px] h-[20px]" aria-hidden="true" />
-                        Extend Rental
-                    </button>
+                {status !== "cancelled" && (
+                    <>
+                        {canExtend && (
+                            <button
+                                type="button"
+                                onClick={() => setIsExtendModalOpen(true)}
+                                className="btn booking-btn bg-primary-500 text-white sm:col-span-2 lg:col-span-1"
+                            >
+                                <CalendarPlus className="w-[20px] h-[20px]" aria-hidden="true" />
+                                Extend Rental
+                            </button>
+                        )}
 
-                    <a
-                        href={`/api/rentals/${rentalId}/invoice`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn booking-btn border border-primary-500 text-primary-500"
-                    >
-                        <FileDown className="w-[20px] h-[20px]" aria-hidden="true" />
-                        Download Invoice
-                    </a>
-                </>
-                
-                }
-                
-                
+                        <a
+                            href={`/api/rentals/${rentalId}/invoice`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn booking-btn border border-primary-500 text-primary-500"
+                        >
+                            <FileDown className="w-[20px] h-[20px]" aria-hidden="true" />
+                            Download Invoice
+                        </a>
+                    </>
+                )}
 
                 <button type="button" className="btn booking-btn border border-secondary-200 text-secondary-400">
                     <Share2 className="w-[20px] h-[20px]" aria-hidden="true" />
                     Share Info
                 </button>
             </div>
+
+            {canExtend && (
+                <ExtendBookingModal
+                    isOpen={isExtendModalOpen}
+                    rentalId={rentalId}
+                    pickUpISO={pickUpISO}
+                    dropOffISO={dropOffISO}
+                    pricePerDay={pricePerDay}
+                    onClose={() => setIsExtendModalOpen(false)}
+                />
+            )}
 
             {status === "upcoming" && (
                 <>
@@ -76,10 +107,9 @@ export default function BookingActions({ status, rentalId }: BookingActionsProps
                         </p>
                     )}
 
-                    {/* опасное действие: отделено линией и покрашено в красный outlined */}
                     <button
                         type="button"
-                        onClick={() => setIsModalOpen(true)}
+                        onClick={() => setIsCancelModalOpen(true)}
                         className="btn booking-btn border border-[#FF4423] text-[#FF4423]"
                     >
                         <XCircle className="w-[20px] h-[20px]" aria-hidden="true" />
@@ -87,9 +117,9 @@ export default function BookingActions({ status, rentalId }: BookingActionsProps
                     </button>
 
                     <CancelBookingModal
-                        isOpen={isModalOpen}
+                        isOpen={isCancelModalOpen}
                         isPending={isPending}
-                        onClose={() => setIsModalOpen(false)}
+                        onClose={() => setIsCancelModalOpen(false)}
                         onConfirm={handleConfirmCancel}
                     />
                 </>

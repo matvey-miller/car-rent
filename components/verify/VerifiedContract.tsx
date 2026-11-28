@@ -5,10 +5,18 @@ interface VerifiedContractProps {
     renterName: string;
     carName: string;
     totalPaid: number;
+    isCompleted?: boolean;
 }
 
-export default function VerifiedContract({ contractNumber, renterName, carName, totalPaid }: VerifiedContractProps) {
+export default function VerifiedContract({
+    contractNumber,
+    renterName,
+    carName,
+    totalPaid,
+    isCompleted = false,
+}: VerifiedContractProps) {
     const details = [
+        { label: "Status", value: isCompleted ? "Completed (Archived)" : "Active / Upcoming" },
         { label: "Renter", value: renterName },
         { label: "Vehicle", value: carName },
         { label: "Total paid", value: `$${totalPaid.toFixed(2)} USD` },
@@ -16,14 +24,18 @@ export default function VerifiedContract({ contractNumber, renterName, carName, 
 
     return (
         <section className="verify-card" role="status">
-            <div className="verify-icon verify-icon-success">
+            <div className={`verify-icon ${isCompleted ? "verify-icon-neutral" : "verify-icon-success"}`}>
                 <Check size={40} strokeWidth={3} aria-hidden="true" />
             </div>
 
             <div className="flex flex-col gap-[8px]">
-                <h1 className="text-s-5 font-bold leading-[150%] tracking-[-0.03em] text-secondary-500">Contract is valid</h1>
+                <h1 className="text-s-5 font-bold leading-[150%] tracking-[-0.03em] text-secondary-500">
+                    {isCompleted ? "Contract is completed" : "Contract is valid"}
+                </h1>
                 <p className="text-s-8 font-medium leading-[150%] tracking-[-0.02em] text-secondary-300">
-                    Paid and confirmed. You can hand over the vehicle.
+                    {isCompleted
+                        ? "This rental period has already ended. Vehicle handover is closed."
+                        : "Paid and confirmed. You can hand over the vehicle."}
                 </p>
             </div>
 

@@ -1,10 +1,10 @@
 'use client'
 
 import type { BookingPoint } from "../../data/booking"
-//для работы с картой
 import "mapbox-gl/dist/mapbox-gl.css"
+import mapboxgl from "mapbox-gl"
 import { useRef, useState } from "react"
-import Map, { Layer, Marker, Source, type MapRef } from "react-map-gl/mapbox"
+import Map, { Layer, Source, type MapRef } from "react-map-gl/mapbox"
 import { CITY_COORDINATES } from "../../data/locations"
 
 const MAP_ZOOM = 5
@@ -16,16 +16,11 @@ interface BookingMapProps {
 
 export default function BookingMap({ pickUp, dropOff }: BookingMapProps) {
     const mapboxAccessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN
-    const mapRef = useRef<MapRef>(null) //для работы с камерой мап бок
+    const mapRef = useRef<MapRef>(null)
+    const [routeGeometry, setRouteGeometry] = useState<any>(null)
 
     const PUCoords = CITY_COORDINATES[pickUp.location]
     const DOCoords = CITY_COORDINATES[dropOff.location]
-
-
-
-
-    const [routeGeometry, setRouteGeometry] = useState<any>(null)
-
 
     function getBounds(): [[number, number], [number, number]] {
         const minPoint: [number, number] = [
@@ -40,10 +35,24 @@ export default function BookingMap({ pickUp, dropOff }: BookingMapProps) {
     }
 
     async function handleMapLoad() {
-        if (pickUp.location !== dropOff.location) {
-            const bounds = getBounds()
+        const map = mapRef.current?.getMap()
+        if (!map) return
 
-            mapRef.current?.fitBounds(bounds, {
+        // 1. Создаем маркер Pick-Up напрямую в живом инстансе Mapbox
+        const pickUpPin = createPinElement("/map/marker1.svg", "Pick-Up")
+        new mapboxgl.Marker({ element: pickUpPin, anchor: "bottom" })
+            .setLngLat(PUCoords)
+            .addTo(map)
+
+        // 2. Если города разные — ставим второй маркер, зумим камеру и строим маршрут
+        if (pickUp.location !== dropOff.location) {
+            const dropOffPin = createPinElement("/map/marker2.svg", "Drop-Off")
+            new mapboxgl.Marker({ element: dropOffPin, anchor: "bottom" })
+                .setLngLat(DOCoords)
+                .addTo(map)
+
+            const bounds = getBounds()
+            map.fitBounds(bounds, {
                 padding: 48,
                 duration: 800,
             })
@@ -59,17 +68,14 @@ export default function BookingMap({ pickUp, dropOff }: BookingMapProps) {
             } catch {
                 return
             }
-
         } else {
-            mapRef.current?.flyTo({
+            map.flyTo({
                 center: PUCoords,
                 zoom: 10,
                 duration: 800,
             })
         }
     }
-
-
 
     return (
         <section className="booking-card flex flex-col gap-6">
@@ -112,16 +118,6 @@ export default function BookingMap({ pickUp, dropOff }: BookingMapProps) {
                             />
                         </Source>
                     )}
-                    <Marker longitude={PUCoords[0]} latitude={PUCoords[1]} anchor="bottom">
-                        <img src="/map/marker1.svg" alt="Pick-Up" className="w-[24px] h-[24px]" />
-                    </Marker>
-
-                    {pickUp.location !== dropOff.location &&
-                        <Marker longitude={DOCoords[0]} latitude={DOCoords[1]} anchor="bottom">
-                            <img src="/map/marker2.svg" alt="Drop-Off" className="w-[24px] h-[24px]" />
-                        </Marker>
-                    }
-
                 </Map>
             </div>
 
@@ -132,6 +128,14 @@ export default function BookingMap({ pickUp, dropOff }: BookingMapProps) {
             </div>
         </section>
     )
+}
+
+function createPinElement(src: string, alt: string): HTMLImageElement {
+    const img = document.createElement("img")
+    img.src = src
+    img.alt = alt
+    img.className = "w-[24px] h-[24px]"
+    return img
 }
 
 function RoutePoint({ title, number, point }: { title: string; number: 1 | 2; point: BookingPoint }) {

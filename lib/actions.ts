@@ -73,6 +73,15 @@ export interface RentCarDTO {
     formData: PaymentFormValues;
 }
 
+const DAY_IN_MS = 1000 * 60 * 60 * 24
+
+function calculateRentalDays(pickUpISO: string, dropOffISO: string): number {
+    const startMs = new Date(pickUpISO).getTime()
+    const endMs = new Date(dropOffISO).getTime()
+    const diffDays = Math.ceil((endMs - startMs) / DAY_IN_MS)
+    return Math.max(1, diffDays)
+}
+
 async function validateDates({ carId, currentPUD, currentDOD }: DateValidationObject) {
     const res = await fetchOk(`${API_URL}/rentals?carId=${carId}`)
     const allRentals: NewRentalTransaction[] = await res.json()
@@ -90,6 +99,8 @@ async function validateDates({ carId, currentPUD, currentDOD }: DateValidationOb
     }
 
     for (const rental of allRentals) {
+        if (rental.status === "cancelled") continue
+
         const bookedStart = new Date(rental.pickUpDate).getTime()
         const bookedEnd = new Date(rental.dropOffDate).getTime()
 
@@ -104,7 +115,9 @@ export async function createPaymentIntent(dateValidationObject: DateValidationOb
 
     await validateDates(dateValidationObject)
 
-    const amountInCents = car.pricePerDay * 100
+    const days = calculateRentalDays(dateValidationObject.currentPUD, dateValidationObject.currentDOD)
+    const totalPrice = car.pricePerDay * days
+    const amountInCents = totalPrice * 100
 
     const paymentIntent = await stripe.paymentIntents.create({
         amount: amountInCents,
@@ -113,6 +126,7 @@ export async function createPaymentIntent(dateValidationObject: DateValidationOb
             carId: car.id,
             pickUpDate: dateValidationObject.currentPUD,
             dropOffDate: dateValidationObject.currentDOD,
+            days: String(days),
         },
     })
 
@@ -138,7 +152,10 @@ export async function rentCar(payInfo: RentCarDTO) {
         throw new Error("Payment was declined")
     }
 
-    const amountInCents: number = car.pricePerDay * 100
+    const days = calculateRentalDays(pickUpDate, dropOffDate)
+    const totalPrice = car.pricePerDay * days
+    const amountInCents = totalPrice * 100
+
     if (currentPaymentIntent.amount !== amountInCents) {
         throw new Error("Payment was declined")
     }
@@ -149,7 +166,7 @@ export async function rentCar(payInfo: RentCarDTO) {
         userId,
         carId: car.id,
         paymentIntentId: intentId,
-        totalPrice: car.pricePerDay,
+        totalPrice,
         status: "succeeded",
         createdAt: new Date().toISOString(),
 
@@ -190,6 +207,13 @@ export async function cancelBooking(rentalId: string) {
         payment_intent: rental.paymentIntentId,
     })
 
+    // Если бронь продлевалась до начала аренды — возвращаем средства и за продление
+    if (rental.extensionPaymentIntentId) {
+        await stripe.refunds.create({
+            payment_intent: rental.extensionPaymentIntentId,
+        })
+    }
+
     await deleteRental(rentalId)
     revalidatePath("/profile")
 }
@@ -198,4 +222,113 @@ async function deleteRental(rentalId: string) {
     await fetchOk(`${API_URL}/rentals/${rentalId}`, {
         method: "DELETE",
     })
+}
+
+
+const FIVE_HOURS_MS = 5 * 60 * 60 * 1000
+
+export interface ExtendBookingDTO {
+    rentalId: string;
+    newDropOffDate: string; // полный ISO: "YYYY-MM-DDTHH:mm"
+}
+
+async function validateExtensionAndCalculate(rentalId: string, newDropOffDate: string) {
+    const rental = await getRental(rentalId)
+    const car = await requireCar(rental.carId)
+
+    if (rental.status === "cancelled") {
+        throw new Error("Cannot extend a cancelled booking")
+    }
+
+    const now = Date.now()
+    const currentDropOffMs = new Date(rental.dropOffDate).getTime()
+    const newDropOffMs = new Date(newDropOffDate).getTime()
+
+    // 1. Правило 5 часов до конца аренды
+    if (currentDropOffMs - now < FIVE_HOURS_MS) {
+        throw new Error("Rental can only be extended at least 5 hours before drop-off")
+    }
+
+    // 2. Новая дата должна быть минимум на 1 сутки позже текущей
+    const diffMs = newDropOffMs - currentDropOffMs
+    const extraDays = Math.round(diffMs / (1000 * 60 * 60 * 24))
+
+    if (extraDays < 1) {
+        throw new Error("New drop-off date must be at least 1 day after current drop-off")
+    }
+
+    // 3. Проверка пересечений с ДРУГИМИ бронями этой же машины
+    const res = await fetchOk(`${API_URL}/rentals?carId=${car.id}`, { cache: "no-store" })
+    const allCarRentals: (NewRentalTransaction & { id?: string })[] = await res.json()
+
+    for (const other of allCarRentals) {
+        if (String(other.id) === String(rental.id) || other.status === "cancelled") {
+            continue
+        }
+        const bookedStart = new Date(other.pickUpDate).getTime()
+        const bookedEnd = new Date(other.dropOffDate).getTime()
+
+        // Проверяем отрезок продления [currentDropOffMs, newDropOffMs]
+        if (bookedStart < newDropOffMs && bookedEnd > currentDropOffMs) {
+            throw new Error("This car is already booked by another customer for the selected dates")
+        }
+    }
+
+    const extraPrice = extraDays * car.pricePerDay
+
+    return { rental, car, extraDays, extraPrice }
+}
+
+export async function createExtensionPaymentIntent({ rentalId, newDropOffDate }: ExtendBookingDTO) {
+    const { rental, car, extraDays, extraPrice } = await validateExtensionAndCalculate(rentalId, newDropOffDate)
+
+    const paymentIntent = await stripe.paymentIntents.create({
+        amount: extraPrice * 100,
+        currency: "usd",
+        metadata: {
+            type: "rental_extension",
+            rentalId: String(rental.id),
+            carId: car.id,
+            newDropOffDate,
+            extraDays: String(extraDays),
+        },
+    })
+
+    return {
+        clientSecret: paymentIntent.client_secret,
+        extraDays,
+        extraPrice,
+    }
+}
+
+export async function extendBooking(rentalId: string, newDropOffDate: string, paymentIntentId: string) {
+    const { rental, extraPrice } = await validateExtensionAndCalculate(rentalId, newDropOffDate)
+
+    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId)
+
+    if (
+        paymentIntent.status !== "succeeded" ||
+        paymentIntent.metadata.rentalId !== String(rental.id) ||
+        paymentIntent.metadata.newDropOffDate !== newDropOffDate ||
+        paymentIntent.amount !== extraPrice * 100
+    ) {
+        throw new Error("Extension payment verification failed")
+    }
+
+    const updatedFields = {
+        dropOffDate: newDropOffDate,
+        totalPrice: rental.totalPrice + extraPrice,
+        // Сохраняем самую первую дату возврата в истории БД
+        originalDropOffDate: (rental as any).originalDropOffDate || rental.dropOffDate,
+        extensionPaymentIntentId: paymentIntentId,
+    }
+
+    await fetchOk(`${API_URL}/rentals/${rental.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedFields),
+    })
+
+    revalidatePath(`/my-rentals/${rental.id}`)
+    revalidatePath("/profile")
 }

@@ -22,6 +22,10 @@ export interface RentalTransaction {
   dropOffDate: string; // ISO 8601, включает время
   
   createdAt: string; // Дата создания записи
+
+  // Добавь внутрь интерфейса NewRentalTransaction (или RentalTransaction) в data/rentals.ts:
+  originalDropOffDate?: string;
+  extensionPaymentIntentId?: string;
 }
 
 export type NewRentalTransaction = Omit<RentalTransaction, "id">;

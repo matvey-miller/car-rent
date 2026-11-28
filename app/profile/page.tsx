@@ -5,7 +5,7 @@ import { Suspense } from "react"
 import FavoriteCars from "../../components/profile/FavoriteCars"
 import RecentCars from "../../components/profile/RecentCars"
 import CarCardsGridSkeleton from "../../components/skeleton/CarCardsGridSkeleton"
-import RentalCardSkeleton from "../../components/skeleton/RentalCardSkeleton" // Твой новый скелетон
+import RentalCardSkeleton from "../../components/skeleton/RentalCardSkeleton"
 import RentalsSection from "../../components/profile/RentalsSection"
 
 export default function ProfilePage() {
@@ -15,23 +15,21 @@ export default function ProfilePage() {
             <Suspense fallback={<div className="h-[279px] skeleton rounded-[10px]"></div>}>
                 <ProfileCard />
             </Suspense>
-            
-            {/* НОВАЯ СЕКЦИЯ: Активные и будущие аренды */}
-            <section className="flex flex-col gap-[20px]">
-                <CarCategorySection 
-                    title="Active & Upcoming Rentals" 
-                    action={{ buttonLabel: "Rental History", href: "/profile/rentals" }} 
-                />
-                <Suspense fallback={
-                    // Показываем 2 скелетона друг под другом, пока грузятся актуальные брони
-                    <div className="flex flex-col gap-[16px]">
-                        <RentalCardSkeleton />
-                        <RentalCardSkeleton />
-                    </div>
-                }>
-                    <RentalsSection />
-                </Suspense>
-            </section> 
+
+            {/* Активные/предстоящие и завершенные аренды (две секции друг под другом) */}
+            <Suspense
+                fallback={
+                    <section className="flex flex-col gap-[20px]">
+                        <CarCategorySection title="Active & Upcoming Rentals" />
+                        <div className="flex flex-col gap-[16px]">
+                            <RentalCardSkeleton />
+                            <RentalCardSkeleton />
+                        </div>
+                    </section>
+                }
+            >
+                <RentalsSection />
+            </Suspense>
 
             {/* Избранное */}
             <section className="flex flex-col gap-[20px]">
@@ -39,7 +37,7 @@ export default function ProfilePage() {
                 <Suspense fallback={<CarCardsGridSkeleton count={4} columns={4} />}>
                     <FavoriteCars />
                 </Suspense>
-            </section> 
+            </section>
 
             {/* Недавние */}
             <section className="flex flex-col gap-[20px]">
@@ -48,8 +46,8 @@ export default function ProfilePage() {
                     <RecentCars />
                 </Suspense>
             </section>
-            
-            <SignOutButton/>
+
+            <SignOutButton />
         </div>
     )
 }
