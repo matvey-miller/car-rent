@@ -43,7 +43,7 @@ function RentalGroup({ title, number, locationName, dateName, timeName }: Rental
                 <span className="text-s-8 font-semibold leading-[24px] tracking-[-0.02em] text-secondary-500">{title}</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-[32px] gap-y-[24px]">
+            <div className="grid grid-cols-1 gap-y-[24px] md:grid-cols-2 md:gap-x-[32px]">
                 <PaymentSelect label="Locations" name={locationName} placeholder="Select your city" />
                 <PaymentField label="Date" name={dateName} type="date" placeholder="Select your date" />
                 <PaymentField label="Time" name={timeName} type="time" placeholder="Select your time" />

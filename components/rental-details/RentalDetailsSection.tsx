@@ -99,11 +99,11 @@ export default function RentalDetailsSection({ compact }: { compact?: boolean })
     }
 
     return (
-        <form onSubmit={handleSubmit} className="flex flex-col items-center gap-[32px] w-full">
-            <div className={`relative w-full h-[132px] flex items-center ${compact ? "r-details-compact justify-between" : "justify-center gap-[44px]"}`}>
+        <form onSubmit={handleSubmit} className="flex flex-col items-center gap-[24px] w-full">
+            <div className={`r-details-row ${compact ? "r-details-compact" : ""}`}>
                 <RentalDetailsForm title="Pick - Up" number={1} data={pickUp} onChange={setPickUp} />
 
-                <div className={compact ? "absolute left-1/2 -translate-x-1/2 z-20" : "relative"}>
+                <div className="r-details-swap">
                     <button type="button" onClick={handleSwap} aria-label='swap Pick-Up and Drop-Off locations' className="w-[60px] h-[60px] flex items-center justify-center rounded-[10px] bg-primary-500 shrink-0 relative z-10 cursor-pointer">
                         <Image src="/rental-details/swap.svg" alt="swap" width={24} height={24} />
                     </button>
@@ -114,7 +114,7 @@ export default function RentalDetailsSection({ compact }: { compact?: boolean })
             </div>
 
             {error && (
-                <div className="text-s-8 font-semibold text-red-500 mt-[-16px]">
+                <div className="text-s-8 font-semibold text-red-500 mt-[-8px]">
                     {error}
                 </div>
             )}

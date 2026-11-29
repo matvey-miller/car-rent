@@ -70,17 +70,16 @@ async function CarDetailsContent({params}: {params: Promise<{ id: string }>}) {
 
     const recentParams = new URLSearchParams(recentIdsList.map((recentId) => ["id", recentId]))
 
-        
-
 
     return (
-        <div className="flex fade-in">
+        <div className="flex max-w-[1440px] mx-auto w-full fade-in">
             <FilterSidebar />
 
-            <div className="flex-1 flex flex-col gap-[32px] p-[32px]">
+            <div className="min-w-0 flex-1 flex flex-col gap-[32px] p-[24px] md:p-[32px]">
                 <RecentTracker carId={id} />
 
-                <div className="flex gap-[32px]">
+                {/* до 1280 галерея и карточка друг под другом, от 1280 — рядом */}
+                <div className="flex flex-col gap-[24px] md:gap-[32px] xl:flex-row xl:items-stretch">
                     <CarGallery car={car} />
                     <DetailCar car={car} rating={rating} reviewsCount={reviews.length} />
                 </div>
@@ -90,18 +89,17 @@ async function CarDetailsContent({params}: {params: Promise<{ id: string }>}) {
                 </Suspense>
 
                 {recentCars.length > 0 && (
-                    <section className="flex flex-col gap-[20px]">
+                    <section className="flex flex-col gap-[24px] md:gap-[20px]">
                         <CarCategorySection title="Recent Car" action={{buttonLabel: "View All", href: `/category?${recentParams}`}} />
-                        <CarCardsGrid cars={recentCars} />
+                        <CarCardsGrid cars={recentCars} className="car-cards-carousel" />
                     </section>
                 )}
 
-                <section className="flex flex-col gap-[20px]">
-                    <CarCategorySection title="Recommendation Car" action={{buttonLabel: "View All", href: "/category?category=recommended"}} />
-                    <CarCardsGrid cars={recommendedCars.filter((c) => c.id !== id).slice(0, 3)} />
+                <section className="flex flex-col gap-[24px] md:gap-[20px]">
+                    <CarCategorySection title="Recomendation Car" action={{buttonLabel: "View All", href: "/category?category=recommended"}} />
+                    <CarCardsGrid cars={recommendedCars.filter((c) => c.id !== id).slice(0, 3)} className="car-cards-carousel" />
                 </section>
             </div>
         </div>
     )
 }
-

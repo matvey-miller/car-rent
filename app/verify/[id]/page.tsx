@@ -1,6 +1,7 @@
 import VerifiedContract from "../../../components/verify/VerifiedContract"
 import InvalidContract from "../../../components/verify/InvalidContract"
 import { Suspense } from "react"
+import { connection } from "next/server"
 import { RentalTransaction } from "../../../data/rentals"
 import { generateContractSignature, getRentalForContractVerifying, requireCar } from "../../../lib/api"
 import ContractUnavailable from "../../../components/verify/ContractUnavailable"
@@ -21,6 +22,9 @@ export default async function VerifyPage({ params, searchParams }: VerifyPagePro
 }
 
 async function VerifyPageAnswer({ params, searchParams }: VerifyPageProps) {
+    // Указываем Next.js 16, что компонент зависит от текущего времени запроса (Date.now)
+    await connection()
+
     const { id } = await params
     const { sig } = await searchParams
     try {

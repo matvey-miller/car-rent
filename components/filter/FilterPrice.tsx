@@ -1,6 +1,6 @@
 'use client'
 
-import {  useState, CSSProperties } from "react"
+import { useState, CSSProperties } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { categoryUrl } from "../../lib/utils"
 
@@ -28,7 +28,7 @@ export default function FilterPrice() {
     }
 
     return (
-        // из-зи key обновляется слайдер даже если пользователь вернется на страницу назад
+        // из-за key обновляется слайдер даже если пользователь вернется на страницу назад
         <PriceSlider key={urlPrice} initialPrice={urlPrice} onApply={applyPrice}/>
     )
 }
@@ -36,8 +36,8 @@ export default function FilterPrice() {
 function PriceSlider({ initialPrice, onApply }: { initialPrice: number, onApply: (price: number) => void }) {
     const [price, setPrice] = useState(initialPrice)
 
-    // центр маркера: 10px (радиус) + путь по треку 296 - 20 = 276px
-    const fill = 10 + (price / MAX_PRICE) * 276;
+    // процент заливки работает на любой ширине сайдбара без вылезания за края
+    const fillPercent = Math.min(100, Math.max(0, (price / MAX_PRICE) * 100))
     
     return (
         <section className="flex flex-col gap-[28px]">
@@ -54,7 +54,7 @@ function PriceSlider({ initialPrice, onApply }: { initialPrice: number, onApply:
                     onPointerUp={() => onApply(price)}
                     onKeyUp={() => onApply(price)}
                     className="filter-range"
-                    style={{ "--fill": `${fill}px` } as CSSProperties}
+                    style={{ "--fill": `${fillPercent}%` } as CSSProperties}
                     aria-label="Maximum price per day"
                 />
                 <p className="filter-text h-[24px] flex items-center">Max. ${price}.00</p>

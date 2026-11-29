@@ -2,7 +2,7 @@ import ReviewFormSkeleton from "./ReviewFomSkeleton"
 // Скелетон всей секции: те же размеры и отступы, что у ReviewsSection
 export default function ReviewsSectionSkeleton() {
     return (
-        <section className="w-[1016px] rounded-[10px] bg-white p-[24px] flex flex-col gap-[32px]" aria-hidden="true">
+        <section className="w-full rounded-[10px] bg-white p-[24px] flex flex-col gap-[32px]" aria-hidden="true">
             {/* заголовок "Reviews" + счётчик */}
             <div className="flex items-center gap-[12px] h-[30px]">
                 <div className="skeleton h-[24px] w-[90px]" />

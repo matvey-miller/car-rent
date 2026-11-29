@@ -8,7 +8,7 @@ export default async function PaymentPage({ params }: { params: Promise<{ id: st
 
     return (
         <PaymentForm>
-            <Suspense fallback={<div className="w-[492px] h-[546px] rounded-[10px] bg-secondary-100 p-[32px] flex flex-col gap-[24px] skeleton"></div>}>
+            <Suspense fallback={<div className="w-full xl:w-[492px] h-[546px] rounded-[10px] bg-secondary-100 p-[32px] flex flex-col gap-[24px] skeleton"></div>}>
                     <RentalSummaryWrapper params={params}/>
             </Suspense>
         </PaymentForm>

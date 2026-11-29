@@ -6,7 +6,7 @@ import LoginErrorMessage from "../../components/auth/LoginErrorMessage"
 export default function LoginPage() {
     return (
         <div className="min-h-[600px] flex items-center justify-center px-[32px] py-[64px]">
-            <section className="w-[440px] rounded-[10px] bg-white p-[40px] flex flex-col items-center text-center">
+            <section className="w-full max-w-[440px] rounded-[10px] bg-white p-[24px] md:p-[40px] flex flex-col items-center text-center">
                 <Link className="logo !mr-0" href="/">MORENT</Link>
 
                 <h1 className="mt-[32px] text-s-5 font-bold leading-[150%] tracking-[-0.03em] text-secondary-500">

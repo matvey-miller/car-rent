@@ -21,8 +21,9 @@ export default function PaymentForm({children} : {children: ReactNode}) {
 
     return (
         <FormProvider {...methods}>
-            <form className="flex items-start gap-[32px] w-[1312px] m-auto my-[32px]">
-            <div className="flex-1 flex flex-col gap-[32px]">
+            {/* flex-col-reverse: на телефоне Rental Summary (идёт 2-м в DOM) оказывается сверху, как в Figma */}
+            <form className="page-container flex flex-col-reverse gap-[32px] my-[32px] xl:flex-row xl:items-start">
+            <div className="min-w-0 flex-1 flex flex-col gap-[32px]">
                 <BillingInfoSection />
                 <RentalInfoSection />
                 <ClientStripeProvider>
@@ -33,7 +34,7 @@ export default function PaymentForm({children} : {children: ReactNode}) {
                 </ClientStripeProvider>
                 
             </div>
-            <Suspense fallback={<div className="w-[492px] h-[546px] rounded-[10px] bg-secondary-100 p-[32px] flex flex-col gap-[24px]"></div>}>
+            <Suspense fallback={<div className="w-full xl:w-[492px] h-[546px] rounded-[10px] bg-secondary-100 p-[32px] flex flex-col gap-[24px]"></div>}>
                 {children}
             </Suspense>
         </form>

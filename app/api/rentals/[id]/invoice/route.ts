@@ -30,7 +30,7 @@ export async function GET(
         )
 
         const signature = generateContractSignature(rental)
-        const origin = process.env.URL_LOCAL || new URL(request.url).origin
+        const origin = process.env.URL_ORIGIN || new URL(request.url).origin
         const verifyUrl = `${origin}/verify/${rental.id}?sig=${signature}`
         const qrImage = await QRCode.toDataURL(verifyUrl, {
             margin: 0,

@@ -7,10 +7,10 @@ export default async function RecentCars() {
     const recent = await getRecentCars(PROFILE_CARDS_LIMIT)
 
     if (recent.length === 0) {
-        return <p className="text-secondary-300 mx-auto">No recent cars yet.</p>
+        return <p className="text-secondary-300 md:px-[20px]">No recent cars yet.</p>
     }
     
     return (
-        <CarCardsGrid cars={recent} className="car-cards-container-wide"/>
+        <CarCardsGrid cars={recent} className="car-cards-container-wide car-cards-carousel"/>
     )
 }

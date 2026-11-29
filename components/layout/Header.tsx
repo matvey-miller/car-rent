@@ -7,21 +7,22 @@ import { Suspense } from "react"
 
 export default function Header() {
     return (
-        <header className="h-[124px] w-full flex items-center bg-white border border-secondary-200 box-border">
+        <header className="w-full box-border border-b border-secondary-200/40 bg-white">
+            <div className="max-w-[1440px] mx-auto w-full px-[24px] pt-[28px] pb-[24px] md:flex md:h-[124px] md:items-center md:px-[32px] md:py-0 lg:pl-[60px] lg:pr-[32px]">
 
-            <div className='h-[44px] ml-[60px] mr-[32px] flex justify-between w-full gap-[64px] items-center'>
+                <div className="flex flex-1 flex-wrap items-center justify-between gap-y-[24px] md:h-[44px] md:flex-nowrap md:gap-[24px] lg:gap-[64px]">
 
-                <Link className="logo" href="/">MORENT</Link>
-                
-                <Suspense>
-                    <SearchBar/>
-                </Suspense>
-                
+                    <Link className="logo" href="/">MORENT</Link>
+                    
+                    <Suspense>
+                        <SearchBar/>
+                    </Suspense>
 
-                <ButtonsPannel/>
-                
+                    <ButtonsPannel/>
+                    
+                </div>
+
             </div>
-            
         </header>
     )
 }
@@ -43,43 +44,66 @@ function SearchBar() {
             params.set("q", query)
             router.push(`/category?${params.toString()}`)
         }
-
-        
     }
 
     return (
-        <form onSubmit={handleSubmit} className="flex w-[492px] h-[44px] items-center justify-between rounded-[70px] border border-secondary-200 px-[20px]">
-            <div className="flex items-center gap-[20px] flex-1 mr-[20px]">
-                <img src="/header/search-normal.svg" alt="" className="w-[24px] h-[24px]" />
+        // телефон: поиск на второй строке; поле и кнопка фильтра — два отдельных блока 48px высотой
+        // md+: один «пилюлеобразный» блок 44px высотой, как в десктопном макете
+        <form onSubmit={handleSubmit} className="order-last flex w-full items-center gap-[16px] md:order-none md:h-[44px] md:w-auto md:min-w-0 md:max-w-[492px] md:flex-1 md:justify-between md:gap-0 md:rounded-[70px] md:border md:border-secondary-200/80 md:px-[20px]">
+            <div className="flex h-[48px] min-w-0 flex-1 items-center gap-[12px] rounded-[10px] border border-secondary-200/80 px-[20px] md:mr-[20px] md:h-auto md:gap-[20px] md:rounded-none md:border-0 md:px-0">
+                <img src="/header/search-normal.svg" alt="" className="w-[24px] h-[24px] shrink-0" />
 
-                <input name='query' defaultValue={defaultValue} type="text" placeholder="Search something here" className='outline-none flex-1 text-s-9 tracking-[-0.02em] text-secondary-400' />
+                <input name='query' defaultValue={defaultValue} type="text" placeholder="Search something here" className='min-w-0 outline-none flex-1 text-s-9 tracking-[-0.02em] text-secondary-400' />
             </div>
 
-            <img src="/header/filter.svg" alt="" className="w-[24px] h-[24px]" />
+            <div className="flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-[10px] border border-secondary-200/80 md:h-auto md:w-auto md:rounded-none md:border-0">
+                <img src="/header/filter.svg" alt="" className="w-[24px] h-[24px]" />
+            </div>
         </form>
     )
 }
 
 function ButtonsPannel() {
     const account = useSession()
-    const router = useRouter()
+    // Хук useRouter больше не нужен, можешь его удалить из импортов!
+
+    // Динамически определяем, куда ведет ссылка
+    const profileHref = account.status === "authenticated" ? "/profile" : "/login";
+    
+    // Динамически определяем картинку (с защитой от отсутствия аватарки)
+    const avatarSrc = account.status === "authenticated" 
+        ? (account.data?.user?.image || "/users/default.svg") 
+        : "/users/default.svg";
+
     return (
-        <div className="ml-auto flex items-center gap-[20px]">
-            <Link href="/profile/favorites" aria-label="Favorites" className="w-[44px] h-[44px]">
-                <img src="/header/Like.svg" alt="" aria-hidden="true" className="w-full h-full" />
+        <div className="ml-auto flex items-center gap-[12px] lg:gap-[20px]">
+            <Link href="/profile/favorites" aria-label="Favorites" className="hidden h-[44px] w-[44px] md:block">
+                <img src="/header/Like.svg" alt="" aria-hidden="true" className="w-full h-full pointer-events-none" />
             </Link>
 
-            <button type="button" aria-label="Notifications" className="w-[44px] h-[44px] cursor-pointer">
-                <img src="/header/Notification.svg" alt="" aria-hidden="true" className="w-full h-full" />
+            <button type="button" aria-label="Notifications" className="hidden h-[44px] w-[44px] cursor-pointer md:block">
+                <img src="/header/Notification.svg" alt="" aria-hidden="true" className="w-full h-full pointer-events-none" />
             </button>
 
-            <button type="button" aria-label="Settings" className="w-[44px] h-[44px] cursor-pointer">
-                <img src="/header/Settings.svg" alt="" aria-hidden="true" className="w-full h-full" />
+            <button type="button" aria-label="Settings" className="hidden h-[44px] w-[44px] cursor-pointer md:block">
+                <img src="/header/Settings.svg" alt="" aria-hidden="true" className="w-full h-full pointer-events-none" />
             </button>
 
-            <button type='button' onClick={() => {account.status === "authenticated" ? router.push("/profile") : router.push("/login")}} aria-label="Profile" className="w-[44px] h-[44px] cursor-pointer">
-                <img src={account.status === "authenticated" ? account.data?.user?.image : "/users/default.svg"} alt="" aria-hidden="true" className="w-full h-full rounded-full" />
-            </button>
+            {/* Заменили <button> на <Link> */}
+            <Link 
+                href={profileHref} 
+                aria-label="Profile" 
+                // block нужен, чтобы ссылка вела себя как контейнер с размерами
+                className="block h-[44px] w-[44px] shrink-0 cursor-pointer"
+            >
+                <img 
+                    src={avatarSrc} 
+                    alt="" 
+                    aria-hidden="true" 
+                    // Оставляем pointer-events-none на всякий случай, как правило хорошего тона
+                    className="w-full h-full rounded-full object-cover pointer-events-none" 
+                />
+            </Link>
         </div>
     )
 }

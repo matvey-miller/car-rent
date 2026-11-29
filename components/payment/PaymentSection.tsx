@@ -9,13 +9,15 @@ interface PaymentSectionProps {
 
 export default function PaymentSection({ title, text, step, children }: PaymentSectionProps) {
     return (
-        <section className="rounded-[10px] bg-white p-[24px] flex flex-col gap-[32px]">
-            <div className="flex justify-between items-start">
-                <div className="flex flex-col gap-[2px]">
-                    <h2 className="text-s-6 font-bold leading-[30px] tracking-[-0.02em] text-secondary-500">{title}</h2>
-                    <p className="text-s-9 font-medium leading-[21px] tracking-[-0.02em] text-secondary-300">{text}</p>
+        <section className="rounded-[10px] bg-white p-[16px] md:p-[24px] flex flex-col gap-[24px] md:gap-[32px]">
+            <div className="flex justify-between items-start gap-[12px]">
+                <div className="flex flex-col gap-[4px] min-w-0">
+                    <h2 className="text-s-8 md:text-s-6 font-bold leading-[24px] md:leading-[30px] tracking-[-0.02em] text-secondary-500">{title}</h2>
+                    <p className="text-s-10 md:text-s-9 font-medium leading-[18px] md:leading-[21px] tracking-[-0.02em] text-secondary-300">{text}</p>
                 </div>
-                <span className="text-s-9 font-medium leading-[21px] tracking-[-0.02em] text-secondary-300">Step {step} of 4</span>
+                <span className="text-s-10 md:text-s-9 font-medium leading-[18px] md:leading-[21px] tracking-[-0.02em] text-secondary-300 shrink-0">
+                    Step {step} of 4
+                </span>
             </div>
 
             {children}

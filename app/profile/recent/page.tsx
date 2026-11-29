@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Recent Cars" }
 
 export default function RecentPage() {
     return (
-        <div className="flex flex-col gap-[32px] w-[1312px] m-auto my-[32px]"> 
+        <div className="page-container flex flex-col gap-[32px] my-[32px]"> 
             <Suspense fallback={<div className="h-[400px] skeleton rounded-[10px] mt-[32px]"></div>}>
                 <AllRecentCarsSection />
             </Suspense>

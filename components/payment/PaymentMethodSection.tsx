@@ -34,22 +34,22 @@ export default function PaymentMethodSection() {
 
     return (
         <PaymentSection title="Payment Method" text="Please enter your payment method" step={3}>
-            <div className="flex flex-col gap-[24px]">
+            <div className="flex flex-col gap-[20px] md:gap-[24px]">
                 {methods.map((method) => (
-                    <div key={method.value} className="group rounded-[10px] bg-bg-color has-[:checked]:p-[24px]">
-                        <label className="flex items-center justify-between h-[56px] px-[32px] cursor-pointer group-has-[:checked]:h-[24px] group-has-[:checked]:px-0">
-                            <span className="flex items-center gap-[16px]">
+                    <div key={method.value} className="group rounded-[10px] bg-bg-color has-[:checked]:p-[16px] md:has-[:checked]:p-[24px]">
+                        <label className="flex items-center justify-between h-[52px] md:h-[56px] px-[16px] md:px-[32px] cursor-pointer group-has-[:checked]:h-[24px] group-has-[:checked]:px-0">
+                            <span className="flex items-center gap-[12px] md:gap-[16px]">
                                 <input type="radio" name="paymentMethod" value={method.value} defaultChecked={method.value === "card"} className="payment-radio" />
                                 <span className="text-s-8 font-semibold tracking-[-0.02em] text-secondary-500">{method.label}</span>
                             </span>
 
-                            <span className="flex items-center gap-[16px]" aria-hidden="true">
+                            <span className="flex items-center gap-[12px] md:gap-[16px]" aria-hidden="true">
                                 {method.logos.map((src) => <img key={src} src={src} alt="" />)}
                             </span>
                         </label>
 
                         {method.value === "card" && (
-                            <div className="payment-card-fields hidden group-has-[:checked]:grid grid-cols-2 gap-x-[32px] gap-y-[24px] mt-[28px]">
+                            <div className="payment-card-fields hidden group-has-[:checked]:grid grid-cols-1 gap-y-[20px] md:grid-cols-2 md:gap-y-[24px] md:gap-x-[32px] mt-[24px] md:mt-[28px]">
                                 <StripeField label="Card Number" error={stripeErrors.cardNumber}>
                                     <CardNumberElement 
                                         options={{ style: stripeStyle, placeholder: "Card number" }} 

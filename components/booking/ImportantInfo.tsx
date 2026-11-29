@@ -30,12 +30,12 @@ export default function ImportantInfo({
 
             <div className="flex flex-col gap-4">
                 {rows.map(({ icon: Icon, label, value }) => (
-                    <div key={label} className="flex items-center justify-between gap-4 h-[28px]">
+                    <div key={label} className="flex items-center justify-between gap-4 min-h-[28px]">
                         <div className="flex items-center gap-2 text-secondary-300">
-                            <Icon className="w-[24px] h-[24px]" aria-hidden="true" />
+                            <Icon className="w-[24px] h-[24px] shrink-0" aria-hidden="true" />
                             <span className="booking-label">{label}</span>
                         </div>
-                        <span className="booking-value">{value}</span>
+                        <span className="booking-value text-right">{value}</span>
                     </div>
                 ))}
             </div>
@@ -44,7 +44,7 @@ export default function ImportantInfo({
 
             {isAccessActive ? (
                 <div className="flex items-center gap-4">
-                    <div className="w-[96px] h-[96px] shrink-0 p-[8px] rounded-[10px] border border-secondary-100 bg-white flex items-center justify-center">
+                    <div className="w-[88px] h-[88px] sm:w-[96px] sm:h-[96px] shrink-0 p-[8px] rounded-[10px] border border-secondary-100 bg-white flex items-center justify-center">
                         <Image
                             src={qr}
                             width={80}
@@ -54,9 +54,9 @@ export default function ImportantInfo({
                         />
                     </div>
 
-                    <div className="flex flex-col gap-1">
+                    <div className="flex flex-col gap-1 min-w-0">
                         <span className="booking-label">Key pick-up PIN</span>
-                        <span className="text-s-2 font-bold leading-[1.2] tracking-[0.3em] text-secondary-500">
+                        <span className="text-s-4 sm:text-s-2 font-bold leading-[1.2] tracking-[0.2em] sm:tracking-[0.3em] text-secondary-500">
                             {pin}
                         </span>
                     </div>

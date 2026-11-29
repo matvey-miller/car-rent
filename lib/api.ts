@@ -8,7 +8,8 @@ import type { NewRentalTransaction, Rental, RentalTransaction } from "../data/re
 import type { Review } from "../data/reviews"
 import { getUserData } from "./user"
 import { API_URL, fetchOk } from "./utils"
-import QRCode  from "qrcode"
+import QRCode from "qrcode"
+import { connection } from "next/server"
 
 export interface CarFilters {
     types: string[];
@@ -214,6 +215,7 @@ export async function getRentals(): Promise<RentalTransaction[]> {
 }
 
 export async function getFormattedRentals(): Promise<Rental[]> {
+    await connection()
     const rawRentals = await getRentals()
     if (rawRentals.length === 0) return []
 
@@ -252,8 +254,8 @@ export async function getRentalForContractVerifying(rentalId: string): Promise<R
     return res.json()
 }
 
-
 export async function getBookingById(rentalId: string): Promise<BookingDetails | null> {
+    await connection()
     const user = await requireAuth()
 
     const res = await fetch(`${API_URL}/rentals/${rentalId}`, { cache: "no-store" })
@@ -273,7 +275,7 @@ export async function getBookingById(rentalId: string): Promise<BookingDetails |
         : determineStatus(rental.pickUpDate, rental.dropOffDate)
 
     const sig = generateContractSignature(rental)
-    const origin = process.env.URL_LOCAL
+    const origin = process.env.URL_ORIGIN
     const verifyUrl = `${origin}/verify/${rental.id}?sig=${sig}`
     const qrImage = await QRCode.toDataURL(verifyUrl, {
         margin: 0,
@@ -307,6 +309,10 @@ export async function getBookingById(rentalId: string): Promise<BookingDetails |
    4. HELPERS 
    ========================================================================== */
 
+const MINUTE_IN_MS = 1000 * 60
+const HOUR_IN_MS = MINUTE_IN_MS * 60
+const DAY_IN_MS = HOUR_IN_MS * 24
+
 function capacityPattern(capacities: string[]): string {
     const parts = capacities.map((value) => (value === "8" ? "[89]|\\d{2,}" : value))
     return `^(${parts.join("|")}) People$`
@@ -327,31 +333,45 @@ function determineStatus(pickUp: string, dropOff: string): "upcoming" | "active"
     return "completed"
 }
 
+function getRelativeTimeNote(targetISO: string, prefix: "Starts" | "Ends"): string {
+    const diffMs = new Date(targetISO).getTime() - Date.now()
+
+    if (diffMs <= MINUTE_IN_MS) {
+        return `${prefix} now`
+    }
+
+    // Меньше 1 часа -> в минутах ("Ends in 45 min")
+    if (diffMs < HOUR_IN_MS) {
+        const mins = Math.ceil(diffMs / MINUTE_IN_MS)
+        return `${prefix} in ${mins} min`
+    }
+
+    // Меньше 24 часов -> в часах ("Ends in 1 hour" / "Ends in 5 hours")
+    if (diffMs < DAY_IN_MS) {
+        const hours = Math.floor(diffMs / HOUR_IN_MS)
+        return `${prefix} in ${hours} ${hours === 1 ? "hour" : "hours"}`
+    }
+
+    // 24 часа и больше -> дни или месяцы
+    const diffDays = Math.floor(diffMs / DAY_IN_MS)
+    if (diffDays === 1) {
+        return `${prefix} tomorrow`
+    }
+    if (diffDays < 30) {
+        return `${prefix} in ${diffDays} days`
+    }
+
+    const months = Math.floor(diffDays / 30)
+    return `${prefix} in ${months} ${months === 1 ? "month" : "months"}`
+}
+
 function generateStatusNote(status: string, pickUp: string, dropOff: string): string {
-    const now = Date.now()
-    const start = new Date(pickUp).getTime()
-    const end = new Date(dropOff).getTime()
-
     if (status === "upcoming") {
-        const diffDays = Math.ceil((start - now) / (1000 * 60 * 60 * 24))
-
-        if (diffDays <= 0) return "Starts today"
-        if (diffDays === 1) return "Starts tomorrow"
-        if (diffDays < 30) return `Starts in ${diffDays} days`
-
-        const months = Math.floor(diffDays / 30)
-        return `Starts in ${months} ${months === 1 ? "month" : "months"}`
+        return getRelativeTimeNote(pickUp, "Starts")
     }
 
     if (status === "active") {
-        const diffDays = Math.ceil((end - now) / (1000 * 60 * 60 * 24))
-
-        if (diffDays <= 0) return "Ends today"
-        if (diffDays === 1) return "Ends tomorrow"
-        if (diffDays < 30) return `Ends in ${diffDays} days`
-
-        const months = Math.floor(diffDays / 30)
-        return `Ends in ${months} ${months === 1 ? "month" : "months"}`
+        return getRelativeTimeNote(dropOff, "Ends")
     }
 
     if (status === "completed") {
@@ -397,7 +417,4 @@ export function generateContractSignature(rental: RentalTransaction): string {
         .update(payload)                 // 2. Передаем строку данных для хеширования
         .digest("hex")                   // 3. Получаем готовый хеш в виде hex-строки
         .slice(0,16)
-
-
-    
 }

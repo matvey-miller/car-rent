@@ -10,7 +10,7 @@ import RentalsSection from "../../components/profile/RentalsSection"
 
 export default function ProfilePage() {
     return (
-        <div className="flex flex-col gap-[32px] w-[1312px] m-auto my-[32px]">
+        <div className="page-container flex flex-col gap-[32px] my-[32px]">
             {/* Карточка профиля */}
             <Suspense fallback={<div className="h-[279px] skeleton rounded-[10px]"></div>}>
                 <ProfileCard />
@@ -32,7 +32,7 @@ export default function ProfilePage() {
             </Suspense>
 
             {/* Избранное */}
-            <section className="flex flex-col gap-[20px]">
+            <section className="flex flex-col gap-[32px] md:gap-[20px]">
                 <CarCategorySection title="Favorite Cars" action={{ buttonLabel: "View All", href: "/profile/favorites" }} />
                 <Suspense fallback={<CarCardsGridSkeleton count={4} columns={4} />}>
                     <FavoriteCars />
@@ -40,7 +40,7 @@ export default function ProfilePage() {
             </section>
 
             {/* Недавние */}
-            <section className="flex flex-col gap-[20px]">
+            <section className="flex flex-col gap-[32px] md:gap-[20px]">
                 <CarCategorySection title="Recent Cars" action={{ buttonLabel: "View All", href: "/profile/recent" }} />
                 <Suspense fallback={<CarCardsGridSkeleton count={4} columns={4} />}>
                     <RecentCars />

@@ -31,13 +31,13 @@ function toArray(value?: string | string[]): string[] {
 
 export default function CategoryPage({ searchParams }: CategoryPageProps) {
     return (
-        <div className="flex">
+        <div className="flex max-w-[1440px] mx-auto w-full">
             <Suspense fallback={<FilterSidebarSkeleton />}>
                 <FilterSidebar />
             </Suspense>
 
-            <div className="flex-1 flex flex-col gap-[36px] p-[32px]">
-                <Suspense fallback={<div className="w-[1001px] h-[132px] bg-secondary-100 rounded-[10px]"></div>}>
+            <div className="min-w-0 flex-1 flex flex-col gap-[32px] md:gap-[36px] p-[24px] md:p-[32px]">
+                <Suspense fallback={<div className="w-full h-[272px] xl:h-[132px] bg-secondary-100 rounded-[10px]"></div>}>
                     <RentalDetailsSection compact/>
                 </Suspense>
 

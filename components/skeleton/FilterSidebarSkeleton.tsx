@@ -1,6 +1,6 @@
 export default function FilterSidebarSkeleton() {
     return (
-        <aside className="w-[360px] min-h-[1050px] p-[32px] flex flex-col gap-[56px] bg-white border-r border-[#F3F5F7]">
+        <aside className="hidden lg:flex shrink-0 lg:w-[280px] xl:w-[320px] 2xl:w-[360px] min-h-[1050px] px-[24px] 2xl:px-[32px] py-[32px] flex-col gap-[56px] bg-white border-r border-[#F3F5F7]">
             {[6, 4, 1].map((rows, group) => (
                 <div key={group} className="flex flex-col gap-[28px]">
                     <div className="skeleton h-[20px] w-[60px]" />

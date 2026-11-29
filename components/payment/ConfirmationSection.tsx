@@ -4,7 +4,7 @@ import { useStripe, useElements, CardNumberElement } from "@stripe/react-stripe-
 import { useRouter, useParams } from "next/navigation"
 import { useState, useTransition } from "react"
 import { rentCar, RentCarDTO } from "../../lib/actions"
-import {createPaymentIntent} from "../../lib/actions"
+import { createPaymentIntent } from "../../lib/actions"
 import { useFormContext } from "react-hook-form"
 import { PaymentFormValues } from "../../lib/validations/payment"
 
@@ -70,15 +70,19 @@ export default function ConfirmationSection() {
 
     return (
         <PaymentSection title="Confirmation" text="We are getting to the end. Just few clicks and your rental is ready!" step={4}>
-            <div className="flex flex-col gap-[24px]">
-                <label className="flex items-center gap-[20px] h-[56px] px-[32px] rounded-[10px] bg-bg-color cursor-pointer">
+            <div className="flex flex-col gap-[16px] md:gap-[24px]">
+                <label className="flex items-center gap-[16px] md:gap-[20px] min-h-[56px] py-[12px] px-[16px] md:px-[32px] rounded-[10px] bg-bg-color cursor-pointer">
                     <input type="checkbox" name="marketing" className="filter-checkbox" />
-                    <span className="text-s-8 font-semibold tracking-[-0.02em] text-secondary-500">I agree with sending an Marketing and newsletter emails. No spam, promissed!</span>
+                    <span className="text-s-10 md:text-s-8 font-medium md:font-semibold tracking-[-0.02em] text-secondary-500">
+                        I agree with sending an Marketing and newsletter emails. No spam, promissed!
+                    </span>
                 </label>
 
-                <label className="flex items-center gap-[20px] h-[56px] px-[32px] rounded-[10px] bg-bg-color cursor-pointer">
+                <label className="flex items-center gap-[16px] md:gap-[20px] min-h-[56px] py-[12px] px-[16px] md:px-[32px] rounded-[10px] bg-bg-color cursor-pointer">
                     <input type="checkbox" name="terms" className="filter-checkbox" />
-                    <span className="text-s-8 font-semibold tracking-[-0.02em] text-secondary-500">I agree with our terms and conditions and privacy policy.</span>
+                    <span className="text-s-10 md:text-s-8 font-medium md:font-semibold tracking-[-0.02em] text-secondary-500">
+                        I agree with our terms and conditions and privacy policy.
+                    </span>
                 </label>
             </div>
 
@@ -92,7 +96,7 @@ export default function ConfirmationSection() {
                 onClick={handleSubmit(onSubmit)}
                 disabled={isPending}
                 type="button" 
-                className="btn w-[140px] h-[56px] rounded-[10px] bg-primary-500 text-s-8 font-bold tracking-[-0.32px] text-white disabled:opacity-60"
+                className="btn w-[140px] h-[56px] rounded-[10px] bg-primary-500 text-s-8 font-bold tracking-[-0.32px] text-white disabled:opacity-60 cursor-pointer"
             >
                 {isPending ? <span>Loading...</span> : <span>Rent Now</span>}
             </button>
@@ -105,7 +109,7 @@ export default function ConfirmationSection() {
 
                 <div className="flex flex-col gap-[8px]">
                     <p className="text-s-8 font-semibold leading-[24px] tracking-[-0.02em] text-secondary-500">All your data are safe</p>
-                    <p className="text-s-9 font-medium leading-[21px] tracking-[-0.02em] text-secondary-300">We are using the most advanced security to provide you the best experience ever.</p>
+                    <p className="text-s-10 md:text-s-9 font-medium leading-[18px] md:leading-[21px] tracking-[-0.02em] text-secondary-300">We are using the most advanced security to provide you the best experience ever.</p>
                 </div>
             </div>
         </PaymentSection>
