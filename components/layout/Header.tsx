@@ -21,7 +21,7 @@ export default function Header() {
 
                 <div className="flex flex-1 flex-wrap items-center justify-between gap-y-[24px] md:h-[44px] md:flex-nowrap md:gap-[24px] lg:gap-[64px]">
 
-                    <Link className="logo" href="/">MORENT</Link>
+                    <Link className="logo" href="/">MLR-MORENT</Link>
 
                     <Suspense fallback={<SearchBarSkeleton/>}>
                         <SearchBar />
