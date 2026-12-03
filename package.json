@@ -4,14 +4,15 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "api": "json-server --watch db.json --port 4000"
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@formkit/auto-animate": "^0.11.0",
     "@hookform/resolvers": "^7.0.2",
+    "@prisma/client": "^6.19.3",
     "@stripe/react-stripe-js": "^7.1.0",
     "@stripe/stripe-js": "^10.3.0",
     "@types/mapbox-gl": "^3.4.1",
@@ -39,7 +40,9 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.0",
     "json-server": "^0.17.4",
+    "prisma": "^6.19.3",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }

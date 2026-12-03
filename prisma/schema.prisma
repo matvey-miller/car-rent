@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Car {
+  id             String    @id @default(cuid())
+  name           String
+  type           String
+  category       String
+  description    String
+  image          String
+  imageWidth     Int
+  imageHeight    Int
+  gallery        String[]
+  fuelCapacity   String
+  transmission   String
+  capacity       String
+  pricePerDay    Float
+  oldPricePerDay Float?
+
+  reviews        Review[]
+  rentals        Rental[]
+  createdAt      DateTime  @default(now())
+}
+
+model User {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  name        String?
+  phone       String?
+  address     String?
+  image       String?
+  favorites   String[] @default([])
+  recentCars  String[] @default([])
+
+  rentals     Rental[]
+  createdAt   DateTime @default(now())
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  carId      String
+  car        Car      @relation(fields: [carId], references: [id], onDelete: Cascade)
+  userName   String
+  userAvatar String
+  userRole   String   @default("Verified Customer")
+  rating     Int
+  comment    String
+  date       String
+  createdAt  DateTime @default(now())
+
+  @@index([carId])
+}
+
+model Rental {
+  id                       String   @id @default(cuid())
+  userId                   String
+  user                     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  carId                    String
+  car                      Car      @relation(fields: [carId], references: [id], onDelete: Cascade)
+  paymentIntentId          String
+  totalPrice               Float
+  status                   String
+
+  clientName               String
+  clientPhone              String
+  clientAddress            String
+  clientCity               String
+
+  pickUpLocation           String
+  pickUpDate               String
+  dropOffLocation          String
+  dropOffDate              String
+
+  originalDropOffDate      String?
+  extensionPaymentIntentId String?
+  createdAt                DateTime @default(now())
+
+  @@index([userId])
+  @@index([carId])
+}
