@@ -6,7 +6,7 @@ export default function RentalCard({ rental }: { rental: Rental }) {
     return (
         <Link
             href={`/my-rentals/${rental.id}`}
-            className="booking-card group flex flex-col min-[585px]:flex-row min-[585px]:items-center gap-5 md:gap-6 lg:gap-8 hover:shadow-md transition-shadow cursor-pointer"
+            className="booking-card card-lift group flex flex-col min-[585px]:flex-row min-[585px]:items-center gap-5 md:gap-6 lg:gap-8 cursor-pointer"
         >
             {/* Слева: машина */}
             <div className="w-full min-[585px]:w-[170px] md:w-[190px] lg:w-[200px] h-[110px] min-[585px]:h-[128px] min-[820px]:h-[100px] shrink-0 rounded-[10px] bg-primary-100/60 flex items-center justify-center p-3">

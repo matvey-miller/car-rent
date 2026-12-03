@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "../app/api/auth/[...nextauth]/route";
 import {revalidatePath} from "next/cache"
 import {fetchOk, API_URL} from "./utils"
+import { connection } from "next/server"
 
 interface FullUserData {
     id: string;
@@ -23,6 +24,7 @@ export interface UpdateUserDTO {
 
 
 export async function getUserData() : Promise<FullUserData | null> {
+    await connection()
     const session = await getServerSession(authOptions)
     const email = session?.user?.email
     

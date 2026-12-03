@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { AnimatePresence, motion } from "framer-motion"
+import { useAutoAnimate } from "@formkit/auto-animate/react"
 import { CalendarPlus, ChevronLeft, ChevronRight, Lock, X } from "lucide-react"
 import { loadStripe } from "@stripe/stripe-js"
 import {
@@ -50,11 +52,13 @@ export default function ExtendBookingModal(props: ExtendBookingModalProps) {
         }
     }, [props.isOpen])
 
-    if (!props.isOpen) return null
-
     return (
-        <Elements stripe={stripePromise}>
-            <ExtendBookingModalContent {...props} />
+        <Elements key="extend-modal" stripe={stripePromise}>
+            <AnimatePresence>
+                {props.isOpen && (
+                        <ExtendBookingModalContent {...props} />
+                )}
+            </AnimatePresence>
         </Elements>
     )
 }
@@ -69,6 +73,13 @@ function ExtendBookingModalContent({
     const router = useRouter()
     const stripe = useStripe()
     const elements = useElements()
+
+    // auto-animate: плавно раздвигает форму при появлении ошибки и меняет местами значения при пересчёте
+    const [formRef] = useAutoAnimate()
+
+    // Stripe создаёт 3 iframe. Если смонтировать их в тот же кадр, что и анимацию открытия, окно «спотыкается».
+    // Поэтому поля карты монтируем, когда анимация появления закончилась.
+    const [isEntered, setIsEntered] = useState(false)
 
     const [pickUpDatePart] = pickUpISO.split("T")
     const [dropOffDatePart, dropOffTimePart = "00:00"] = dropOffISO.split("T")
@@ -135,15 +146,24 @@ function ExtendBookingModalContent({
     }
 
     return (
-        <div
+        <motion.div
             role="dialog"
             aria-modal="true"
             aria-labelledby="extend-modal-title"
             onClick={isSubmitting ? undefined : onClose}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-secondary-900/50 backdrop-blur-[2px] p-4 fade-in overflow-y-auto"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-secondary-900/50 backdrop-blur-[2px] p-4 overflow-y-auto"
         >
-            <div
+            <motion.div
                 onClick={(e) => e.stopPropagation()}
+                initial={{ opacity: 0, scale: 0.95, y: 8 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: 8 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+                onAnimationComplete={() => setIsEntered(true)}
                 className="booking-card w-full max-w-[520px] flex flex-col gap-6 my-auto"
             >
                 {/* Шапка модалки */}
@@ -196,24 +216,28 @@ function ExtendBookingModalContent({
                     </div>
                 </div>
 
-                {/* Итоговая плашка пересчета цены */}
-                <div className="p-4 rounded-[10px] bg-bg-color flex items-center justify-between">
-                    <div className="flex flex-col gap-1">
+                {/* Высота плашки и ширина правой колонки фиксированы: меняется только текст.
+                key на значении перезапускает CSS-анимацию .value-pulse при каждом изменении */}
+                <div className="h-[104px] p-4 rounded-[10px] bg-bg-color flex items-center justify-between gap-4">
+                    <div className="min-w-0 flex flex-col gap-1">
                         <span className="booking-label">Extension Period</span>
-                        <span className="booking-value">
-                            {extraDays > 0
-                                ? `+${extraDays} ${extraDays === 1 ? "day" : "days"} (until ${formatDisplayDate(selectedDateStr!)})`
-                                : "Choose a date after current drop-off"}
+                        <span key={extraDays} className="booking-value value-pulse origin-left truncate">
+                            {extraDays > 0 ? `+${extraDays} ${extraDays === 1 ? "day" : "days"}` : "Select a date"}
+                        </span>
+                        <span className="booking-label truncate">
+                            {extraDays > 0 ? `until ${formatDisplayDate(selectedDateStr!)}` : "after drop-off"}
                         </span>
                     </div>
-                    <div className="text-right">
+                    <div className="w-[112px] shrink-0 text-right">
                         <span className="booking-label block">Additional Total</span>
-                        <span className="text-s-5 font-bold text-primary-500">${extraPrice.toFixed(2)}</span>
+                        <span key={extraPrice} className="value-pulse origin-right block h-[32px] text-s-5 font-bold leading-[32px] tabular-nums text-primary-500">
+                            ${extraPrice.toFixed(2)}
+                        </span>
                     </div>
                 </div>
 
                 {/* Форма карты Stripe */}
-                <form onSubmit={handleConfirmPayment} className="flex flex-col gap-4">
+                <form ref={formRef} onSubmit={handleConfirmPayment} className="flex flex-col gap-4">
                     <div className="payment-card-fields p-4 rounded-[10px] bg-bg-color flex flex-col gap-4">
                         <div className="flex items-center justify-between">
                             <span className="payment-label">Card Details</span>
@@ -224,15 +248,15 @@ function ExtendBookingModalContent({
                         </div>
 
                         <div className="payment-field flex items-center">
-                            <CardNumberElement options={STRIPE_ELEMENT_OPTIONS} className="w-full" />
+                            {isEntered && <CardNumberElement options={STRIPE_ELEMENT_OPTIONS} className="w-full" />}
                         </div>
 
                         <div className="grid grid-cols-2 gap-3">
                             <div className="payment-field flex items-center">
-                                <CardExpiryElement options={STRIPE_ELEMENT_OPTIONS} className="w-full" />
+                                {isEntered && <CardExpiryElement options={STRIPE_ELEMENT_OPTIONS} className="w-full" />}
                             </div>
                             <div className="payment-field flex items-center">
-                                <CardCvcElement options={STRIPE_ELEMENT_OPTIONS} className="w-full" />
+                                {isEntered && <CardCvcElement options={STRIPE_ELEMENT_OPTIONS} className="w-full" />}
                             </div>
                         </div>
                     </div>
@@ -261,8 +285,8 @@ function ExtendBookingModalContent({
                         </button>
                     </div>
                 </form>
-            </div>
-        </div>
+            </motion.div>
+        </motion.div>
     )
 }
 
@@ -332,46 +356,45 @@ function CalendarGrid({
                 ))}
             </div>
 
-            <div className="grid grid-cols-7 gap-1">
-                {cells.map((day, idx) => {
-                    if (!day) return <div key={`empty-${idx}`} className="h-[36px]" />
+                <div key={monthLabel} className="grid grid-cols-7 gap-1 month-in">
+                    {cells.map((day, idx) => {
+                        if (!day) return <div key={`empty-${idx}`} className="h-[36px]" />
 
-                    const dateStr = toDateString(year, month, day)
-                    const isCurrentRange = dateStr >= pickUpDateStr && dateStr <= currentDropOffDateStr
-                    const isCurrentDropOff = dateStr === currentDropOffDateStr
-                    const isSelectable = dateStr > currentDropOffDateStr
-                    const isSelectedEnd = selectedDateStr === dateStr
-                    const isExtensionRange =
-                        Boolean(selectedDateStr) && dateStr > currentDropOffDateStr && dateStr < selectedDateStr!
+                        const dateStr = toDateString(year, month, day)
+                        const isCurrentRange = dateStr >= pickUpDateStr && dateStr <= currentDropOffDateStr
+                        const isCurrentDropOff = dateStr === currentDropOffDateStr
+                        const isSelectable = dateStr > currentDropOffDateStr
+                        const isSelectedEnd = selectedDateStr === dateStr
+                        const isExtensionRange =
+                            Boolean(selectedDateStr) && dateStr > currentDropOffDateStr && dateStr < selectedDateStr!
 
-                    let cellClasses = "text-secondary-500 hover:bg-bg-color"
-                    if (!isSelectable && !isCurrentRange) {
-                        cellClasses = "text-secondary-200 cursor-not-allowed"
-                    } else if (isCurrentDropOff) {
-                        cellClasses = "bg-secondary-400 text-white font-bold cursor-not-allowed"
-                    } else if (isCurrentRange) {
-                        cellClasses = "bg-secondary-100 text-secondary-400 font-semibold cursor-not-allowed"
-                    } else if (isSelectedEnd) {
-                        cellClasses = "bg-primary-500 text-white font-bold"
-                    } else if (isExtensionRange) {
-                        cellClasses = "bg-primary-100 text-primary-500 font-semibold"
-                    }
+                        let cellClasses = "text-secondary-500 hover:bg-bg-color"
+                        if (!isSelectable && !isCurrentRange) {
+                            cellClasses = "text-secondary-200 cursor-not-allowed"
+                        } else if (isCurrentDropOff) {
+                            cellClasses = "bg-secondary-400 text-white font-bold cursor-not-allowed"
+                        } else if (isCurrentRange) {
+                            cellClasses = "bg-secondary-100 text-secondary-400 font-semibold cursor-not-allowed"
+                        } else if (isSelectedEnd) {
+                            cellClasses = "bg-primary-500 text-white font-bold"
+                        } else if (isExtensionRange) {
+                            cellClasses = "bg-primary-100 text-primary-500 font-semibold"
+                        }
 
-                    return (
-                        <button
-                            key={dateStr}
-                            type="button"
-                            disabled={!isSelectable}
-                            onClick={() => onSelectDate(dateStr)}
-                            className={`h-[36px] rounded-[8px] text-s-9 transition-colors flex items-center justify-center ${
-                                isSelectable ? "cursor-pointer" : ""
-                            } ${cellClasses}`}
-                        >
-                            {day}
-                        </button>
-                    )
-                })}
-            </div>
+                        return (
+                            <button
+                                key={dateStr}
+                                type="button"
+                                disabled={!isSelectable}
+                                onClick={() => onSelectDate(dateStr)}
+                                className={`h-[36px] rounded-[8px] text-s-9 transition-colors flex items-center justify-center ${isSelectable ? "cursor-pointer" : ""
+                                    } ${cellClasses}`}
+                            >
+                                {day}
+                            </button>
+                        )
+                    })}
+                </div>
         </div>
     )
 }

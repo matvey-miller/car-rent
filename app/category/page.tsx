@@ -5,6 +5,7 @@ import CarCardsGrid from "../../components/car/CarCardsGrid"
 import ShowMoreSection from "../../components/ui/ShowMoreSection"
 import { getCarsPage, CARS_PER_PAGE } from "../../lib/api"
 import { categoryUrl } from "../../lib/utils"
+import CatalogPendingArea from "../../components/filter/CatalogPendingArea"
 import CarCardsGridSkeleton from "../../components/skeleton/CarCardsGridSkeleton"
 import FilterSidebarSkeleton from "../../components/skeleton/FilterSidebarSkeleton"
 
@@ -38,17 +39,19 @@ export default function CategoryPage({ searchParams }: CategoryPageProps) {
 
             <div className="min-w-0 flex-1 flex flex-col gap-[32px] md:gap-[36px] p-[24px] md:p-[32px]">
                 <Suspense fallback={<div className="w-full h-[272px] xl:h-[132px] bg-secondary-100 rounded-[10px]"></div>}>
-                    <RentalDetailsSection compact/>
+                    <RentalDetailsSection compact />
                 </Suspense>
 
-                <Suspense fallback={
-                    <>
-                        <CarCardsGridSkeleton count={CARS_PER_PAGE} />
-                        <div className="h-[44px] my-[32px]" />
-                    </>
-                }>
-                    <CategoryCars searchParams={searchParams} />
-                </Suspense>
+                <CatalogPendingArea>
+                    <Suspense fallback={
+                        <>
+                            <CarCardsGridSkeleton count={CARS_PER_PAGE} />
+                            <div className="h-[44px] my-[32px]" />
+                        </>
+                    }>
+                        <CategoryCars searchParams={searchParams} />
+                    </Suspense>
+                </CatalogPendingArea>
             </div>
         </div>
     )
@@ -56,9 +59,9 @@ export default function CategoryPage({ searchParams }: CategoryPageProps) {
 
 async function CategoryCars({ searchParams }: CategoryPageProps) {
     const rawParams = await searchParams
-    const { 
-        limit, type, capacity, maxPrice: maxPriceParam, category: categoryParam, 
-        id, q, puDate, puTime, doDate, doTime 
+    const {
+        limit, type, capacity, maxPrice: maxPriceParam, category: categoryParam,
+        id, q, puDate, puTime, doDate, doTime
     } = rawParams
 
     const count = Math.max(Number(limit) || CARS_PER_PAGE, CARS_PER_PAGE)
@@ -77,8 +80,8 @@ async function CategoryCars({ searchParams }: CategoryPageProps) {
     const doT = getStr(doTime);
 
     // 1. Формируем dateRange с гарантированно строковыми значениями
-    const dateRange = (puD && puT && doD && doT) 
-        ? { start: `${puD}T${puT}`, end: `${doD}T${doT}` } 
+    const dateRange = (puD && puT && doD && doT)
+        ? { start: `${puD}T${puT}`, end: `${doD}T${doT}` }
         : undefined;
 
     // 2. Передаем dateRange в функцию
@@ -93,15 +96,15 @@ async function CategoryCars({ searchParams }: CategoryPageProps) {
 
     return (
         <>
-            {cars.length > 0 ? (
-                <CarCardsGrid cars={cars} />
-            ) : (
-                <p className="text-s-8 font-medium text-secondary-300">No cars found</p>
-            )}
+        
+            <CarCardsGrid cars={cars} />
+        
+            
 
             <ShowMoreSection
                 href={cars.length < total ? categoryUrl(nextParams) : undefined}
                 total={total}
+                keepScroll
             />
         </>
     )

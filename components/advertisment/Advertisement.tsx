@@ -1,3 +1,6 @@
+'use client'
+
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -51,42 +54,53 @@ const ads: Record<number, AdData> = {
 export default function Advertisement({number, carSrc}: AdvertisementProps) {
   const ad = ads[number];
 
-  return (
-    <aside className={`adv-bg adv-${number} relative overflow-hidden rounded-[10px]`}>
-      {/* Фоновое изображение */}
-      <Image 
-        src={`/adv/adv-${number}.svg`} 
-        alt=""
-        fill
-        priority
-        className="object-cover"
-      />
-      
-      <div className="absolute top-[16px] left-[16px] right-[16px] text-white z-10 min-[480px]:top-[18px] min-[480px]:left-[20px] sm:top-[24px] sm:left-[24px] sm:right-[24px]">
-        <div className="flex flex-col gap-[6px] min-[480px]:gap-[8px] sm:gap-[16px]">
-          <h2 className="adv-title">{ad.title}</h2>
-          <p className="adv-text">{ad.text}</p>
-        </div>
-        
-        {ad.buttonClass && (
-          <Link
-            href={`/category`}
-            className={`btn mt-[12px] w-[106px] h-[34px] text-s-10 font-semibold tracking-[-0.02em] leading-[150%] text-white min-[480px]:mt-[14px] min-[480px]:w-[114px] min-[480px]:h-[38px] min-[480px]:text-[13px] sm:mt-[18px] sm:w-[120px] sm:h-[42px] sm:text-s-9 md:mt-[20px] md:h-[44px] md:text-s-8 ${ad.buttonClass}`}
-          >
-            Rental Car
-          </Link>
-        )}
-      </div>
+  // Показываем баннер целиком, только когда загрузились ОБА изображения
+  const [bgLoaded, setBgLoaded] = useState(false);
+  const [carLoaded, setCarLoaded] = useState(false);
+  const isReady = bgLoaded && carLoaded;
 
-      {/* Изображение машины */}
-      <Image 
-        src={carSrc ?? ad.carSrc!} 
-        alt="" 
-        width={ad.carWidth}
-        height={ad.carHeight}
-        priority
-        className={`absolute z-10 ${ad.carClass}`} 
-      />
+  return (
+    <aside className={`adv-bg adv-${number} relative overflow-hidden rounded-[10px] ${isReady ? "" : "skeleton"}`}>
+      <div className={`absolute inset-0 transition-opacity duration-300 ${isReady ? "opacity-100" : "opacity-0"}`}>
+        {/* Фоновое изображение */}
+        <Image
+          src={`/adv/adv-${number}.svg`}
+          alt=""
+          fill
+          priority
+          onLoad={() => setBgLoaded(true)}
+          onError={() => setBgLoaded(true)}
+          className="object-cover"
+        />
+
+        <div className="absolute top-[16px] left-[16px] right-[16px] text-white z-10 min-[480px]:top-[18px] min-[480px]:left-[20px] sm:top-[24px] sm:left-[24px] sm:right-[24px]">
+          <div className="flex flex-col gap-[6px] min-[480px]:gap-[8px] sm:gap-[16px]">
+            <h2 className="adv-title">{ad.title}</h2>
+            <p className="adv-text">{ad.text}</p>
+          </div>
+
+          {ad.buttonClass && (
+            <Link
+              href={`/category`}
+              className={`btn mt-[12px] w-[106px] h-[34px] text-s-10 font-semibold tracking-[-0.02em] leading-[150%] text-white min-[480px]:mt-[14px] min-[480px]:w-[114px] min-[480px]:h-[38px] min-[480px]:text-[13px] sm:mt-[18px] sm:w-[120px] sm:h-[42px] sm:text-s-9 md:mt-[20px] md:h-[44px] md:text-s-8 ${ad.buttonClass}`}
+            >
+              Rental Car
+            </Link>
+          )}
+        </div>
+
+        {/* Изображение машины */}
+        <Image
+          src={carSrc ?? ad.carSrc!}
+          alt=""
+          width={ad.carWidth}
+          height={ad.carHeight}
+          priority
+          onLoad={() => setCarLoaded(true)}
+          onError={() => setCarLoaded(true)}
+          className={`absolute z-10 ${ad.carClass}`}
+        />
+      </div>
     </aside>
   );
 }

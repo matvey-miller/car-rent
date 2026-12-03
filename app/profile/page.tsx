@@ -4,50 +4,37 @@ import SignOutButton from "../../components/profile/SignOutButton"
 import { Suspense } from "react"
 import FavoriteCars from "../../components/profile/FavoriteCars"
 import RecentCars from "../../components/profile/RecentCars"
-import CarCardsGridSkeleton from "../../components/skeleton/CarCardsGridSkeleton"
-import RentalCardSkeleton from "../../components/skeleton/RentalCardSkeleton"
 import RentalsSection from "../../components/profile/RentalsSection"
+import TopProgressBar from "../../components/ui/TopProgressBar"
 
 export default function ProfilePage() {
     return (
         <div className="page-container flex flex-col gap-[32px] my-[32px]">
-            {/* Карточка профиля */}
+            {/* Карточка профиля: размер известен, поэтому обычный скелетон */}
             <Suspense fallback={<div className="h-[279px] skeleton rounded-[10px]"></div>}>
                 <ProfileCard />
             </Suspense>
 
-            {/* Активные/предстоящие и завершенные аренды (две секции друг под другом) */}
-            <Suspense
-                fallback={
-                    <section className="flex flex-col gap-[20px]">
-                        <CarCategorySection title="Active & Upcoming Rentals" />
-                        <div className="flex flex-col gap-[16px]">
-                            <RentalCardSkeleton />
-                            <RentalCardSkeleton />
-                        </div>
+            {/* Всё, что ниже, живёт в ОДНОЙ границе Suspense и появляется разом.
+                Количество аренд заранее неизвестно (0, 1 или N), поэтому раздельные
+                fallback'и давали скачки. Плейсхолдер держит высоту, .fade-in плавно открывает контент */}
+            <Suspense fallback={<div className="relative min-h-[480px]"><TopProgressBar /></div>}>
+                <div className="flex flex-col gap-[32px] fade-in">
+                    <RentalsSection />
+
+                    <section className="flex flex-col gap-[32px] md:gap-[20px]">
+                        <CarCategorySection title="Favorite Cars" action={{ buttonLabel: "View All", href: "/profile/favorites" }} />
+                        <FavoriteCars />
                     </section>
-                }
-            >
-                <RentalsSection />
+
+                    <section className="flex flex-col gap-[32px] md:gap-[20px]">
+                        <CarCategorySection title="Recent Cars" action={{ buttonLabel: "View All", href: "/profile/recent" }} />
+                        <RecentCars />
+                    </section>
+
+                    <SignOutButton />
+                </div>
             </Suspense>
-
-            {/* Избранное */}
-            <section className="flex flex-col gap-[32px] md:gap-[20px]">
-                <CarCategorySection title="Favorite Cars" action={{ buttonLabel: "View All", href: "/profile/favorites" }} />
-                <Suspense fallback={<CarCardsGridSkeleton count={4} columns={4} />}>
-                    <FavoriteCars />
-                </Suspense>
-            </section>
-
-            {/* Недавние */}
-            <section className="flex flex-col gap-[32px] md:gap-[20px]">
-                <CarCategorySection title="Recent Cars" action={{ buttonLabel: "View All", href: "/profile/recent" }} />
-                <Suspense fallback={<CarCardsGridSkeleton count={4} columns={4} />}>
-                    <RecentCars />
-                </Suspense>
-            </section>
-
-            <SignOutButton />
         </div>
     )
 }

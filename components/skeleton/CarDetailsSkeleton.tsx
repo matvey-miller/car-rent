@@ -9,14 +9,12 @@ export default function CarDetailSkeleton() {
             <div className="min-w-0 flex-1 flex flex-col gap-[32px] p-[24px] md:p-[32px]">
                 {/* Верхний блок: Галерея + Детали машины */}
                 <div className="flex flex-col gap-[24px] md:gap-[32px] xl:flex-row">
-                    
-                    {/* 1. Скелетон CarGallery */}
-                    <div className="flex flex-col justify-between gap-[24px] w-full xl:w-[440px] 2xl:w-[492px] xl:shrink-0">
-                        <div className="skeleton w-full h-[232px] md:h-[360px] rounded-[10px]" />
-                        <div className="flex justify-between gap-[16px] md:gap-[24px]">
-                            {[0, 1, 2].map((i) => (
-                                <div key={i} className="gallery-thumb skeleton rounded-[10px]" />
-                            ))}
+
+                    {/* 1. Скелетон CarGallery: те же классы, что в CarGallery.tsx */}
+                    <div className="flex flex-col min-[600px]:flex-row xl:flex-col justify-between gap-[16px] md:gap-[24px] w-full xl:w-[440px] 2xl:w-[492px] xl:shrink-0">
+                        <div className="skeleton w-full aspect-[492/360] min-h-[232px] min-[600px]:aspect-auto min-[600px]:flex-1 min-[600px]:min-w-0 min-[600px]:h-[320px] sm:h-[360px] md:h-[400px] xl:flex-none xl:h-[360px]" />
+                        <div className="flex flex-row min-[600px]:flex-col xl:flex-row justify-between gap-[16px] md:gap-[20px] 2xl:gap-[24px] w-full min-[600px]:w-[132px] sm:w-[148px] md:w-[168px] xl:w-full shrink-0">
+                            {[0, 1, 2].map((i) => <div key={i} className="gallery-thumb skeleton" />)}
                         </div>
                     </div>
 
@@ -98,7 +96,7 @@ export default function CarDetailSkeleton() {
                             <div className="skeleton h-[24px] w-[140px]" />
                             <div className="skeleton h-[20px] w-[64px]" />
                         </div>
-                        <CarCardsGridSkeleton count={3} />
+                        <CarCardsGridSkeleton count={3} className="car-cards-carousel" />
                     </div>
                 ))}
             </div>

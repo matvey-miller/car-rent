@@ -5,6 +5,7 @@ import { connection } from "next/server"
 import { RentalTransaction } from "../../../data/rentals"
 import { generateContractSignature, getRentalForContractVerifying, requireCar } from "../../../lib/api"
 import ContractUnavailable from "../../../components/verify/ContractUnavailable"
+import VerifySkeleton from "../../../components/skeleton/VerifySkeleton"
 
 interface VerifyPageProps {
     params: Promise<{ id: string }>;
@@ -14,7 +15,7 @@ interface VerifyPageProps {
 export default async function VerifyPage({ params, searchParams }: VerifyPageProps) {
     return (
         <div className="flex justify-center px-[16px] py-[48px]">
-            <Suspense fallback={<div>SKELETON</div>}>
+            <Suspense fallback={<VerifySkeleton />}>
                 <VerifyPageAnswer params={params} searchParams={searchParams} />
             </Suspense>
         </div>

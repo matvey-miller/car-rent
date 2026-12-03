@@ -1,4 +1,5 @@
 import { useFormContext } from "react-hook-form";
+import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { PaymentFormValues } from "../../lib/validations/payment";
 import { CITIES } from "../../data/locations";
 
@@ -10,9 +11,10 @@ interface PaymentSelectProps {
 
 export default function PaymentSelect({ label, name, placeholder }: PaymentSelectProps) {
     const {register, formState: {errors}} = useFormContext<PaymentFormValues>()
+    const [wrapRef] = useAutoAnimate()
 
     return (
-        <div className="flex flex-col gap-[12px]">
+        <div ref={wrapRef} className="flex flex-col gap-[12px]">
             <label htmlFor={name} className="payment-label">{label}</label>
 
             <div className="relative">

@@ -14,14 +14,12 @@ export default function CarGallery({ car }: { car: Car }) {
             {/* Единый контейнер: все слайды предзагружены в DOM, переключение мгновенное без промежуточной прозрачности */}
             <div className="relative w-full aspect-[492/360] min-h-[232px] min-[600px]:aspect-auto min-[600px]:flex-1 min-[600px]:min-w-0 min-[600px]:h-[320px] sm:h-[360px] md:h-[400px] xl:flex-none xl:h-[360px] rounded-[10px] overflow-hidden">
                 {/* Слайд 0: Рекламный баннер */}
-                <div
-                    aria-hidden={selected !== 0}
-                    className={`absolute inset-0 ${
-                        selected === 0 ? "opacity-100 z-10" : "opacity-0 pointer-events-none z-0"
-                    }`}
-                >
-                    <Advertisement number={3} carSrc={carSrc} />
-                </div>
+            <div
+                aria-hidden={selected !== 0}
+                className={`fade-scale ${selected === 0 ? "fade-scale-active" : ""}`}
+            >
+                <Advertisement number={3} carSrc={carSrc} />
+            </div>
 
                 {/* Слайды 1..N: Фотографии машины (заранее декодированы в памяти браузера) */}
                 {car.gallery.map((photo, index) => {
@@ -32,10 +30,9 @@ export default function CarGallery({ car }: { car: Car }) {
                         <div
                             key={photo}
                             aria-hidden={!isActive}
-                            className={`absolute inset-0 ${
-                                isActive ? "opacity-100 z-10" : "opacity-0 pointer-events-none z-0"
-                            }`}
+                            className={`fade-scale ${isActive ? "fade-scale-active" : ""}`}
                         >
+                        
                             <Image
                                 src={photo}
                                 alt={`${car.name} photo ${slideIndex}`}

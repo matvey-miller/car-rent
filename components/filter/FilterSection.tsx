@@ -3,7 +3,8 @@ import { Checkboxes } from "../../data/filters"
 import FilterCheckbox from "./FilterCheckbox";
 import { useRouter, useSearchParams } from "next/navigation";
 import { categoryUrl } from "../../lib/utils";
-import { useOptimistic, startTransition } from "react";
+import { useOptimistic } from "react";
+import { useCatalogTransition } from "./CatalogPendidngProvider";
 
 
 interface FilterSectionProps {
@@ -16,6 +17,8 @@ export default function FilterSection ({title, type, checkboxes} : FilterSection
     const router = useRouter()
     const searchParams = useSearchParams()
     const currentFilters = searchParams.getAll(type)
+    // общий transition: его isPending читает и список машин (CatalogPendingArea)
+    const { startTransition } = useCatalogTransition()
     //хук для optimistic ui прогрузки интерфейса не ожидая фетч (работает по предсказанию данных, которые мы сами предсказываем)
     const [selected, setSelected] = useOptimistic(currentFilters)
     
@@ -35,8 +38,6 @@ export default function FilterSection ({title, type, checkboxes} : FilterSection
             setSelected(updatedFilter)
             router.push(categoryUrl(params), {scroll: false})
         })
-        
-        
     }
 
     return (
@@ -53,7 +54,6 @@ export default function FilterSection ({title, type, checkboxes} : FilterSection
                         onChange={() => toggle(checkbox.value)}
                     />
                 ))}
-                
             </div>
         </section>
     )

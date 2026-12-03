@@ -6,6 +6,7 @@ import AuthProvider from "../components/providers/AuthProvider";
 import FavoritesProvider from "../components/providers/FavoritesProvider";
 import Footer from "../components/layout/Footer"
 import Header from "../components/layout/Header"
+import CatalogPendingProvider from "../components/filter/CatalogPendidngProvider"
 
 // 2. Экспортируем объект с метаданными
 export const metadata: Metadata = {
@@ -30,11 +31,13 @@ export default function RootLayout({ children, }: { children: ReactNode; }) {
       <body className={`${jakarta.className} bg-bg-color min-h-screen flex flex-col`}>
         <AuthProvider>
           <FavoritesProvider>
+            <CatalogPendingProvider>
               <Header />
               <main className="flex-1">
                 {children}
               </main>
               <Footer />
+            </CatalogPendingProvider>
           </FavoritesProvider>
         </AuthProvider>
       </ body>

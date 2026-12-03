@@ -13,6 +13,7 @@
    6. PAYMENT PAGE
    7. BOOKING PAGE
    8. VERIFY PAGE
+   9. MOTION (анимации и микро-взаимодействия)
 
    ГРАНИЦЫ (mobile-first: базовые стили = телефон, макет 375px)
      < 600     телефон    горизонтальная карточка в списке / карусель 240x286
@@ -79,11 +80,16 @@
 
 @theme {
   /* брейкпоинты для sm: md: lg: xl: 2xl: в классах Tailwind */
-  --breakpoint-sm: 40rem;   /* 640  */
-  --breakpoint-md: 48rem;   /* 768  планшет */
-  --breakpoint-lg: 64rem;   /* 1024 ноутбук, появляется сайдбар */
-  --breakpoint-xl: 80rem;   /* 1280 */
-  --breakpoint-2xl: 90rem;  /* 1440 = макет Figma */
+  --breakpoint-sm: 40rem;
+  /* 640  */
+  --breakpoint-md: 48rem;
+  /* 768  планшет */
+  --breakpoint-lg: 64rem;
+  /* 1024 ноутбук, появляется сайдбар */
+  --breakpoint-xl: 80rem;
+  /* 1280 */
+  --breakpoint-2xl: 90rem;
+  /* 1440 = макет Figma */
 
   --color-bg-color: #F6F7F9;
 
@@ -143,6 +149,28 @@
   display: flex;
   justify-content: center;
   align-items: center;
+  transition: all 200ms ease-out;
+}
+
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    filter: brightness(0.92);
+  }
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+  filter: brightness(0.88);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 /* --- Skeleton (loading) --- */
@@ -154,11 +182,15 @@
 }
 
 @keyframes skeleton-pulse {
-  50% { opacity: 0.5; }
+  50% {
+    opacity: 0.5;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; }
+  .skeleton {
+    animation: none;
+  }
 }
 
 /* мягкое появление загруженного контента */
@@ -168,7 +200,9 @@
 }
 
 @keyframes fade-in {
-  from { opacity: 0; }
+  from {
+    opacity: 0;
+  }
 }
 
 
@@ -187,14 +221,17 @@
 }
 
 @media (min-width: 768px) {
-  .page-container { padding-inline: 32px; }
+  .page-container {
+    padding-inline: 32px;
+  }
 }
 
 /* --- Header --- */
 
 .logo {
   color: var(--primary-500);
-  font-size: var(--text-s-5);   /* телефон: 24px */
+  font-size: var(--text-s-5);
+  /* телефон: 24px */
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1;
@@ -202,7 +239,11 @@
 }
 
 @media (min-width: 768px) {
-  .logo { font-size: var(--text-s-4); }   /* 32px, как в Figma */
+  .logo {
+    font-size: var(--text-s-4);
+  }
+
+  /* 32px, как в Figma */
 }
 
 /* --- Footer --- */
@@ -213,7 +254,9 @@
 }
 
 @media (min-width: 1024px) {
-  .footer { min-height: 480px; }
+  .footer {
+    min-height: 480px;
+  }
 }
 
 .footer-bottom-text {
@@ -275,7 +318,9 @@
 }
 
 @media (min-width: 480px) {
-  .adv-bg:not(.adv-3) { height: 280px; }
+  .adv-bg:not(.adv-3) {
+    height: 280px;
+  }
 
   .adv-title {
     max-width: 210px;
@@ -294,7 +339,9 @@
 }
 
 @media (min-width: 640px) {
-  .adv-bg:not(.adv-3) { height: 340px; }
+  .adv-bg:not(.adv-3) {
+    height: 340px;
+  }
 
   .adv-title {
     max-width: 260px;
@@ -313,7 +360,9 @@
 }
 
 @media (min-width: 768px) {
-  .adv-bg:not(.adv-3) { height: 360px; }
+  .adv-bg:not(.adv-3) {
+    height: 360px;
+  }
 
   .adv-title {
     max-width: 700px;
@@ -327,29 +376,40 @@
 }
 
 @media (min-width: 1024px) {
-  .adv-2 { display: block; }
-  .adv-bg:not(.adv-3) { height: 330px; }
+  .adv-2 {
+    display: block;
+  }
 
-  .adv-1 h2, .adv-2 h2 {
+  .adv-bg:not(.adv-3) {
+    height: 330px;
+  }
+
+  .adv-1 h2,
+  .adv-2 h2 {
     max-width: 245px;
     font-size: 26px;
   }
 
-  .adv-1 p, .adv-2 p {
+  .adv-1 p,
+  .adv-2 p {
     font-size: var(--text-s-9);
     max-width: 260px;
   }
 }
 
 @media (min-width: 1280px) {
-  .adv-bg:not(.adv-3) { height: 360px; }
+  .adv-bg:not(.adv-3) {
+    height: 360px;
+  }
 
-  .adv-1 h2, .adv-2 h2 {
+  .adv-1 h2,
+  .adv-2 h2 {
     max-width: 272px;
     font-size: var(--text-s-4);
   }
 
-  .adv-1 p, .adv-2 p {
+  .adv-1 p,
+  .adv-2 p {
     font-size: var(--text-s-8);
     max-width: 284px;
   }
@@ -404,7 +464,10 @@
     height: 132px;
     padding: 24px 28px;
   }
-  .r-details-fields { gap: 20px; }
+
+  .r-details-fields {
+    gap: 20px;
+  }
 }
 
 @media (min-width: 1280px) {
@@ -434,19 +497,30 @@
 }
 
 @media (min-width: 1440px) {
-  .r-details-row { gap: 44px; }
-  .r-details-fields { gap: 24px; }
-  .r-details-form { padding-left: 48px; padding-right: 48px; }
+  .r-details-row {
+    gap: 44px;
+  }
+
+  .r-details-fields {
+    gap: 24px;
+  }
+
+  .r-details-form {
+    padding-left: 48px;
+    padding-right: 48px;
+  }
 
   /* На странице категорий при 1440px ширина контента 1016px:
      две формы по 486px и кнопка Swap по центру в зазоре 44px, как в Figma */
   .r-details-compact {
     gap: 44px;
   }
+
   .r-details-compact .r-details-form {
     padding-left: 24px;
     padding-right: 24px;
   }
+
   .r-details-compact .r-details-swap {
     position: absolute;
     top: 50%;
@@ -499,7 +573,8 @@
 }
 
 .car-card {
-  --k: 0.64;                         /* масштаб картинки машины */
+  --k: 0.64;
+  /* масштаб картинки машины */
   position: relative;
   width: 100%;
   height: 240px;
@@ -590,11 +665,13 @@
   gap: 4px;
 }
 
+
 /* --- телефон (< 600px): карусель и ограничение «5 карточек» --- */
 @media (max-width: 599px) {
   .car-cards-carousel {
     flex-direction: row;
-    width: calc(100% + 48px);            /* выходим за паддинг страницы до краёв экрана */
+    width: calc(100% + 48px);
+    /* выходим за паддинг страницы до краёв экрана */
     margin-left: -24px;
     margin-right: -24px;
     padding-left: 24px;
@@ -605,7 +682,9 @@
     scrollbar-width: none;
   }
 
-  .car-cards-carousel::-webkit-scrollbar { display: none; }
+  .car-cards-carousel::-webkit-scrollbar {
+    display: none;
+  }
 
   .car-cards-carousel .car-card {
     --k: 0.71;
@@ -632,7 +711,11 @@
   }
 
   /* на главной в Figma под Recommended на телефоне 5 карточек, а не 8 */
-  .car-cards-mobile-5 > .car-card:nth-child(n+6) { display: none; }
+  .car-cards-mobile-5>.car-card:nth-child(n+6) {
+    display: none;
+  }
+
+  .car-cards-carousel > .skeleton { flex: 0 0 240px; height: 286px; }
 }
 
 /* --- от 600px и выше: карточка переходит в вертикальный вид, сетка в 2+ колонки --- */
@@ -663,7 +746,9 @@
     pointer-events: none;
   }
 
-  .car-card-image-box { height: 184px; }
+  .car-card-image-box {
+    height: 184px;
+  }
 
   .car-card-specs {
     flex-direction: row;
@@ -696,7 +781,9 @@
     height: 68px;
   }
 
-  .car-card-image-box { height: 200px; }
+  .car-card-image-box {
+    height: 200px;
+  }
 
   .car-card-icon,
   .car-card-heart {
@@ -710,7 +797,9 @@
     line-height: 21px;
   }
 
-  .car-card-spec-transmission { gap: 4px; }
+  .car-card-spec-transmission {
+    gap: 4px;
+  }
 }
 
 /* --- широкий планшет без сайдбара (970px - 1023px): 3 колонки --- */
@@ -746,6 +835,7 @@
   .car-cards-container {
     gap: 32px;
   }
+
   .car-card-specs {
     justify-content: flex-start;
     gap: 16px;
@@ -862,7 +952,9 @@
 }
 
 @media (min-width: 768px) {
-  .detail-car { padding: 24px; }
+  .detail-car {
+    padding: 24px;
+  }
 }
 
 @media (min-width: 1280px) {
@@ -930,7 +1022,7 @@
   border-radius: 10px;
   background-color: var(--white);
   cursor: pointer;
-  transition: padding 0.2s, box-shadow 0.2s;
+  transition: padding 0.2s, box-shadow 0.2s, transform 0.2s ease-out;
 }
 
 /* 600px - 1279px: миниатюры стоят столбиком справа и делят высоту главного фото на 3 равные части */
@@ -961,6 +1053,12 @@
 .gallery-thumb-active {
   padding: 6px;
   box-shadow: inset 0 0 0 2px var(--primary-500);
+}
+
+@media (hover: hover) {
+  .gallery-thumb:hover {
+    transform: scale(1.02);
+  }
 }
 
 @media (min-width: 768px) {
@@ -1194,6 +1292,7 @@
   border-radius: 10px;
   background-color: var(--white);
   text-align: center;
+  animation: fade-in 0.35s ease-out;
 }
 
 .verify-icon {
@@ -1214,3 +1313,202 @@
   background-color: #FFE3DE;
   color: #FF4423;
 }
+
+/* ==========================================================================
+   9. MOTION (анимации и микро-взаимодействия)
+   ========================================================================== */
+
+/* --- Top Progress Bar ---
+   родитель должен быть position: relative */
+
+.top-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background-color: var(--primary-100);
+  z-index: 20;
+}
+
+.top-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: 3px;
+  background-color: var(--primary-500);
+  animation: top-progress-run 1.1s ease-in-out infinite;
+}
+
+@keyframes top-progress-run {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* --- Dimming списка во время загрузки --- */
+
+.list-fade {
+  transition: opacity 200ms ease-out, filter 200ms ease-out;
+}
+
+.list-fade-pending {
+  opacity: 0.5;
+  filter: blur(1px);
+  pointer-events: none;
+}
+
+/* --- Cross-fade + Subtle Scale (слайды галереи) ---
+   слайды лежат стопкой в одном контейнере, активный выезжает наверх */
+
+.fade-scale {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+  transition: opacity 300ms ease-out, transform 300ms ease-out;
+}
+
+.fade-scale-active {
+  z-index: 10;
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+/* --- Кнопка лайка (CarCard, DetailCar) --- */
+
+.like-btn {
+  transition: transform 150ms ease-out;
+}
+
+.like-btn:active {
+  transform: scale(0.75);
+}
+
+@media (hover: hover) {
+  .like-btn:hover {
+    transform: scale(1.1);
+  }
+
+  .like-btn:active {
+    transform: scale(0.75);
+  }
+}
+
+/* --- Подъём интерактивных карточек (CarCard, RentalCard) --- */
+.card-lift {
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+@media (hover: hover) {
+  .card-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px -8px rgba(26, 32, 44, 0.14);
+  }
+
+  .card-lift:active {
+    transform: translateY(-1px);
+  }
+}
+
+/* --- Иконки-кнопки в Header --- */
+.icon-btn {
+  transition: transform 150ms ease-out, opacity 150ms ease-out;
+}
+
+@media (hover: hover) {
+  .icon-btn:hover {
+    opacity: 0.75;
+    transform: scale(1.05);
+  }
+}
+
+.icon-btn:active {
+  transform: scale(0.92);
+}
+
+/* --- Текстовые ссылки: цвет плавно меняется на hover --- */
+.text-link {
+  transition: color 200ms ease-out;
+}
+
+@media (hover: hover) {
+  .text-link:hover {
+    color: var(--primary-500);
+  }
+}
+
+/* --- Лёгкая пульсация значения при смене (key на элементе перезапускает анимацию) --- */
+.value-pulse {
+  animation: value-pulse 300ms ease-out;
+}
+
+@keyframes value-pulse {
+  from {
+    opacity: 0.4;
+    transform: scale(1.08);
+  }
+}
+
+/* --- Swap: две одинаковые анимации с разными именами, чтобы она перезапускалась при каждом клике --- */
+.swap-a .r-details-form {
+  animation: swap-pulse-a 350ms ease-out;
+}
+
+.swap-b .r-details-form {
+  animation: swap-pulse-b 350ms ease-out;
+}
+
+@keyframes swap-pulse-a {
+  40% {
+    transform: scale(0.985);
+    opacity: 0.8;
+  }
+}
+
+@keyframes swap-pulse-b {
+  40% {
+    transform: scale(0.985);
+    opacity: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-progress::after {
+    animation: none;
+    width: 100%;
+    opacity: 0.6;
+  }
+
+  .fade-scale,
+  .like-btn,
+  .gallery-thumb,
+  .list-fade {
+    transition: none;
+  }
+
+  .value-pulse,
+  .swap-a .r-details-form,
+  .swap-b .r-details-form {
+    animation: none;
+  }
+
+  .card-lift,
+  .icon-btn,
+  .text-link {
+    transition: none;
+  }
+}
+
+.month-in { animation: month-in 150ms ease-out; }
+@keyframes month-in { from { opacity: 0; transform: scale(1.03); } }

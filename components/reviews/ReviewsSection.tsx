@@ -1,6 +1,7 @@
 import type { Review } from "../../data/reviews"
 import ReviewItem from "./ReviewItem"
 import ReviewForm from "./ReviewForm"
+import AnimatedList from "../ui/AnimatedList"
 
 interface ReviewsSectionProps {
     carId: string;
@@ -15,13 +16,12 @@ export default function ReviewsSection({ carId, reviews }: ReviewsSectionProps) 
                 <span className="btn h-[28px] px-[16px] rounded-[4px] bg-primary-500 text-s-9 font-bold text-white">{reviews.length}</span>
             </div>
 
-            {reviews.length === 0 ? (
-                <p className="text-s-9 font-medium text-secondary-300">No reviews yet. Be the first to leave one.</p>
-            ) : (
-                <div className="flex flex-col gap-[24px]">
-                    {reviews.map((review) => <ReviewItem key={review.id} review={review} />)}
-                </div>
-            )}
+            <AnimatedList className="flex flex-col gap-[24px]">
+                {reviews.length === 0 && (
+                    <p className="text-s-9 font-medium text-secondary-300">No reviews yet. Be the first to leave one.</p>
+                )}
+                {reviews.map((review) => <ReviewItem key={review.id} review={review} />)}
+            </AnimatedList>
 
             <div className="h-px w-full bg-secondary-100" />
 

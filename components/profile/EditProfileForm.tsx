@@ -6,6 +6,7 @@ import { useForm, UseFormRegisterReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { updateUserData } from "../../lib/user";
 import { useRouter } from "next/navigation";
+import { useAutoAnimate } from "@formkit/auto-animate/react";
 
 interface EditProfileFormProps {
     initialData: {
@@ -43,7 +44,7 @@ export default function EditProfileForm({ initialData }: EditProfileFormProps) {
 }
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-[24px]">
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-[24px] fade-in">
             <Field
                 id="nickname"
                 label="Nickname"
@@ -100,8 +101,10 @@ interface FieldProps {
 }
 
 function Field({ id, label, placeholder, autoComplete, hint, registration, error, type = "text" }: FieldProps) {
+    const [wrapRef] = useAutoAnimate()
+
     return (
-        <div className="review-field-wrap">
+        <div ref={wrapRef} className="review-field-wrap">
             <label htmlFor={id} className="text-s-9 font-semibold tracking-[-0.02em] text-secondary-400">
                 {label}
             </label>
@@ -116,7 +119,6 @@ function Field({ id, label, placeholder, autoComplete, hint, registration, error
             {error
                 ? <span className="review-error">{error}</span>
                 : <span className="text-s-10 font-medium tracking-[-0.02em] text-secondary-300">{hint}</span>}
-
         </div>
     );
 }

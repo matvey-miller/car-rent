@@ -50,7 +50,7 @@ function FooterTop () {
                         <ul className="flex flex-col gap-[16px] md:gap-[20px] lg:gap-[24px]">
                             {column.links.map((link) => (
                                 <li key={link}>
-                                    <Link href="#" className="text-s-8 font-medium leading-[24px] tracking-[-0.02em] text-secondary-300 md:text-[#131313]/60 whitespace-nowrap">
+                                    <Link href="#" className="text-s-8 font-medium leading-[24px] tracking-[-0.02em] text-secondary-300 md:text-[#131313]/60 whitespace-nowrap text-link">
                                         {link}
                                     </Link>
                                 </li>
@@ -70,8 +70,8 @@ function FooterBottom() {
         <div className="flex flex-col-reverse gap-[32px] mt-[48px] md:flex-row md:items-center md:justify-between md:mt-[24px] lg:mt-[35px]">
             <p className="footer-bottom-text">©2026 MORENT. All rights reserved</p>
             <div className="flex justify-between md:gap-[60px]">
-                <Link href="#" className="footer-bottom-text">Privacy & Policy</Link>
-                <Link href="#" className="footer-bottom-text md:w-[144px] text-right">Terms & Condition</Link>
+                <Link href="#" className="footer-bottom-text text-link">Privacy & Policy</Link>
+                <Link href="#" className="footer-bottom-text text-link md:w-[144px] text-right">Terms & Condition</Link>
             </div>
         </div>
     )

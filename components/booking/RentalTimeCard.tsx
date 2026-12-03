@@ -24,7 +24,7 @@ export default function RentalTimeCard({
     pricePerDay,
 }: RentalTimeCardProps) {
 
-    
+
     const router = useRouter()
 
     const [timeState, setTimeState] = useState<TimeState>(() =>
@@ -67,8 +67,9 @@ export default function RentalTimeCard({
                     aria-valuemax={100}
                     className="h-[12px] w-full overflow-hidden rounded-full bg-secondary-100"
                 >
+
                     <div
-                        className={`h-full rounded-full ${isOverdue ? "bg-[#FF4423]" : "bg-primary-500"}`}
+                        className={`h-full rounded-full transition-[width] duration-500 ease-out ${isOverdue ? "bg-[#FF4423]" : "bg-primary-500"}`}
                         style={{ width: `${timeState.progress}%` }}
                     />
                 </div>

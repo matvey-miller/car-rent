@@ -3,6 +3,7 @@
 import { useState, CSSProperties } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { categoryUrl } from "../../lib/utils"
+import { useCatalogTransition } from "./CatalogPendidngProvider"
 
 const MAX_PRICE = 131.43;
 const DEFAULT_PRICE = 100;
@@ -10,6 +11,7 @@ const DEFAULT_PRICE = 100;
 export default function FilterPrice() {
     const router = useRouter()
     const searchParams = useSearchParams()
+    const { startTransition } = useCatalogTransition()
 
     const urlPrice = Number(searchParams.get("maxPrice")) || DEFAULT_PRICE
     
@@ -24,9 +26,11 @@ export default function FilterPrice() {
         }
         params.delete("limit")
 
-        router.push(categoryUrl(params), { scroll: false })
+        startTransition(() => {
+            router.push(categoryUrl(params), { scroll: false })
+        })
     }
-
+    
     return (
         // из-за key обновляется слайдер даже если пользователь вернется на страницу назад
         <PriceSlider key={urlPrice} initialPrice={urlPrice} onApply={applyPrice}/>

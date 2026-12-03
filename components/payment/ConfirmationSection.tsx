@@ -5,8 +5,9 @@ import { useRouter, useParams } from "next/navigation"
 import { useState, useTransition } from "react"
 import { rentCar, RentCarDTO } from "../../lib/actions"
 import { createPaymentIntent } from "../../lib/actions"
-import { useFormContext } from "react-hook-form"
 import { PaymentFormValues } from "../../lib/validations/payment"
+import { useFormContext, type FieldErrors } from "react-hook-form"
+import { scrollToElement } from "../../lib/scroll"
 
 
 export default function ConfirmationSection() {
@@ -14,16 +15,33 @@ export default function ConfirmationSection() {
     const [submitError, setSubmitError] = useState<string | null>(null)
     const stripe = useStripe()
     const elements = useElements()
-    const params = useParams<{id: string}>()
+    const params = useParams<{ id: string }>()
     const [isPending, startTransition] = useTransition()
     const { handleSubmit, reset } = useFormContext<PaymentFormValues>();
     const { id } = params
 
+    // Вызывается react-hook-form, когда валидация не прошла
+    function onInvalid(errors: FieldErrors<PaymentFormValues>) {
+        // Ждём два кадра: React должен отрисовать тексты ошибок, иначе позиция поля посчитается до сдвига вёрстки
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            // id инпутов совпадают с именами полей формы (см. PaymentField / PaymentSelect)
+            const fields = Object.keys(errors)
+                .map((name) => document.getElementById(name))
+                .filter((el): el is HTMLElement => el !== null)
+
+            // Берём самое верхнее поле, а не первое по порядку ключей
+            const first = fields.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]
+            if (!first) return
+
+            scrollToElement(first)
+            first.focus({ preventScroll: true })
+        }))
+    }
 
     //когда отправляет запрос
     async function onSubmit(data: PaymentFormValues) {
         if (!stripe || !elements || !id) return;
-        
+
         setSubmitError(null) // Очищаем старую ошибку при новой попытке
 
         startTransition(async () => {
@@ -49,12 +67,12 @@ export default function ConfirmationSection() {
                     paymentIntentId: paymentIntent.id,
                     formData: data
                 }
-                
+
                 await rentCar(contractInfo)
 
                 // 1. Очищаем все поля формы
-                reset() 
-                
+                reset()
+
                 // 2. Очищаем форму в самом Stripe (чтобы номер карты пропал)
                 elements.getElement(CardNumberElement)?.clear()
 
@@ -92,10 +110,10 @@ export default function ConfirmationSection() {
                 </div>
             )}
 
-            <button 
-                onClick={handleSubmit(onSubmit)}
+            <button
+                onClick={handleSubmit(onSubmit, onInvalid)}
                 disabled={isPending}
-                type="button" 
+                type="button"
                 className="btn w-[140px] h-[56px] rounded-[10px] bg-primary-500 text-s-8 font-bold tracking-[-0.32px] text-white disabled:opacity-60 cursor-pointer"
             >
                 {isPending ? <span>Loading...</span> : <span>Rent Now</span>}

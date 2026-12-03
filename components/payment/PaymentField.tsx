@@ -1,4 +1,5 @@
 import { useFormContext } from "react-hook-form";
+import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { PaymentFormValues } from "../../lib/validations/payment";
 
 interface PaymentFieldProps {
@@ -11,8 +12,10 @@ interface PaymentFieldProps {
 export default function PaymentField({ label, name, placeholder, type = "text" }: PaymentFieldProps) {
     const isPicker = type === "date" || type === "time"
     const {register, formState:{errors}} = useFormContext<PaymentFormValues>()
+    const [wrapRef] = useAutoAnimate()
+
     return (
-        <div className="flex flex-col gap-[12px]">
+        <div ref={wrapRef} className="flex flex-col gap-[12px]">
             <label htmlFor={name} className="payment-label">{label}</label>
 
             <div className="relative">

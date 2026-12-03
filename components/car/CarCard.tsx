@@ -10,18 +10,18 @@ interface CarCardProps {
 }
 
 export default function CarCard({ car }: CarCardProps) {
-    const {favorites, toggleFavorite} = useFavorite();
+    const { favorites, toggleFavorite } = useFavorite();
 
     const isFavorite = favorites?.includes(car.id)
     return (
         // 1. ДОБАВЛЕН класс relative сюда, чтобы растянутая ссылка знала свои границы
-        <article className="car-card relative">
+        <article className="car-card card-lift relative">
 
             <div className="car-card-head">
                 <div className="flex flex-col gap-[4px]">
                     {/* 2. Эта ссылка благодаря after:absolute after:inset-0 теперь физически покрывает весь <article> */}
-                    <Link 
-                        href={`/car-details/${car.id}`} 
+                    <Link
+                        href={`/car-details/${car.id}`}
                         className="h-[24px] text-s-8 font-bold leading-[24px] tracking-[-0.03em] text-secondary-500 after:absolute after:inset-0 after:z-[1] md:text-s-6"
                     >
                         {car.name}
@@ -32,7 +32,7 @@ export default function CarCard({ car }: CarCardProps) {
                 <button
                     onClick={() => toggleFavorite(car.id)}
                     // 3. relative и z-10 поднимают эту кнопку НАД невидимой растянутой ссылкой
-                    className="self-start relative z-10 cursor-pointer"
+                    className="self-start relative z-10 cursor-pointer like-btn"
                     aria-pressed={isFavorite}
                     aria-label="Toggle favorite">
                     <img
@@ -47,6 +47,8 @@ export default function CarCard({ car }: CarCardProps) {
                 <img
                     src={`/${car.image}`}
                     alt={car.name}
+                    loading="eager"
+                    decoding="sync"
                     style={{ "--w": `${car.imageWidth}px`, "--h": `${car.imageHeight}px` } as CSSProperties}
                     className="car-card-image"
                 />

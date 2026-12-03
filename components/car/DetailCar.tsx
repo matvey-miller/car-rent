@@ -32,7 +32,7 @@ export default function DetailCar({ car, rating, reviewsCount }: DetailCarProps)
                     aria-label="Toggle favorite"
                     aria-pressed={isFavorite}
                     onClick={() => toggleFavorite(car.id)}
-                    className="absolute top-[16px] right-[16px] w-[24px] h-[24px] md:top-[24px] md:right-[24px] cursor-pointer"
+                    className="absolute top-[16px] right-[16px] w-[24px] h-[24px] md:top-[24px] md:right-[24px] cursor-pointer like-btn"
                 >
                     <img src={isFavorite ? "/buttons/like.svg" : "/buttons/unlike.svg"} alt="Favorite" className="w-[24px] h-[24px]" />
                 </button>
