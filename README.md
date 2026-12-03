@@ -1,41 +1,35 @@
-<<<<<<< HEAD
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MLR-MORENT — Car Rental Platform
 
-## Getting Started
+A modern web platform for car rental built with Next.js (App Router), React 19, and TypeScript. The application provides an end-to-end rental flow: catalog search with collision filtering, multi-step checkout with Stripe, real-time rental tracking, Mapbox route visualization, cryptographic contract verification via QR codes, and automated PDF invoice generation.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## ⚡ Key Highlights & Architecture
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Overlap Conflict Detection**: Server-side validation preventing overlapping bookings for the same vehicle (`reqStart < bookedEnd && bookedStart < reqEnd`).
+- **Cryptographic Contract Verification**: Tamper-proof HMAC-SHA256 signatures generated for every booking, verifiable via QR code on `/verify/[id]`.
+- **Automated Vector PDF Invoicing**: Server-side tax invoice and contract generation (`jspdf`) with digital verification stamps and scannable QR tags.
+- **Live Rental Lifecycle**: Real-time rental progress tracking (`upcoming` → `active` → `overdue` → `completed`) with hourly penalty calculations and Mapbox GL driving routes.
+- **Optimistic Catalog Filtering**: Non-blocking multi-attribute filtering (type, capacity, price slider) powered by React 19 `useTransition` and `useOptimistic`.
+- **Payment & Refund Lifecycle**: Server Actions orchestrating Stripe PaymentIntents metadata verification, booking extensions, and automated cancellation refunds.
+- **Cross-Platform Sharing**: Web Share API integration on mobile devices with fallback to Clipboard API on desktop.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 🛠️ Tech Stack
 
-## Learn More
+- **Core**: Next.js 16 (App Router, Server Actions), TypeScript, React 19
+- **Backend & Database**: `json-server` (Mock REST API)
+- **Styling & Motion**: Tailwind CSS v4, Framer Motion, `@formkit/auto-animate`
+- **Integrations**: Stripe API, Mapbox GL, NextAuth (Google OAuth)
+- **Forms & Validation**: `react-hook-form`, `zod`
+- **Document & QR Generation**: `jspdf`, `qrcode`
+- **Icons**: `lucide-react`
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 🎨 Design & Attribution
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The UI/UX design and design tokens of this project are based on the **MORENT - Car Rent Website Design** by **[AR Shakir](https://www.figma.com/@arshakir)**.  
+Figma Community Project: [MORENT Car Rent UI Kit](https://www.figma.com/community/file/1277647774965840450/morent-car-rent)
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-=======
-# car-rent
-Pixel Perfect implementation of the MORENT car rental Figma design. Built with Next.js and TypeScript, demonstrating precise UI fidelity, modular architecture, and clean state management. Home page, Category Search, Payment checkout, and Admin Dashboard with vehicle stats.
->>>>>>> 673ab16543c00fb30b23659aa68d621781216d94
