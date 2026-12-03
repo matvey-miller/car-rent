@@ -2,17 +2,21 @@
 
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { CalendarPlus, FileDown, Share2, XCircle } from "lucide-react"
+import { CalendarPlus, FileDown, XCircle } from "lucide-react"
 import type { BookingStatus } from "../../data/booking"
 import CancelBookingModal from "./CancelBookingModal"
 import ExtendBookingModal from "./ExtendBookingModal"
 import { cancelBooking } from "../../lib/actions"
+import { useAutoAnimate } from "@formkit/auto-animate/react"
+import ShareInfoButton from "./ShareInfoButton"
 
 const FIVE_HOURS_MS = 5 * 60 * 60 * 1000
 
 interface BookingActionsProps {
     status: BookingStatus;
     rentalId: string;
+    carName: string;
+    verifyUrl: string;
     pickUpISO: string;
     dropOffISO: string;
     pricePerDay: number;
@@ -21,6 +25,8 @@ interface BookingActionsProps {
 export default function BookingActions({
     status,
     rentalId,
+    carName,
+    verifyUrl,
     pickUpISO,
     dropOffISO,
     pricePerDay,
@@ -30,12 +36,14 @@ export default function BookingActions({
     const [isExtendModalOpen, setIsExtendModalOpen] = useState(false)
     const [isPending, startTransition] = useTransition()
     const [error, setError] = useState<string | null>(null)
+    const [cancelAreaRef] = useAutoAnimate()
 
     // Продление доступно для upcoming и active, если до конца аренды осталось >= 5 часов
     const timeUntilDropOff = new Date(dropOffISO).getTime() - Date.now()
     const canExtend =
         (status === "upcoming" || status === "active") && timeUntilDropOff >= FIVE_HOURS_MS
 
+   
     function handleConfirmCancel() {
         setError(null)
 
@@ -80,10 +88,11 @@ export default function BookingActions({
                     </>
                 )}
 
-                <button type="button" className="btn booking-btn border border-secondary-200 text-secondary-400">
-                    <Share2 className="w-[20px] h-[20px]" aria-hidden="true" />
-                    Share Info
-                </button>
+                <ShareInfoButton
+                    title={`My rental: ${carName}`}
+                    text={`Check out my car rental booking details (${carName}):`}
+                    url={verifyUrl}
+                />
             </div>
 
             {canExtend && (
@@ -99,22 +108,24 @@ export default function BookingActions({
 
             {status === "upcoming" && (
                 <>
-                    <div className="h-px w-full bg-secondary-100" />
+                    <div ref={cancelAreaRef} className="flex flex-col gap-6">
+                        <div className="h-px w-full bg-secondary-100" />
 
-                    {error && (
-                        <p role="alert" className="text-s-9 font-semibold text-[#FF4423]">
-                            {error}
-                        </p>
-                    )}
+                        {error && (
+                            <p role="alert" className="text-s-9 font-semibold text-[#FF4423]">
+                                {error}
+                            </p>
+                        )}
 
-                    <button
-                        type="button"
-                        onClick={() => setIsCancelModalOpen(true)}
-                        className="btn booking-btn border border-[#FF4423] text-[#FF4423]"
-                    >
-                        <XCircle className="w-[20px] h-[20px]" aria-hidden="true" />
-                        Cancel Booking
-                    </button>
+                        <button
+                            type="button"
+                            onClick={() => setIsCancelModalOpen(true)}
+                            className="btn booking-btn border border-[#FF4423] text-[#FF4423]"
+                        >
+                            <XCircle className="w-[20px] h-[20px]" aria-hidden="true" />
+                            Cancel Booking
+                        </button>
+                    </div>
 
                     <CancelBookingModal
                         isOpen={isCancelModalOpen}

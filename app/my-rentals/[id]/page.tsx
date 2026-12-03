@@ -72,6 +72,8 @@ async function BookingContent({ params }: BookingPageProps) {
                     <BookingActions
                         status={booking.status}
                         rentalId={booking.id}
+                        carName={booking.carName}
+                        verifyUrl={booking.verifyUrl}
                         pickUpISO={booking.pickUpISO}
                         dropOffISO={booking.dropOffISO}
                         pricePerDay={booking.pricePerDay}

@@ -300,7 +300,8 @@ export async function getBookingById(rentalId: string): Promise<BookingDetails |
         fuelPolicy: "Full to Full",
         mileageLimit: "200 km / day",
         pin: generatePinFromId(String(rental.id)),
-        qrCodeImage: qrImage
+        qrCodeImage: qrImage,
+        verifyUrl: verifyUrl,
     }
 }
 

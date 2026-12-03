@@ -23,4 +23,5 @@ export interface BookingDetails {
   mileageLimit: string;
   pin: string;
   qrCodeImage: string;
+  verifyUrl: string;
 }
