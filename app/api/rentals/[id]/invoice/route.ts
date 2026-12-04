@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server"
 import { jsPDF } from "jspdf"
 import QRCode from "qrcode"
-import { generateContractSignature, getRental, requireCar } from "../../../../../lib/api"
+import { generateContractSignature, getRental } from "../../../../../lib/api"
 import { RentalTransaction } from "../../../../../data/rentals"
+import { requireCar } from "../../../../../lib/requires"
 
 const DAY_IN_MS = 1000 * 60 * 60 * 24
 
