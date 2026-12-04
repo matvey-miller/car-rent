@@ -1,15 +1,17 @@
-import { getServerSession } from "next-auth"
-import { redirect } from "next/navigation"
 import crypto from "crypto"
-import { authOptions } from "../app/api/auth/[...nextauth]/route"
 import type { BookingDetails, BookingStatus } from "../data/booking"
 import type { Car } from "../data/cars"
 import type { Rental, RentalTransaction } from "../data/rentals"
 import type { Review } from "../data/reviews"
-import { getUserData } from "./user"
 import QRCode from "qrcode"
 import { connection } from "next/server"
 import { prisma } from "./prisma"
+import {
+  checkCarAvailability,
+  isCarAvailableNowInCity,
+  type ScheduledRental,
+} from "./booking-availability"
+import {requireAuth, requireUser} from "./requires"
 
 export interface CarFilters {
   types: string[]
@@ -18,6 +20,8 @@ export interface CarFilters {
   category?: Car["category"]
   ids?: string[]
   q?: string
+  puCity?: string
+  doCity?: string
   dateRange?: {
     start: string
     end: string
@@ -28,57 +32,31 @@ export const CARS_PER_PAGE = 9
 export const PROFILE_CARDS_LIMIT = 4
 
 /* ==========================================================================
-   1. GUARDS
+2. CARS & REVIEWS
    ========================================================================== */
 
-export async function requireAuth() {
-  const session = await getServerSession(authOptions)
-  const userId = (session as any)?.user?.id
-
-  if (!userId) {
-    redirect("/login")
-  }
-
+// Вспомогательная функция для преобразования Prisma Car в наш интерфейс Car
+function mapPrismaCar(car: any): Car {
   return {
-    userId: String(userId),
-    name: session?.user?.name as string,
-    avatar: session?.user?.image as string,
+    ...car,
+    category: car.category as Car["category"],
+    oldPricePerDay: car.oldPricePerDay ?? undefined
   }
 }
-
-export async function requireUser() {
-  const userData = await getUserData()
-  if (!userData) {
-    redirect("/login")
-  }
-  return userData
-}
-
-export async function requireCar(carId: string): Promise<Car> {
-  const car = await getCar(carId)
-  if (!car) {
-    throw new Error("Car is not found")
-  }
-  return car
-}
-
-/* ==========================================================================
-   2. CARS & REVIEWS
-   ========================================================================== */
 
 export async function getCars(category: Car["category"], limit: number): Promise<Car[]> {
   const cars = await prisma.car.findMany({
     where: { category },
     take: limit,
   })
-  return cars as Car[]
+  return cars.map(mapPrismaCar)
 }
 
 export async function getCar(id: string): Promise<Car | null> {
   const car = await prisma.car.findUnique({
     where: { id },
   })
-  return (car as Car) || null
+  return car ? mapPrismaCar(car) : null
 }
 
 export async function getCarsByIds(ids: string[]): Promise<Car[]> {
@@ -86,7 +64,8 @@ export async function getCarsByIds(ids: string[]): Promise<Car[]> {
   const cars = await prisma.car.findMany({
     where: { id: { in: ids } },
   })
-  return ids.flatMap((id) => (cars as Car[]).filter((car) => car.id === id))
+  const mappedCars = cars.map(mapPrismaCar)
+  return ids.flatMap((id) => mappedCars.filter((car) => car.id === id))
 }
 
 export async function getCarsCount(): Promise<number> {
@@ -96,22 +75,57 @@ export async function getCarsCount(): Promise<number> {
 export async function getCarsPage(limit: number, filters: CarFilters): Promise<{ cars: Car[]; total: number }> {
   const where: any = {}
 
-  // Фильтр по датам
-  if (filters.dateRange) {
-    const reqStart = new Date(filters.dateRange.start).getTime()
-    const reqEnd = new Date(filters.dateRange.end).getTime()
+  if (filters.dateRange || filters.puCity) {
+    if (!filters.dateRange && filters.puCity) {
+      await connection()
+    }
 
     const allRentals = await prisma.rental.findMany({
       where: { status: { not: "cancelled" } },
-      select: { carId: true, pickUpDate: true, dropOffDate: true },
+      select: {
+        id: true,
+        carId: true,
+        status: true,
+        pickUpDate: true,
+        dropOffDate: true,
+        pickUpLocation: true,
+        dropOffLocation: true,
+      },
     })
 
-    const busyCarIds = new Set<string>()
+    const rentalsByCar = new Map<string, ScheduledRental[]>()
     for (const rental of allRentals) {
-      const bookedStart = new Date(rental.pickUpDate).getTime()
-      const bookedEnd = new Date(rental.dropOffDate).getTime()
-      if (reqStart < bookedEnd && bookedStart < reqEnd) {
-        busyCarIds.add(rental.carId)
+      const list = rentalsByCar.get(rental.carId) || []
+      list.push(rental)
+      rentalsByCar.set(rental.carId, list)
+    }
+
+    const busyCarIds = new Set<string>()
+    const nowMs = Date.now()
+
+    if (filters.dateRange) {
+      const reqStartMs = new Date(filters.dateRange.start).getTime()
+      const reqEndMs = new Date(filters.dateRange.end).getTime()
+
+      if (!Number.isNaN(reqStartMs) && !Number.isNaN(reqEndMs)) {
+        for (const [carId, carRentals] of rentalsByCar.entries()) {
+          const result = checkCarAvailability({
+            reqStartMs,
+            reqEndMs,
+            pickUpCity: filters.puCity,
+            dropOffCity: filters.doCity,
+            rentals: carRentals,
+          })
+          if (!result.available) {
+            busyCarIds.add(carId)
+          }
+        }
+      }
+    } else if (filters.puCity) {
+      for (const [carId, carRentals] of rentalsByCar.entries()) {
+        if (!isCarAvailableNowInCity(carRentals, filters.puCity, nowMs)) {
+          busyCarIds.add(carId)
+        }
       }
     }
 
@@ -152,7 +166,7 @@ export async function getCarsPage(limit: number, filters: CarFilters): Promise<{
   ])
 
   return {
-    cars: cars as Car[],
+    cars: cars.map(mapPrismaCar),
     total,
   }
 }
@@ -177,6 +191,7 @@ export async function getReviews(id: string): Promise<Review[]> {
     orderBy: { date: "desc" },
   })
 
+  // Возвращаем в формате, который ожидает фронтенд и интерфейс Review
   return reviews.map((r) => ({
     id: r.id,
     carId: r.carId,
@@ -192,7 +207,7 @@ export async function getReviews(id: string): Promise<Review[]> {
 }
 
 /* ==========================================================================
-   3. RENTALS & BOOKING
+3. RENTALS & BOOKING
    ========================================================================== */
 
 export async function getRental(rentalId: string): Promise<RentalTransaction> {
@@ -209,6 +224,10 @@ export async function getRental(rentalId: string): Promise<RentalTransaction> {
   return {
     ...rental,
     status: rental.status as any,
+    promoCode: rental.promoCode ?? undefined,
+    discountPercent: rental.discountPercent ?? undefined,
+    originalDropOffDate: rental.originalDropOffDate ?? undefined,
+    extensionPaymentIntentId: rental.extensionPaymentIntentId ?? undefined,
     createdAt: rental.createdAt.toISOString(),
   }
 }
@@ -224,6 +243,10 @@ export async function getRentals(): Promise<RentalTransaction[]> {
   return rentals.map((r) => ({
     ...r,
     status: r.status as any,
+    promoCode: r.promoCode ?? undefined,
+    discountPercent: r.discountPercent ?? undefined,
+    originalDropOffDate: r.originalDropOffDate ?? undefined,
+    extensionPaymentIntentId: r.extensionPaymentIntentId ?? undefined,
     createdAt: r.createdAt.toISOString(),
   }))
 }
@@ -265,6 +288,10 @@ export async function getRentalForContractVerifying(rentalId: string): Promise<R
   return {
     ...rental,
     status: rental.status as any,
+    promoCode: rental.promoCode ?? undefined,
+    discountPercent: rental.discountPercent ?? undefined,
+    originalDropOffDate: rental.originalDropOffDate ?? undefined,
+    extensionPaymentIntentId: rental.extensionPaymentIntentId ?? undefined,
     createdAt: rental.createdAt.toISOString(),
   }
 }
@@ -292,6 +319,10 @@ export async function getBookingById(rentalId: string): Promise<BookingDetails |
   const sig = generateContractSignature({
     ...rental,
     status: rental.status as any,
+    promoCode: rental.promoCode ?? undefined,
+    discountPercent: rental.discountPercent ?? undefined,
+    originalDropOffDate: rental.originalDropOffDate ?? undefined,
+    extensionPaymentIntentId: rental.extensionPaymentIntentId ?? undefined,
     createdAt: rental.createdAt.toISOString(),
   })
 
@@ -326,7 +357,7 @@ export async function getBookingById(rentalId: string): Promise<BookingDetails |
 }
 
 /* ==========================================================================
-   4. HELPERS
+4. HELPERS
    ========================================================================== */
 
 const MINUTE_IN_MS = 1000 * 60

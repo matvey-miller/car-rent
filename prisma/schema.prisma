@@ -29,17 +29,18 @@ model Car {
 }
 
 model User {
-  id          String   @id @default(cuid())
-  email       String   @unique
-  name        String?
-  phone       String?
-  address     String?
-  image       String?
-  favorites   String[] @default([])
-  recentCars  String[] @default([])
+  id             String   @id @default(cuid())
+  email          String   @unique
+  name           String?
+  phone          String?
+  address        String?
+  image          String?
+  favorites      String[] @default([])
+  recentCars     String[] @default([])
+  marketingOptIn Boolean  @default(false)
 
-  rentals     Rental[]
-  createdAt   DateTime @default(now())
+  rentals        Rental[]
+  createdAt      DateTime @default(now())
 }
 
 model Review {
@@ -77,10 +78,22 @@ model Rental {
   dropOffLocation          String
   dropOffDate              String
 
+  promoCode                String?
+  discountPercent          Int?
+  termsAccepted            Boolean  @default(true)
+
   originalDropOffDate      String?
   extensionPaymentIntentId String?
   createdAt                DateTime @default(now())
 
   @@index([userId])
   @@index([carId])
+}
+
+model PromoCode {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  discountPercent Int
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
 }

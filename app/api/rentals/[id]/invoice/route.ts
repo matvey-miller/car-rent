@@ -29,6 +29,12 @@ export async function GET(
             Math.ceil((new Date(rental.dropOffDate).getTime() - new Date(rental.pickUpDate).getTime()) / DAY_IN_MS)
         )
 
+        const hasPromo = Boolean(rental.promoCode && rental.discountPercent)
+        const baseSubtotal = rentalDays * car.pricePerDay
+        const promoDiscountAmount = hasPromo
+            ? Math.max(0, Math.round((baseSubtotal - rental.totalPrice) * 100) / 100)
+            : 0
+
         const signature = generateContractSignature(rental)
         const origin = process.env.URL_ORIGIN || new URL(request.url).origin
         const verifyUrl = `${origin}/verify/${rental.id}?sig=${signature}`
@@ -38,7 +44,7 @@ export async function GET(
         })
 
         // ====================================================================
-        // 1. ШАПКА ДОКУМЕНТА (Бренд слева, мета-данные контракта справа)
+        // 1. ШАПКА ДОКУМЕНТА
         // ====================================================================
         doc.setFont("helvetica", "bold")
         doc.setFontSize(24)
@@ -50,7 +56,6 @@ export async function GET(
         doc.setTextColor(144, 163, 191) // #90A3BF
         doc.text("Rental Agreement & Official Tax Invoice", 20, 30.5)
 
-        // Правая часть: статус-бейдж + номер и дата
         doc.setFillColor(220, 252, 231)
         doc.roundedRect(156, 17, 34, 6.5, 1.5, 1.5, "F")
         doc.setFont("helvetica", "bold")
@@ -68,15 +73,13 @@ export async function GET(
         doc.setTextColor(144, 163, 191)
         doc.text(`Issued on ${createdDate}`, 190, 34, { align: "right" })
 
-        // Тонкий разделитель шапки
         doc.setDrawColor(224, 233, 244) // #E0E9F4
         doc.setLineWidth(0.4)
         doc.line(20, 40, 190, 40)
 
         // ====================================================================
-        // 2. СВОДКА: КЛИЕНТ, АВТОМОБИЛЬ И ПРАВИЛА (Чистая 3-колоночная сетка без рамок)
+        // 2. СВОДКА: КЛИЕНТ, АВТОМОБИЛЬ И ПРАВИЛА
         // ====================================================================
-        // Колонка 1: Renter
         drawSectionLabel(doc, "BILLED TO", 20, 50)
         doc.setFont("helvetica", "bold")
         doc.setFontSize(11)
@@ -89,7 +92,6 @@ export async function GET(
         doc.text(rental.clientPhone, 20, 63)
         doc.text(`${rental.clientAddress}, ${rental.clientCity}`, 20, 68.5, { maxWidth: 55 })
 
-        // Колонка 2: Vehicle
         drawSectionLabel(doc, "VEHICLE", 82, 50)
         doc.setFont("helvetica", "bold")
         doc.setFontSize(11)
@@ -102,7 +104,6 @@ export async function GET(
         doc.text(`${car.type} • ${car.transmission}`, 82, 63)
         doc.text(`${car.capacity} • ${car.fuelCapacity} Tank`, 82, 68.5)
 
-        // Колонка 3: Rental Terms
         drawSectionLabel(doc, "RENTAL POLICY", 142, 50)
         doc.setFont("helvetica", "bold")
         doc.setFontSize(11)
@@ -116,16 +117,14 @@ export async function GET(
         doc.text("Limit: 200 km / day", 142, 68.5)
 
         // ====================================================================
-        // 3. МАРШРУТ И ДАТЫ (Единственная акцентная карточка на листе)
+        // 3. МАРШРУТ И ДАТЫ
         // ====================================================================
         doc.setFillColor(246, 247, 249) // #F6F7F9
         doc.roundedRect(20, 80, 170, 36, 3, 3, "F")
 
-        // Вертикальный разделитель внутри карточки маршрута
         doc.setDrawColor(224, 233, 244)
         doc.line(105, 86, 105, 110)
 
-        // Левая половина: PICK-UP
         doc.setFillColor(53, 99, 233)
         doc.circle(28, 89, 1.8, "F")
         doc.setFont("helvetica", "bold")
@@ -143,7 +142,6 @@ export async function GET(
         doc.setTextColor(89, 103, 128)
         doc.text(`${pickUp.date} at ${pickUp.time}`, 28, 105.5)
 
-        // Правая половина: DROP-OFF
         doc.setFillColor(84, 166, 255) // #54A6FF
         doc.circle(113, 89, 1.8, "F")
         doc.setFont("helvetica", "bold")
@@ -173,14 +171,13 @@ export async function GET(
         }
 
         // ====================================================================
-        // 4. ФИНАНСОВАЯ ТАБЛИЦА (Чистые линии без лишнего шума)
+        // 4. ФИНАНСОВАЯ ТАБЛИЦА
         // ====================================================================
         doc.setFont("helvetica", "bold")
         doc.setFontSize(11)
         doc.setTextColor(26, 32, 44)
         doc.text("Payment Breakdown", 20, 132)
 
-        // Заголовки колонок
         doc.setDrawColor(224, 233, 244)
         doc.line(20, 137, 190, 137)
         drawSectionLabel(doc, "DESCRIPTION", 20, 143)
@@ -188,51 +185,63 @@ export async function GET(
         drawSectionLabel(doc, "AMOUNT", 190, 143, "right")
         doc.line(20, 146.5, 190, 146.5)
 
-        // Строка 1: Аренда авто
+        let rowY = 155
+
         drawTableRow(
             doc,
             `Vehicle Rental — ${car.name} (${car.type})`,
             `${rentalDays} ${rentalDays === 1 ? "day" : "days"} × $${car.pricePerDay.toFixed(2)}`,
-            `$${rental.totalPrice.toFixed(2)}`,
-            155
+            `$${(hasPromo ? baseSubtotal : rental.totalPrice).toFixed(2)}`,
+            rowY
         )
+        rowY += 10.5
 
-        // Строка 2: Страховка
+        if (hasPromo && promoDiscountAmount > 0) {
+            drawTableRow(
+                doc,
+                `Promo Code Discount (${rental.promoCode})`,
+                `-${rental.discountPercent}%`,
+                `-$${promoDiscountAmount.toFixed(2)}`,
+                rowY,
+                [21, 128, 61]
+            )
+            rowY += 10.5
+        }
+
         drawTableRow(
             doc,
             "Collision Damage Waiver (CDW) & 24/7 Roadside Assistance",
             "Included",
             "$0.00",
-            165.5
+            rowY
         )
+        rowY += 10.5
 
-        // Строка 3: Налоги
         drawTableRow(
             doc,
             "Taxes & Local Station Handover Fees",
             "Included",
             "$0.00",
-            176
+            rowY
         )
 
-        // Итоговый блок справа
+        const totalBoxY = rowY + 9
         doc.setFillColor(246, 247, 249)
-        doc.roundedRect(115, 185, 75, 16, 2.5, 2.5, "F")
+        doc.roundedRect(115, totalBoxY, 75, 16, 2.5, 2.5, "F")
 
         doc.setFont("helvetica", "bold")
         doc.setFontSize(9.5)
         doc.setTextColor(89, 103, 128)
-        doc.text("TOTAL PAID", 122, 194.8)
+        doc.text("TOTAL PAID", 122, totalBoxY + 9.8)
 
         doc.setFont("helvetica", "bold")
         doc.setFontSize(14)
         doc.setTextColor(53, 99, 233)
-        doc.text(`$${rental.totalPrice.toFixed(2)} USD`, 184, 195.2, { align: "right" })
+        doc.text(`$${rental.totalPrice.toFixed(2)} USD`, 184, totalBoxY + 10.2, { align: "right" })
 
         // ====================================================================
         // 5. ВЕРИФИКАЦИЯ (QR-код слева) И ПОДПИСИ СТОРОН (Справа)
         // ====================================================================
-        // Левый блок: QR + Криптоподпись
         doc.addImage(qrImage, "PNG", 20, 224, 24, 24)
 
         drawSectionLabel(doc, "DIGITAL VERIFICATION", 49, 229)
@@ -247,7 +256,6 @@ export async function GET(
         doc.setTextColor(144, 163, 191)
         doc.text(`HMAC-SHA256: ${signature}`, 49, 246.5)
 
-        // Правый блок: Штамп компании и подпись клиента
         doc.setDrawColor(195, 212, 233) // #C3D4E9
         doc.line(115, 241, 148, 241)
         doc.line(156, 241, 190, 241)
@@ -314,17 +322,24 @@ function drawSectionLabel(
     doc.text(text, x, y, { align })
 }
 
-function drawTableRow(doc: jsPDF, desc: string, rate: string, amount: string, y: number) {
+function drawTableRow(
+    doc: jsPDF,
+    desc: string,
+    rate: string,
+    amount: string,
+    y: number,
+    amountColor: [number, number, number] = [26, 32, 44]
+) {
     doc.setFont("helvetica", "normal")
     doc.setFontSize(9.5)
-    doc.setTextColor(26, 32, 44)
+    doc.setTextColor(amountColor[0], amountColor[1], amountColor[2])
     doc.text(desc, 20, y)
 
     doc.setTextColor(89, 103, 128)
     doc.text(rate, 145, y, { align: "right" })
 
     doc.setFont("helvetica", "bold")
-    doc.setTextColor(26, 32, 44)
+    doc.setTextColor(amountColor[0], amountColor[1], amountColor[2])
     doc.text(amount, 190, y, { align: "right" })
 
     doc.setDrawColor(246, 247, 249)

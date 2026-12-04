@@ -3,12 +3,11 @@ import PaymentSection from "./PaymentSection"
 import { useStripe, useElements, CardNumberElement } from "@stripe/react-stripe-js"
 import { useRouter, useParams } from "next/navigation"
 import { useState, useTransition } from "react"
-import { rentCar, RentCarDTO } from "../../lib/actions"
-import { createPaymentIntent } from "../../lib/actions"
+import { useAutoAnimate } from "@formkit/auto-animate/react"
+import { rentCar, RentCarDTO, createPaymentIntent } from "../../lib/actions"
 import { PaymentFormValues } from "../../lib/validations/payment"
 import { useFormContext, type FieldErrors } from "react-hook-form"
 import { scrollToElement } from "../../lib/scroll"
-
 
 export default function ConfirmationSection() {
     const router = useRouter()
@@ -17,15 +16,16 @@ export default function ConfirmationSection() {
     const elements = useElements()
     const params = useParams<{ id: string }>()
     const [isPending, startTransition] = useTransition()
-    const { handleSubmit, reset } = useFormContext<PaymentFormValues>();
+    const { register, handleSubmit, reset, formState: { errors } } = useFormContext<PaymentFormValues>()
+    const [termsWrapRef] = useAutoAnimate()
     const { id } = params
 
     // Вызывается react-hook-form, когда валидация не прошла
-    function onInvalid(errors: FieldErrors<PaymentFormValues>) {
+    function onInvalid(fieldErrors: FieldErrors<PaymentFormValues>) {
         // Ждём два кадра: React должен отрисовать тексты ошибок, иначе позиция поля посчитается до сдвига вёрстки
         requestAnimationFrame(() => requestAnimationFrame(() => {
-            // id инпутов совпадают с именами полей формы (см. PaymentField / PaymentSelect)
-            const fields = Object.keys(errors)
+            // id инпутов совпадают с именами полей формы (см. PaymentField / PaymentSelect / terms)
+            const fields = Object.keys(fieldErrors)
                 .map((name) => document.getElementById(name))
                 .filter((el): el is HTMLElement => el !== null)
 
@@ -38,11 +38,10 @@ export default function ConfirmationSection() {
         }))
     }
 
-    //когда отправляет запрос
     async function onSubmit(data: PaymentFormValues) {
-        if (!stripe || !elements || !id) return;
+        if (!stripe || !elements || !id) return
 
-        setSubmitError(null) // Очищаем старую ошибку при новой попытке
+        setSubmitError(null)
 
         startTransition(async () => {
             try {
@@ -50,8 +49,15 @@ export default function ConfirmationSection() {
                     carId: id,
                     currentPUD: `${data.pickUpDate}T${data.pickUpTime}`,
                     currentDOD: `${data.dropOffDate}T${data.dropOffTime}`,
+                    pickUpLocation: data.pickUpLocation,
+                    dropOffLocation: data.dropOffLocation,
+                    promoCode: data.promoCode?.trim() || undefined,
                 }
-                const clientSecret = await createPaymentIntent(dateValidationObject);
+                const clientSecret = await createPaymentIntent(dateValidationObject)
+                if (!clientSecret) {
+                    throw new Error("Could not initialize payment")
+                }
+
                 const card = elements.getElement(CardNumberElement)
 
                 const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
@@ -65,22 +71,15 @@ export default function ConfirmationSection() {
                 const contractInfo: RentCarDTO = {
                     carId: id,
                     paymentIntentId: paymentIntent.id,
-                    formData: data
+                    formData: data,
                 }
 
                 await rentCar(contractInfo)
 
-                // 1. Очищаем все поля формы
                 reset()
-
-                // 2. Очищаем форму в самом Stripe (чтобы номер карты пропал)
                 elements.getElement(CardNumberElement)?.clear()
-
-                // 3. Выполняем клиентский редирект
                 router.push("/profile")
-
             } catch (err: any) {
-                // Перехватываем throw new Error(...) из Server Actions
                 setSubmitError(err.message || "Something went wrong. Please try again.")
             }
         })
@@ -90,22 +89,40 @@ export default function ConfirmationSection() {
         <PaymentSection title="Confirmation" text="We are getting to the end. Just few clicks and your rental is ready!" step={4}>
             <div className="flex flex-col gap-[16px] md:gap-[24px]">
                 <label className="flex items-center gap-[16px] md:gap-[20px] min-h-[56px] py-[12px] px-[16px] md:px-[32px] rounded-[10px] bg-bg-color cursor-pointer">
-                    <input type="checkbox" name="marketing" className="filter-checkbox" />
+                    <input type="checkbox" {...register("marketing")} className="filter-checkbox" />
                     <span className="text-s-10 md:text-s-8 font-medium md:font-semibold tracking-[-0.02em] text-secondary-500">
-                        I agree with sending an Marketing and newsletter emails. No spam, promissed!
+                        I agree with sending Marketing and newsletter emails. No spam, promised!
                     </span>
                 </label>
 
-                <label className="flex items-center gap-[16px] md:gap-[20px] min-h-[56px] py-[12px] px-[16px] md:px-[32px] rounded-[10px] bg-bg-color cursor-pointer">
-                    <input type="checkbox" name="terms" className="filter-checkbox" />
-                    <span className="text-s-10 md:text-s-8 font-medium md:font-semibold tracking-[-0.02em] text-secondary-500">
-                        I agree with our terms and conditions and privacy policy.
-                    </span>
-                </label>
+                <div ref={termsWrapRef} className="flex flex-col gap-[8px]">
+                    <label
+                        className={`flex items-center gap-[16px] md:gap-[20px] min-h-[56px] py-[12px] px-[16px] md:px-[32px] rounded-[10px] bg-bg-color cursor-pointer border transition-colors ${
+                            errors.terms ? "border-[#FF4423]" : "border-transparent"
+                        }`}
+                    >
+                        <input
+                            id="terms"
+                            type="checkbox"
+                            {...register("terms")}
+                            aria-invalid={Boolean(errors.terms)}
+                            className="filter-checkbox"
+                        />
+                        <span className="text-s-10 md:text-s-8 font-medium md:font-semibold tracking-[-0.02em] text-secondary-500">
+                            I agree with our terms and conditions and privacy policy.
+                        </span>
+                    </label>
+
+                    {errors.terms?.message && (
+                        <span role="alert" className="text-s-10 font-medium text-red-500">
+                            {errors.terms.message}
+                        </span>
+                    )}
+                </div>
             </div>
 
             {submitError && (
-                <div className="text-s-8 font-semibold text-red-500">
+                <div role="alert" className="text-s-8 font-semibold text-red-500">
                     {submitError}
                 </div>
             )}
