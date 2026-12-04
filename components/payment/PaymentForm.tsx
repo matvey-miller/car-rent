@@ -3,22 +3,22 @@ import BillingInfoSection from "../../components/payment/BillingInfoSection"
 import RentalInfoSection from "../../components/payment/RentalInfoSection"
 import PaymentMethodSection from "../../components/payment/PaymentMethodSection"
 import ConfirmationSection from "../../components/payment/ConfirmationSection"
-import { Suspense } from "react"
+import { Suspense, type ReactNode } from "react"
 import ClientStripeProvider from "../../components/payment/ClientStripeProvider"
-import { ReactNode } from "react"
 import { useForm, FormProvider } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { paymentFormSchema, PaymentFormValues } from "../../lib/validations/payment"
-
-
 
 export default function PaymentForm({ children }: { children: ReactNode }) {
     const methods = useForm<PaymentFormValues>({
         resolver: zodResolver(paymentFormSchema),
         shouldFocusError: false, // фокус и скролл делаем сами, плавно
+        defaultValues: {
+            promoCode: "",
+            marketing: false,
+            terms: false,
+        },
     })
-
-
 
     return (
         <FormProvider {...methods}>
@@ -33,14 +33,11 @@ export default function PaymentForm({ children }: { children: ReactNode }) {
                             <ConfirmationSection />
                         </Suspense>
                     </ClientStripeProvider>
-
                 </div>
                 <Suspense fallback={<div className="w-full xl:w-[492px] h-[546px] rounded-[10px] bg-secondary-100 p-[32px] flex flex-col gap-[24px]"></div>}>
                     {children}
                 </Suspense>
             </form>
         </FormProvider>
-
     )
 }
-

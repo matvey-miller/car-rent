@@ -30,7 +30,7 @@
     "**/*.mts",
     "**/*.ts",
     "**/*.tsx"
-  ],
+, "vitest.config.mjs"  ],
   "exclude": [
     "node_modules"
   ]

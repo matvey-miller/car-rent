@@ -31,11 +31,12 @@ export const authOptions: NextAuthOptions = {
               address: "",
               favorites: [],
               recentCars: [],
+              marketingOptIn: false,
             },
           })
         }
         return true
-      } catch (error) {
+      } catch {
         return "/login?error=DatabaseError"
       }
     },

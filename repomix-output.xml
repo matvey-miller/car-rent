@@ -57,6 +57,8 @@ app/
       page.tsx
   category/
     page.tsx
+  info/
+    page.tsx
   login/
     page.tsx
   my-rentals/
@@ -110,12 +112,14 @@ components/
     CatalogPendidngProvider.tsx
     CatalogPendingArea.tsx
     FilterCheckbox.tsx
+    FilterDrawer.tsx
     FilterPrice.tsx
     FilterSection.tsx
     FilterSideBar.tsx
   layout/
     Footer.tsx
     Header.tsx
+    NotificationsMenu.tsx
   payment/
     BillingInfoSection.tsx
     ClientStripeProvider.tsx
@@ -182,11 +186,15 @@ lib/
     profile.ts
   actions.ts
   api.ts
+  booking-availability.ts
   booking-time.ts
   favorites.ts
+  prisma.ts
   scroll.ts
   user.ts
   utils.ts
+prisma/
+  schema.prisma
 .gitignore
 AGENTS.md
 db.json
@@ -202,6 +210,688 @@ tsconfig.json
 
 <files>
 This section contains the contents of the repository's files.
+
+<file path="app/info/page.tsx">
+import type { Metadata } from "next"
+import Link from "next/link"
+import { notFound } from "next/navigation"
+import { Suspense } from "react"
+import SectionLoader from "../../components/ui/SectionLoader"
+
+interface InfoTopicEntry {
+    title: string
+    section: string
+    summary: string
+}
+
+// Строгий серверный белый список допустимых тем (защита от Content Spoofing и XSS)
+const INFO_TOPICS: Record<string, InfoTopicEntry> = {
+    "how-it-works": {
+        title: "How It Works",
+        section: "About",
+        summary: "Learn how to browse vehicles, schedule pick-up and drop-off dates, pay securely with Stripe, and verify your digital rental contract.",
+    },
+    "featured": {
+        title: "Featured Vehicles",
+        section: "About",
+        summary: "Explore our curated selection of top-rated sports cars, luxury sedans, and family SUVs available across major German cities.",
+    },
+    "partnership": {
+        title: "Partnership",
+        section: "About",
+        summary: "Information about fleet partnerships, corporate mobility programs, and local handover station collaborations with MORENT.",
+    },
+    "business-relation": {
+        title: "Business Relation",
+        section: "About",
+        summary: "Dedicated corporate rental accounts, transparent invoicing, and tailored support for business clients.",
+    },
+    "events": {
+        title: "Events",
+        section: "Community",
+        summary: "Upcoming MORENT community meetups, automotive showcases, and driving experiences.",
+    },
+    "blog": {
+        title: "Blog",
+        section: "Community",
+        summary: "Road trip guides, vehicle reviews, and mobility insights from the MORENT editorial team.",
+    },
+    "podcast": {
+        title: "Podcast",
+        section: "Community",
+        summary: "Conversations with automotive engineers, travel enthusiasts, and mobility innovators.",
+    },
+    "invite": {
+        title: "Invite a Friend",
+        section: "Community",
+        summary: "Share MORENT with friends and earn exclusive rental discounts and referral perks.",
+    },
+    "privacy-policy": {
+        title: "Privacy & Policy",
+        section: "Legal",
+        summary: "Details on how MORENT collects, stores, and protects your personal and payment information in compliance with applicable data protection laws.",
+    },
+    "terms": {
+        title: "Terms & Conditions",
+        section: "Legal",
+        summary: "Official rental terms, fuel and mileage policies, cancellation windows, relocation buffers, and customer responsibilities.",
+    },
+}
+
+function getAllowedTopic(rawTopic?: string): InfoTopicEntry | null {
+    if (!rawTopic || typeof rawTopic !== "string") return null
+    if (!Object.prototype.hasOwnProperty.call(INFO_TOPICS, rawTopic)) return null
+    return INFO_TOPICS[rawTopic]
+}
+
+interface InfoPageProps {
+    searchParams: Promise<{ topic?: string }>
+}
+
+export async function generateMetadata({ searchParams }: InfoPageProps): Promise<Metadata> {
+    const { topic } = await searchParams
+    const entry = getAllowedTopic(topic)
+    if (!entry) {
+        return { title: "Not found" }
+    }
+    return {
+        title: entry.title,
+        description: entry.summary,
+    }
+}
+
+export default function InfoPage({ searchParams }: InfoPageProps) {
+    return (
+        <div className="page-container py-[40px] md:py-[64px] flex justify-center">
+            <Suspense fallback={<div className="w-full max-w-[720px]"><SectionLoader /></div>}>
+                <InfoContent searchParams={searchParams} />
+            </Suspense>
+        </div>
+    )
+}
+
+async function InfoContent({ searchParams }: InfoPageProps) {
+    const { topic } = await searchParams
+    const entry = getAllowedTopic(topic)
+
+    if (!entry) {
+        notFound()
+    }
+
+    return (
+        <article className="w-full max-w-[720px] rounded-[10px] bg-white p-[24px] md:p-[40px] flex flex-col gap-[24px] fade-in">
+            <div className="flex flex-col gap-[12px]">
+                <span className="inline-flex w-fit items-center rounded-[4px] bg-primary-100 px-[12px] py-[4px] text-s-10 font-bold tracking-[-0.02em] text-primary-500">
+                    {entry.section}
+                </span>
+                <h1 className="text-s-5 md:text-s-4 font-bold leading-[130%] tracking-[-0.03em] text-secondary-500">
+                    {entry.title}
+                </h1>
+            </div>
+
+            <div className="h-px w-full bg-secondary-100" />
+
+            <div className="flex flex-col gap-[16px] text-s-9 md:text-s-8 font-medium leading-[170%] tracking-[-0.02em] text-secondary-400">
+                <p>
+                    Here will be the official {entry.title} page of MORENT.
+                </p>
+                <p className="text-secondary-300">
+                    {entry.summary}
+                </p>
+            </div>
+
+            <div className="flex flex-wrap gap-[12px] pt-[8px]">
+                <Link
+                    href="/"
+                    className="btn bg-primary-500 h-[44px] px-[24px] text-s-8 font-semibold tracking-[-0.02em] text-white"
+                >
+                    Back to Home
+                </Link>
+                <Link
+                    href="/category"
+                    className="btn h-[44px] px-[24px] border border-secondary-200 text-s-8 font-semibold tracking-[-0.02em] text-secondary-400"
+                >
+                    Browse Cars
+                </Link>
+            </div>
+        </article>
+    )
+}
+</file>
+
+<file path="components/filter/FilterDrawer.tsx">
+'use client'
+
+import { useEffect } from "react"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { X } from "lucide-react"
+import { typeFilters, capacityFilters } from "../../data/filters"
+import FilterSection from "./FilterSection"
+import FilterPrice from "./FilterPrice"
+import { useFilterDrawer } from "./CatalogPendidngProvider"
+
+export default function FilterDrawer() {
+    const { isFilterDrawerOpen, closeFilterDrawer } = useFilterDrawer()
+    const prefersReducedMotion = useReducedMotion()
+
+    // Сбрасываем состояние при размонтировании (например, при уходе со страницы /category)
+    useEffect(() => {
+        return () => closeFilterDrawer()
+    }, [closeFilterDrawer])
+
+    // Блокировка скролла, закрытие по Escape и автозакрытие на lg+ экранах
+    useEffect(() => {
+        if (!isFilterDrawerOpen) return
+
+        const originalOverflow = document.body.style.overflow
+        document.body.style.overflow = "hidden"
+
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") closeFilterDrawer()
+        }
+
+        const mediaQuery = window.matchMedia("(min-width: 1024px)")
+        const handleMediaChange = (e: MediaQueryListEvent) => {
+            if (e.matches) closeFilterDrawer()
+        }
+
+        document.addEventListener("keydown", handleKeyDown)
+        mediaQuery.addEventListener("change", handleMediaChange)
+
+        return () => {
+            document.body.style.overflow = originalOverflow
+            document.removeEventListener("keydown", handleKeyDown)
+            mediaQuery.removeEventListener("change", handleMediaChange)
+        }
+    }, [isFilterDrawerOpen, closeFilterDrawer])
+
+    return (
+        <AnimatePresence>
+            {isFilterDrawerOpen && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Filter cars"
+                    className="fixed inset-0 z-50 lg:hidden"
+                >
+                    {/* Затемнённый фон */}
+                    <motion.div
+                        aria-hidden="true"
+                        onClick={closeFilterDrawer}
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
+                        className="absolute inset-0 bg-secondary-900/50 backdrop-blur-[2px]"
+                    />
+
+                    {/* Выдвижная панель слева */}
+                    <motion.aside
+                        initial={prefersReducedMotion ? { opacity: 0 } : { x: "-100%" }}
+                        animate={prefersReducedMotion ? { opacity: 1 } : { x: 0 }}
+                        exit={prefersReducedMotion ? { opacity: 0 } : { x: "-100%" }}
+                        transition={{ duration: prefersReducedMotion ? 0 : 0.25, ease: "easeOut" }}
+                        className="relative z-10 flex h-full w-[min(320px,88vw)] flex-col bg-white shadow-2xl"
+                    >
+                        <div className="flex items-center justify-between border-b border-secondary-100 px-[24px] py-[20px]">
+                            <h2 className="text-s-6 font-bold tracking-[-0.02em] text-secondary-500">
+                                Filters
+                            </h2>
+                            <button
+                                type="button"
+                                onClick={closeFilterDrawer}
+                                aria-label="Close filters"
+                                className="flex h-[36px] w-[36px] items-center justify-center rounded-[10px] bg-bg-color text-secondary-400 hover:text-secondary-500 cursor-pointer transition-colors"
+                            >
+                                <X className="w-[18px] h-[18px]" aria-hidden="true" />
+                            </button>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto px-[24px] py-[28px] flex flex-col gap-[44px]">
+                            <FilterSection title="T Y P E" type="type" checkboxes={typeFilters} />
+                            <FilterSection title="C A P A C I T Y" type="capacity" checkboxes={capacityFilters} />
+                            <FilterPrice />
+                        </div>
+                    </motion.aside>
+                </div>
+            )}
+        </AnimatePresence>
+    )
+}
+</file>
+
+<file path="components/layout/NotificationsMenu.tsx">
+'use client'
+
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
+import Link from "next/link"
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { Bell, ChevronRight, LogIn, X } from "lucide-react"
+import { getRentalNotifications } from "../../lib/actions"
+import type { RentalNotification } from "../../data/rentals"
+import BookingStatusBadge from "../booking/BookingStatusBadge"
+
+export default function NotificationsMenu() {
+    const [isOpen, setIsOpen] = useState(false)
+    const [isLoading, setIsLoading] = useState(false)
+    const [authenticated, setAuthenticated] = useState<boolean | null>(null)
+    const [notifications, setNotifications] = useState<RentalNotification[]>([])
+    const [error, setError] = useState<string | null>(null)
+    const [mobileTop, setMobileTop] = useState(80)
+
+    const containerRef = useRef<HTMLDivElement>(null)
+    const prefersReducedMotion = useReducedMotion()
+
+    const close = useCallback(() => setIsOpen(false), [])
+
+    const updateMobilePosition = useCallback(() => {
+        if (!containerRef.current) return
+        const rect = containerRef.current.getBoundingClientRect()
+        setMobileTop(Math.max(12, Math.round(rect.bottom + 12)))
+    }, [])
+
+    const fetchNotifications = useCallback(async () => {
+        setIsLoading(true)
+        setError(null)
+        try {
+            const res = await getRentalNotifications()
+            setAuthenticated(res.authenticated)
+            setNotifications(res.notifications)
+        } catch {
+            setError("Could not load notifications. Please try again.")
+        } finally {
+            setIsLoading(false)
+        }
+    }, [])
+
+    function handleToggle() {
+        const nextOpen = !isOpen
+        if (nextOpen) {
+            updateMobilePosition()
+        }
+        setIsOpen(nextOpen)
+        if (nextOpen) {
+            fetchNotifications()
+        }
+    }
+
+    // Закрытие по Escape, тапу/клику вне окна и блокировка скролла фона на мобильных (< 640px)
+    useEffect(() => {
+        if (!isOpen) return
+
+        const mobileQuery = window.matchMedia("(max-width: 639px)")
+        const originalOverflow = document.body.style.overflow
+
+        const syncScrollLock = () => {
+            document.body.style.overflow = mobileQuery.matches ? "hidden" : originalOverflow
+        }
+
+        syncScrollLock()
+
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") close()
+        }
+
+        const handlePointerDown = (e: PointerEvent) => {
+            if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+                close()
+            }
+        }
+
+        const handleResize = () => {
+            syncScrollLock()
+            if (mobileQuery.matches) {
+                updateMobilePosition()
+            }
+        }
+
+        document.addEventListener("keydown", handleKeyDown)
+        document.addEventListener("pointerdown", handlePointerDown)
+        window.addEventListener("resize", handleResize)
+
+        return () => {
+            document.body.style.overflow = originalOverflow
+            document.removeEventListener("keydown", handleKeyDown)
+            document.removeEventListener("pointerdown", handlePointerDown)
+            window.removeEventListener("resize", handleResize)
+        }
+    }, [isOpen, close, updateMobilePosition])
+
+    return (
+        <div ref={containerRef} className="relative">
+            <button
+                type="button"
+                onClick={handleToggle}
+                aria-label="Notifications"
+                aria-expanded={isOpen}
+                aria-haspopup="dialog"
+                className="icon-btn block h-[40px] w-[40px] md:h-[44px] md:w-[44px] shrink-0 cursor-pointer"
+            >
+                <img
+                    src="/header/Notification.svg"
+                    alt=""
+                    aria-hidden="true"
+                    className="w-full h-full pointer-events-none"
+                />
+            </button>
+
+            <AnimatePresence>
+                {isOpen && (
+                    <>
+                        {/* Мягкое затемнение фона на мобильных для закрытия попапа по тапу вне окна */}
+                        <motion.div
+                            key="notifications-backdrop"
+                            aria-hidden="true"
+                            onClick={close}
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: prefersReducedMotion ? 0 : 0.16 }}
+                            className="fixed inset-0 z-40 bg-secondary-900/25 backdrop-blur-[1px] sm:hidden"
+                        />
+
+                        <motion.div
+                            key="notifications-popover"
+                            role="dialog"
+                            aria-label="Rental notifications"
+                            style={{ "--mobile-top": `${mobileTop}px` } as CSSProperties}
+                            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
+                            transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: "easeOut" }}
+                            className="fixed left-[16px] right-[16px] top-[var(--mobile-top)] z-50 flex flex-col max-h-[calc(100dvh-var(--mobile-top)-16px)] rounded-[10px] border border-secondary-100 bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+12px)] sm:w-[400px] sm:max-h-[480px] overflow-hidden"
+                        >
+                            {/* Шапка панели */}
+                            <div className="flex items-center justify-between gap-3 border-b border-secondary-100 bg-white px-[20px] py-[16px] shrink-0">
+                                <div className="flex items-center gap-[10px]">
+                                    <h2 className="text-s-8 font-bold tracking-[-0.02em] text-secondary-500">
+                                        Notifications
+                                    </h2>
+                                    {authenticated && !isLoading && notifications.length > 0 && (
+                                        <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-[4px] bg-primary-500 px-[8px] text-s-10 font-bold text-white">
+                                            {notifications.length}
+                                        </span>
+                                    )}
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={close}
+                                    aria-label="Close notifications"
+                                    className="flex h-[32px] w-[32px] items-center justify-center rounded-[8px] bg-bg-color text-secondary-400 hover:text-secondary-500 cursor-pointer transition-colors"
+                                >
+                                    <X className="w-[16px] h-[16px]" aria-hidden="true" />
+                                </button>
+                            </div>
+
+                            {/* Содержимое: высота подстраивается под контент, при переполнении включается скролл */}
+                            <div className="min-h-0 flex-1 overflow-y-auto p-[16px] flex flex-col gap-[12px]">
+                                {isLoading && <NotificationsSkeleton />}
+
+                                {!isLoading && error && (
+                                    <div className="flex flex-col items-center justify-center gap-[12px] py-[24px] text-center">
+                                        <p className="text-s-9 font-medium text-[#FF4423]">{error}</p>
+                                        <button
+                                            type="button"
+                                            onClick={fetchNotifications}
+                                            className="btn h-[36px] px-[16px] bg-primary-500 text-s-9 font-semibold text-white cursor-pointer"
+                                        >
+                                            Try again
+                                        </button>
+                                    </div>
+                                )}
+
+                                {!isLoading && !error && authenticated === false && (
+                                    <div className="flex flex-col items-center justify-center gap-[16px] py-[28px] px-[16px] text-center">
+                                        <div className="flex h-[48px] w-[48px] items-center justify-center rounded-full bg-secondary-100 text-secondary-400">
+                                            <LogIn className="w-[22px] h-[22px]" aria-hidden="true" />
+                                        </div>
+                                        <p className="max-w-[260px] text-s-9 font-medium leading-[150%] tracking-[-0.02em] text-secondary-300">
+                                            Sign in to your account to view your active and upcoming rental notifications.
+                                        </p>
+                                        <Link
+                                            href="/login"
+                                            onClick={close}
+                                            className="btn h-[38px] px-[20px] bg-primary-500 text-s-9 font-semibold text-white"
+                                        >
+                                            Sign in
+                                        </Link>
+                                    </div>
+                                )}
+
+                                {!isLoading && !error && authenticated === true && notifications.length === 0 && (
+                                    <div className="flex flex-col items-center justify-center gap-[12px] py-[28px] px-[16px] text-center">
+                                        <div className="flex h-[48px] w-[48px] items-center justify-center rounded-full bg-secondary-100 text-secondary-300">
+                                            <Bell className="w-[22px] h-[22px]" aria-hidden="true" />
+                                        </div>
+                                        <div className="flex flex-col gap-[4px]">
+                                            <p className="text-s-8 font-semibold text-secondary-500">
+                                                No active notifications
+                                            </p>
+                                            <p className="text-s-10 font-medium text-secondary-300">
+                                                Your active and upcoming rentals will appear here.
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {!isLoading && !error && authenticated === true && notifications.length > 0 && (
+                                    notifications.map((item) => (
+                                        <Link
+                                            key={item.id}
+                                            href={`/my-rentals/${item.id}`}
+                                            onClick={close}
+                                            className="group flex items-center gap-[12px] rounded-[10px] border border-secondary-100 bg-bg-color/60 p-[12px] hover:border-primary-300 hover:bg-primary-100/20 transition-colors"
+                                        >
+                                            <div className="flex h-[48px] w-[72px] shrink-0 items-center justify-center rounded-[8px] bg-primary-100/60 p-[6px]">
+                                                <img
+                                                    src={item.carImage}
+                                                    alt={item.carName}
+                                                    className="max-h-full max-w-full object-contain"
+                                                />
+                                            </div>
+
+                                            <div className="min-w-0 flex-1 flex flex-col gap-[4px]">
+                                                <div className="flex items-center justify-between gap-[8px]">
+                                                    <h3 className="truncate text-s-9 font-bold tracking-[-0.02em] text-secondary-500 group-hover:text-primary-500 transition-colors">
+                                                        {item.carName}
+                                                    </h3>
+                                                    <div className="shrink-0 origin-right scale-[0.85]">
+                                                        <BookingStatusBadge status={item.status} />
+                                                    </div>
+                                                </div>
+
+                                                <div className="flex items-center justify-between gap-[8px]">
+                                                    <span
+                                                        className={`truncate text-s-10 font-semibold ${
+                                                            item.status === "overdue"
+                                                                ? "text-[#FF4423]"
+                                                                : "text-secondary-400"
+                                                        }`}
+                                                    >
+                                                        {item.timeText}
+                                                    </span>
+                                                    <span className="shrink-0 text-s-10 font-medium text-secondary-300">
+                                                        {item.dateRange}
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <ChevronRight
+                                                className="w-[16px] h-[16px] shrink-0 text-secondary-300 group-hover:text-primary-500 group-hover:translate-x-0.5 transition-all"
+                                                aria-hidden="true"
+                                            />
+                                        </Link>
+                                    ))
+                                )}
+                            </div>
+                        </motion.div>
+                    </>
+                )}
+            </AnimatePresence>
+        </div>
+    )
+}
+
+function NotificationsSkeleton() {
+    return (
+        <div className="flex flex-col gap-[12px]" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+                <div
+                    key={i}
+                    className="flex items-center gap-[12px] rounded-[10px] border border-secondary-100 bg-bg-color/40 p-[12px]"
+                >
+                    <div className="skeleton h-[48px] w-[72px] shrink-0 rounded-[8px]" />
+                    <div className="flex-1 flex flex-col gap-[8px]">
+                        <div className="skeleton h-[16px] w-[65%]" />
+                        <div className="skeleton h-[14px] w-[45%]" />
+                    </div>
+                </div>
+            ))}
+        </div>
+    )
+}
+</file>
+
+<file path="lib/booking-availability.ts">
+export const RELOCATION_BUFFER_MS = 48 * 60 * 60 * 1000 // 48 часов на перегон между городами
+
+export interface ScheduledRental {
+  id?: string
+  carId?: string
+  status: string
+  pickUpDate: string
+  dropOffDate: string
+  pickUpLocation: string
+  dropOffLocation: string
+}
+
+export interface AvailabilityCheckInput {
+  reqStartMs: number
+  reqEndMs: number
+  pickUpCity?: string
+  dropOffCity?: string
+  rentals: ScheduledRental[]
+  excludeRentalId?: string
+}
+
+export type AvailabilityResult =
+  | { available: true }
+  | { available: false; reason: string }
+
+function normalizeCity(city: string): string {
+  return city.trim().toLowerCase()
+}
+
+export function checkCarAvailability({
+  reqStartMs,
+  reqEndMs,
+  pickUpCity,
+  dropOffCity,
+  rentals,
+  excludeRentalId,
+}: AvailabilityCheckInput): AvailabilityResult {
+  const activeRentals = rentals.filter(
+    (r) => r.status !== "cancelled" && (!excludeRentalId || r.id !== excludeRentalId)
+  )
+
+  let prevRental: ScheduledRental | null = null
+  let prevEndMs = -Infinity
+
+  let nextRental: ScheduledRental | null = null
+  let nextStartMs = Infinity
+
+  for (const rental of activeRentals) {
+    const bookedStart = new Date(rental.pickUpDate).getTime()
+    const bookedEnd = new Date(rental.dropOffDate).getTime()
+
+    if (Number.isNaN(bookedStart) || Number.isNaN(bookedEnd)) continue
+
+    // 1. Прямое пересечение по времени
+    if (bookedStart < reqEndMs && bookedEnd > reqStartMs) {
+      return {
+        available: false,
+        reason: "This car is already booked during the selected dates.",
+      }
+    }
+
+    // 2. Поиск ближайшей предыдущей аренды (заканчивается <= reqStartMs)
+    if (bookedEnd <= reqStartMs && bookedEnd > prevEndMs) {
+      prevEndMs = bookedEnd
+      prevRental = rental
+    }
+
+    // 3. Поиск ближайшей следующей аренды (начинается >= reqEndMs)
+    if (bookedStart >= reqEndMs && bookedStart < nextStartMs) {
+      nextStartMs = bookedStart
+      nextRental = rental
+    }
+  }
+
+  // Проверка буфера 48 часов после предыдущей аренды
+  if (prevRental && pickUpCity) {
+    const sameCity = normalizeCity(prevRental.dropOffLocation) === normalizeCity(pickUpCity)
+    if (!sameCity && reqStartMs - prevEndMs < RELOCATION_BUFFER_MS) {
+      return {
+        available: false,
+        reason: `This car will be in ${prevRental.dropOffLocation} at that time. At least 48 hours are required for relocation to ${pickUpCity}.`,
+      }
+    }
+  }
+
+  // Проверка буфера 48 часов до следующей аренды
+  if (nextRental && dropOffCity) {
+    const sameCity = normalizeCity(dropOffCity) === normalizeCity(nextRental.pickUpLocation)
+    if (!sameCity && nextStartMs - reqEndMs < RELOCATION_BUFFER_MS) {
+      return {
+        available: false,
+        reason: `This car is booked in ${nextRental.pickUpLocation} soon after. Dropping off in ${dropOffCity} requires at least a 48-hour gap.`,
+      }
+    }
+  }
+
+  return { available: true }
+}
+
+// Проверка доступности машины "прямо сейчас" в заданном городе (когда даты не указаны)
+export function isCarAvailableNowInCity(
+  rentals: ScheduledRental[],
+  pickUpCity: string,
+  nowMs: number = Date.now()
+): boolean {
+  const activeRentals = rentals.filter((r) => r.status !== "cancelled")
+
+  let prevRental: ScheduledRental | null = null
+  let prevEndMs = -Infinity
+
+  for (const rental of activeRentals) {
+    const bookedStart = new Date(rental.pickUpDate).getTime()
+    const bookedEnd = new Date(rental.dropOffDate).getTime()
+
+    if (Number.isNaN(bookedStart) || Number.isNaN(bookedEnd)) continue
+
+    // Машина прямо сейчас в аренде
+    if (bookedStart <= nowMs && bookedEnd > nowMs) {
+      return false
+    }
+
+    if (bookedEnd <= nowMs && bookedEnd > prevEndMs) {
+      prevEndMs = bookedEnd
+      prevRental = rental
+    }
+  }
+
+  // Если последняя аренда закончилась менее 48 часов назад в другом городе — машина недоступна
+  if (prevRental) {
+    const sameCity = normalizeCity(prevRental.dropOffLocation) === normalizeCity(pickUpCity)
+    if (!sameCity && nowMs - prevEndMs < RELOCATION_BUFFER_MS) {
+      return false
+    }
+  }
+
+  return true
+}
+</file>
 
 <file path="components/auth/LoginErrorMessage.tsx">
 'use client'
@@ -393,33 +1083,80 @@ export default async function SpecificCarCardsList({ category, limit, className 
 <file path="components/filter/CatalogPendidngProvider.tsx">
 'use client'
 
-import { createContext, useContext, useTransition, type ReactNode, type TransitionStartFunction } from "react"
+import {
+    createContext,
+    useCallback,
+    useContext,
+    useState,
+    useTransition,
+    type ReactNode,
+    type TransitionStartFunction,
+} from "react"
 
 interface CatalogPendingContextProps {
     isPending: boolean
     startTransition: TransitionStartFunction
+    isFilterDrawerOpen: boolean
+    openFilterDrawer: () => void
+    closeFilterDrawer: () => void
+    toggleFilterDrawer: () => void
 }
 
 const CatalogPendingContext = createContext<CatalogPendingContextProps | null>(null)
 
-// Один общий useTransition на сайдбар и список. Без общего контекста
-// чекбокс знал бы о своём isPending, а список машин не знал бы ничего.
+// Один общий контекст на сайдбар, шторку фильтров, шапку и список машин.
 export default function CatalogPendingProvider({ children }: { children: ReactNode }) {
     const [isPending, startTransition] = useTransition()
+    const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false)
+
+    const openFilterDrawer = useCallback(() => setIsFilterDrawerOpen(true), [])
+    const closeFilterDrawer = useCallback(() => setIsFilterDrawerOpen(false), [])
+    const toggleFilterDrawer = useCallback(() => setIsFilterDrawerOpen((prev) => !prev), [])
 
     return (
-        <CatalogPendingContext.Provider value={{ isPending, startTransition }}>
+        <CatalogPendingContext.Provider
+            value={{
+                isPending,
+                startTransition,
+                isFilterDrawerOpen,
+                openFilterDrawer,
+                closeFilterDrawer,
+                toggleFilterDrawer,
+            }}
+        >
             {children}
         </CatalogPendingContext.Provider>
     )
 }
 
 // Вне провайдера (например, сайдбар на странице car-details) работает локальный transition.
-export function useCatalogTransition(): CatalogPendingContextProps {
+export function useCatalogTransition(): Pick<CatalogPendingContextProps, "isPending" | "startTransition"> {
     const shared = useContext(CatalogPendingContext)
     const [isPending, startTransition] = useTransition()
 
-    return shared ?? { isPending, startTransition }
+    return shared
+        ? { isPending: shared.isPending, startTransition: shared.startTransition }
+        : { isPending, startTransition }
+}
+
+export function useFilterDrawer() {
+    const shared = useContext(CatalogPendingContext)
+
+    if (!shared) {
+        return {
+            isFilterDrawerOpen: false,
+            openFilterDrawer: () => {},
+            closeFilterDrawer: () => {},
+            toggleFilterDrawer: () => {},
+        }
+    }
+
+    return {
+        isFilterDrawerOpen: shared.isFilterDrawerOpen,
+        openFilterDrawer: shared.openFilterDrawer,
+        closeFilterDrawer: shared.closeFilterDrawer,
+        toggleFilterDrawer: shared.toggleFilterDrawer,
+    }
 }
 </file>
 
@@ -814,16 +1551,22 @@ export const paymentFormSchema = z.object({
     phone: z.string().min(10, "Phone must be at least 10 characters"),
     address: z.string().min(5, "Address is too short"),
     city: z.string().min(2, "City name is too short"),
-    
+
     pickUpLocation: z.string().min(1, "Please select a pick-up location"),
     pickUpDate: z.string().min(1, "Please select a pick-up date"),
     pickUpTime: z.string().min(1, "Please select a pick-up time"),
-    
+
     dropOffLocation: z.string().min(1, "Please select a drop-off location"),
     dropOffDate: z.string().min(1, "Please select a drop-off date"),
     dropOffTime: z.string().min(1, "Please select a drop-off time"),
 
     cardHolder: z.string().min(2, "Card holder name is too short"),
+    promoCode: z.string().optional(),
+
+    marketing: z.boolean().optional(),
+    terms: z.boolean().refine((v) => v === true, {
+        message: "You must agree to the terms and conditions and privacy policy",
+    }),
 });
 
 export type PaymentFormValues = z.infer<typeof paymentFormSchema>;
@@ -939,34 +1682,14 @@ function formatDuration(ms: number): string {
 }
 </file>
 
-<file path="lib/favorites.ts">
-'use server'
-import { API_URL } from "./utils"
-import {getServerSession} from "next-auth"
-import { authOptions } from "../app/api/auth/[...nextauth]/route"
+<file path="lib/prisma.ts">
+import { PrismaClient } from "@prisma/client"
 
-export async function updateFavorites(newFavorites: string[]) {
-    const session = await getServerSession(authOptions)
-    const userId = (session as any)?.user?.id
+const globalForPrisma = globalThis as unknown as { prisma: PrismaClient }
 
-    if (!userId) {
-        throw new Error("Unauthenticated")
-    } else {
-        const res = await fetch(`${API_URL}/users/${userId}`, {
-                method: "PATCH",
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    'favorites': newFavorites,
-                }),
-            })
+export const prisma = globalForPrisma.prisma || new PrismaClient()
 
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    }
-    
-
-    
-    
-}
+if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma
 </file>
 
 <file path="lib/scroll.ts">
@@ -994,6 +1717,108 @@ export function scrollToElement(el: HTMLElement, duration = 350, offset = 120) {
     }
 
     requestAnimationFrame(step)
+}
+</file>
+
+<file path="prisma/schema.prisma">
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Car {
+  id             String    @id @default(cuid())
+  name           String
+  type           String
+  category       String
+  description    String
+  image          String
+  imageWidth     Int
+  imageHeight    Int
+  gallery        String[]
+  fuelCapacity   String
+  transmission   String
+  capacity       String
+  pricePerDay    Float
+  oldPricePerDay Float?
+
+  reviews        Review[]
+  rentals        Rental[]
+  createdAt      DateTime  @default(now())
+}
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  name           String?
+  phone          String?
+  address        String?
+  image          String?
+  favorites      String[] @default([])
+  recentCars     String[] @default([])
+  marketingOptIn Boolean  @default(false)
+
+  rentals        Rental[]
+  createdAt      DateTime @default(now())
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  carId      String
+  car        Car      @relation(fields: [carId], references: [id], onDelete: Cascade)
+  userName   String
+  userAvatar String
+  userRole   String   @default("Verified Customer")
+  rating     Int
+  comment    String
+  date       String
+  createdAt  DateTime @default(now())
+
+  @@index([carId])
+}
+
+model Rental {
+  id                       String   @id @default(cuid())
+  userId                   String
+  user                     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  carId                    String
+  car                      Car      @relation(fields: [carId], references: [id], onDelete: Cascade)
+  paymentIntentId          String
+  totalPrice               Float
+  status                   String
+
+  clientName               String
+  clientPhone              String
+  clientAddress            String
+  clientCity               String
+
+  pickUpLocation           String
+  pickUpDate               String
+  dropOffLocation          String
+  dropOffDate              String
+
+  promoCode                String?
+  discountPercent          Int?
+  termsAccepted            Boolean  @default(true)
+
+  originalDropOffDate      String?
+  extensionPaymentIntentId String?
+  createdAt                DateTime @default(now())
+
+  @@index([userId])
+  @@index([carId])
+}
+
+model PromoCode {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  discountPercent Int
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
 }
 </file>
 
@@ -1086,83 +1911,6 @@ export default eslintConfig;
    Старые массивы из data/cars.ts и data/reviews.ts больше не нужны — файлы заменены на интерфейсы.
 
 8. Нужен файл public/users/default.svg (аватар для новых отзывов).
-</file>
-
-<file path="app/api/auth/[...nextauth]/route.ts">
-import NextAuth from "next-auth"
-import GoogleProvider from "next-auth/providers/google"
-import { API_URL } from "../../../../lib/utils"
-import { NextAuthOptions } from "next-auth"
-
-// Создаем "обработчик" всех запросов к нашей авторизации
-export const authOptions: NextAuthOptions = ({
-  // какие способы входа мы поддерживаем
-  providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID as string,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-    }),
-  ],
-  pages: {
-    signIn: "/login"
-  },
-  //ЕСЛИ ПОЛЬЗОВАТЕЛЯ В БД НЕТ, ТО СОЗДАЕМ НОВЫЙ ОБЪЕКТ
-  callbacks: {
-    async signIn ({user}) {
-
-      try {
-        const res = await fetch(`${API_URL}/users?email=${user.email}`)
-        const existingUsers = await res.json()
-        
-        if (existingUsers.length === 0) {
-          await fetch(`${API_URL}/users`,{ 
-            method: "POST",
-            headers: {"Content-Type" : "application/json"},
-            body: JSON.stringify({
-              name: user.name,
-              email: user.email,
-              phone: "",
-              address: "",
-              image: user.image,
-              favorites: [],
-              recentCars: []
-            }
-          )}
-          )
-        }
-
-        return true 
-      
-      //Если ошибка во время регистриации
-      } catch (error) {
-        return "/login?error=DatabaseError"
-      }
-    },
-    jwt: async({token, user}) => {
-      if (user) {
-        const res = await fetch(`${API_URL}/users?email=${user.email}`)
-        if (!res.ok) throw new Error(`HTTP ${res.status}`)
-
-        const existingUsers = await res.json()
-        if (existingUsers.length > 0) {
-          token.dbId = existingUsers[0].id
-        }
-        
-      }
-      return token
-    },
-    session: async ({session, token}) => {
-      if (token?.dbId) {
-        //так как кастомное свойство нужно as any
-        (session.user as any).id = token.dbId
-      }
-      return session
-    }
-  }
-})
-//authOptions для серверной работы с сессией
-const handler = NextAuth(authOptions)
-export { handler as GET, handler as POST }
 </file>
 
 <file path="app/login/page.tsx">
@@ -2450,19 +3198,27 @@ export const CITY_COORDINATES: Record<string, [number, number]> = {
 };
 </file>
 
-<file path="lib/utils.ts">
-export const API_URL = process.env.API_URL ?? "http://localhost:4000"
+<file path="lib/favorites.ts">
+'use server'
 
-export function categoryUrl(params: URLSearchParams): string {
-    const query = params.toString()
-    return query ? `/category?${query}` : "/category"
-}
+import { getServerSession } from "next-auth"
+import { authOptions } from "../app/api/auth/[...nextauth]/route"
+import { prisma } from "./prisma"
 
-export async function fetchOk(url: string, init?: RequestInit): Promise<Response> {
-    const res = await fetch(url, init)
-    //если ответ не положительный -> выброс ошибки для покза error.tsx
-    if (!res.ok) throw new Error(`Request failed: ${res.status} ${url}`)
-    return res
+export async function updateFavorites(newFavorites: string[]) {
+  const session = await getServerSession(authOptions)
+  const userId = (session as any)?.user?.id
+
+  if (!userId) {
+    throw new Error("Unauthenticated")
+  }
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      favorites: newFavorites,
+    },
+  })
 }
 </file>
 
@@ -2476,6 +3232,73 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+</file>
+
+<file path="app/api/auth/[...nextauth]/route.ts">
+import NextAuth from "next-auth"
+import GoogleProvider from "next-auth/providers/google"
+import { NextAuthOptions } from "next-auth"
+import { prisma } from "../../../../lib/prisma"
+
+export const authOptions: NextAuthOptions = {
+  providers: [
+    GoogleProvider({
+      clientId: process.env.GOOGLE_CLIENT_ID as string,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
+    }),
+  ],
+  pages: {
+    signIn: "/login",
+  },
+  callbacks: {
+    async signIn({ user }) {
+      if (!user.email) return false
+      try {
+        const existing = await prisma.user.findUnique({
+          where: { email: user.email },
+        })
+
+        if (!existing) {
+          await prisma.user.create({
+            data: {
+              name: user.name || "",
+              email: user.email,
+              image: user.image || null,
+              phone: "",
+              address: "",
+              favorites: [],
+              recentCars: [],
+              marketingOptIn: false,
+            },
+          })
+        }
+        return true
+      } catch {
+        return "/login?error=DatabaseError"
+      }
+    },
+    jwt: async ({ token, user }) => {
+      if (user?.email) {
+        const dbUser = await prisma.user.findUnique({
+          where: { email: user.email },
+        })
+        if (dbUser) {
+          token.dbId = dbUser.id
+        }
+      }
+      return token
+    },
+    session: async ({ session, token }) => {
+      if (token?.dbId) {
+        ;(session.user as any).id = token.dbId
+      }
+      return session
+    },
+  },
+}
+
+const handler = NextAuth(authOptions)
+export { handler as GET, handler as POST }
 </file>
 
 <file path="app/error.tsx">
@@ -2779,42 +3602,75 @@ function PriceSlider({ initialPrice, onApply }: { initialPrice: number, onApply:
 <file path="components/layout/Footer.tsx">
 import Link from "next/link"
 
-const columns = [
-    { title: "About", links: ["How it works", "Featured", "Partnership", "Bussiness Relation"] },
-    { title: "Community", links: ["Events", "Blog", "Podcast", "Invite a friend"] },
-    { title: "Socials", links: ["Discord", "Instagram", "Twitter", "Facebook"] },
+// TODO: replace with your Twitter URL
+const DEVELOPER_TWITTER_URL = "https://x.com/your_twitter_handle"
+
+interface FooterLinkItem {
+    label: string
+    href: string
+    external?: boolean
+}
+
+const columns: Array<{ title: string; links: FooterLinkItem[] }> = [
+    {
+        title: "About",
+        links: [
+            { label: "How it works", href: "/info?topic=how-it-works" },
+            { label: "Featured", href: "/info?topic=featured" },
+            { label: "Partnership", href: "/info?topic=partnership" },
+            { label: "Business Relation", href: "/info?topic=business-relation" },
+        ],
+    },
+    {
+        title: "Community",
+        links: [
+            { label: "Events", href: "/info?topic=events" },
+            { label: "Blog", href: "/info?topic=blog" },
+            { label: "Podcast", href: "/info?topic=podcast" },
+            { label: "Invite a friend", href: "/info?topic=invite" },
+        ],
+    },
+    {
+        title: "Socials",
+        links: [
+            { label: "Discord", href: "https://discord.com", external: true },
+            { label: "Instagram", href: "https://instagram.com", external: true },
+            { label: "Twitter / X", href: DEVELOPER_TWITTER_URL, external: true },
+            { label: "Facebook", href: "https://facebook.com", external: true },
+        ],
+    },
 ]
+
+const footerLinkClass =
+    "text-s-8 font-medium leading-[24px] tracking-[-0.02em] text-secondary-300 md:text-[#131313]/60 whitespace-nowrap text-link cursor-pointer hover:underline underline-offset-4 focus-visible:outline-none focus-visible:text-primary-500 focus-visible:underline"
+
+const footerBottomLinkClass =
+    "footer-bottom-text text-link cursor-pointer hover:underline underline-offset-4 focus-visible:outline-none focus-visible:text-primary-500 focus-visible:underline"
 
 export default function Footer() {
     return (
         <footer className="footer">
             <div className="max-w-[1440px] mx-auto w-full px-[24px] pt-[48px] pb-[24px] md:px-[32px] lg:px-[60px] lg:pt-[80px] lg:pb-[60px]">
-                <FooterTop/>
+                <FooterTop />
                 <div className="hidden md:block h-px w-full bg-[#131313]/[0.16] mt-[40px] lg:mt-[46px]" />
-                <FooterBottom/>
+                <FooterBottom />
             </div>
         </footer>
     )
 }
 
-
-
-function FooterTop () {
+function FooterTop() {
     return (
         <div className="flex flex-col gap-[48px] md:flex-row md:justify-between md:items-start md:gap-[32px] lg:gap-[48px]">
-
             <div className="flex flex-col gap-[16px] md:w-[230px] lg:w-[292px] shrink-0">
                 <div className="h-[32px] md:h-[44px] flex items-center">
-                    <Link className="logo" href="/">MORENT</Link>
+                    <Link className="logo" href="/">MLR-MORENT</Link>
                 </div>
                 <p className="max-w-[216px] text-s-10 font-medium leading-[24px] tracking-[-0.02em] text-secondary-300 md:max-w-[292px] md:text-s-8 md:text-[#131313]/60">
                     Our vision is to provide convenience and help increase your sales business.
                 </p>
             </div>
 
-            {/* <500px: сетка 2 колонки как в мобильной Figma (About | Socials, Community ниже)
-                500px-767px: 3 равные колонки на всю ширину без перевеса влево
-                >=768px (md+): справа от MORENT с плавным сжатием отступов */}
             <div className="grid grid-cols-[1fr_120px] gap-y-[40px] min-[500px]:grid-cols-3 min-[500px]:gap-x-[24px] md:flex md:justify-end md:gap-[28px] lg:gap-[44px] xl:gap-[60px]">
                 {columns.map((column) => (
                     <div
@@ -2827,30 +3683,53 @@ function FooterTop () {
                             {column.title}
                         </p>
                         <ul className="flex flex-col gap-[16px] md:gap-[20px] lg:gap-[24px]">
-                            {column.links.map((link) => (
-                                <li key={link}>
-                                    <Link href="#" className="text-s-8 font-medium leading-[24px] tracking-[-0.02em] text-secondary-300 md:text-[#131313]/60 whitespace-nowrap text-link">
-                                        {link}
-                                    </Link>
+                            {column.links.map((item) => (
+                                <li key={item.label}>
+                                    {item.external ? (
+                                        <a
+                                            href={item.href}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className={footerLinkClass}
+                                        >
+                                            {item.label}
+                                        </a>
+                                    ) : (
+                                        <Link href={item.href} className={footerLinkClass}>
+                                            {item.label}
+                                        </Link>
+                                    )}
                                 </li>
                             ))}
                         </ul>
                     </div>
                 ))}
             </div>
-
         </div>
     )
 }
 
-
 function FooterBottom() {
     return (
-        <div className="flex flex-col-reverse gap-[32px] mt-[48px] md:flex-row md:items-center md:justify-between md:mt-[24px] lg:mt-[35px]">
-            <p className="footer-bottom-text">©2026 MORENT. All rights reserved</p>
+        <div className="flex flex-col-reverse gap-[24px] mt-[48px] md:flex-row md:items-center md:justify-between md:mt-[24px] lg:mt-[35px]">
+            <div className="flex flex-wrap items-center gap-x-[20px] gap-y-[8px]">
+                <p className="footer-bottom-text">©2026 MORENT. All rights reserved</p>
+                <a
+                    href={DEVELOPER_TWITTER_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-s-10 md:text-s-9 font-medium text-secondary-300 text-link cursor-pointer hover:underline underline-offset-4 focus-visible:outline-none focus-visible:text-primary-500 focus-visible:underline"
+                >
+                    Built by Developer (X)
+                </a>
+            </div>
             <div className="flex justify-between md:gap-[60px]">
-                <Link href="#" className="footer-bottom-text text-link">Privacy & Policy</Link>
-                <Link href="#" className="footer-bottom-text text-link md:w-[144px] text-right">Terms & Condition</Link>
+                <Link href="/info?topic=privacy-policy" className={footerBottomLinkClass}>
+                    Privacy & Policy
+                </Link>
+                <Link href="/info?topic=terms" className={`${footerBottomLinkClass} md:w-[144px] text-right`}>
+                    Terms & Condition
+                </Link>
             </div>
         </div>
     )
@@ -2911,22 +3790,22 @@ import BillingInfoSection from "../../components/payment/BillingInfoSection"
 import RentalInfoSection from "../../components/payment/RentalInfoSection"
 import PaymentMethodSection from "../../components/payment/PaymentMethodSection"
 import ConfirmationSection from "../../components/payment/ConfirmationSection"
-import { Suspense } from "react"
+import { Suspense, type ReactNode } from "react"
 import ClientStripeProvider from "../../components/payment/ClientStripeProvider"
-import { ReactNode } from "react"
 import { useForm, FormProvider } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { paymentFormSchema, PaymentFormValues } from "../../lib/validations/payment"
-
-
 
 export default function PaymentForm({ children }: { children: ReactNode }) {
     const methods = useForm<PaymentFormValues>({
         resolver: zodResolver(paymentFormSchema),
         shouldFocusError: false, // фокус и скролл делаем сами, плавно
+        defaultValues: {
+            promoCode: "",
+            marketing: false,
+            terms: false,
+        },
     })
-
-
 
     return (
         <FormProvider {...methods}>
@@ -2941,14 +3820,12 @@ export default function PaymentForm({ children }: { children: ReactNode }) {
                             <ConfirmationSection />
                         </Suspense>
                     </ClientStripeProvider>
-
                 </div>
                 <Suspense fallback={<div className="w-full xl:w-[492px] h-[546px] rounded-[10px] bg-secondary-100 p-[32px] flex flex-col gap-[24px]"></div>}>
                     {children}
                 </Suspense>
             </form>
         </FormProvider>
-
     )
 }
 </file>
@@ -3420,6 +4297,13 @@ export default function ShowMoreSection({ href, total, keepScroll = false }: Sho
 }
 </file>
 
+<file path="lib/utils.ts">
+export function categoryUrl(params: URLSearchParams): string {
+    const query = params.toString()
+    return query ? `/category?${query}` : "/category"
+}
+</file>
+
 <file path="postcss.config.mjs">
 const config = {
   plugins: {
@@ -3462,6 +4346,12 @@ export async function GET(
             Math.ceil((new Date(rental.dropOffDate).getTime() - new Date(rental.pickUpDate).getTime()) / DAY_IN_MS)
         )
 
+        const hasPromo = Boolean(rental.promoCode && rental.discountPercent)
+        const baseSubtotal = rentalDays * car.pricePerDay
+        const promoDiscountAmount = hasPromo
+            ? Math.max(0, Math.round((baseSubtotal - rental.totalPrice) * 100) / 100)
+            : 0
+
         const signature = generateContractSignature(rental)
         const origin = process.env.URL_ORIGIN || new URL(request.url).origin
         const verifyUrl = `${origin}/verify/${rental.id}?sig=${signature}`
@@ -3471,7 +4361,7 @@ export async function GET(
         })
 
         // ====================================================================
-        // 1. ШАПКА ДОКУМЕНТА (Бренд слева, мета-данные контракта справа)
+        // 1. ШАПКА ДОКУМЕНТА
         // ====================================================================
         doc.setFont("helvetica", "bold")
         doc.setFontSize(24)
@@ -3483,7 +4373,6 @@ export async function GET(
         doc.setTextColor(144, 163, 191) // #90A3BF
         doc.text("Rental Agreement & Official Tax Invoice", 20, 30.5)
 
-        // Правая часть: статус-бейдж + номер и дата
         doc.setFillColor(220, 252, 231)
         doc.roundedRect(156, 17, 34, 6.5, 1.5, 1.5, "F")
         doc.setFont("helvetica", "bold")
@@ -3501,15 +4390,13 @@ export async function GET(
         doc.setTextColor(144, 163, 191)
         doc.text(`Issued on ${createdDate}`, 190, 34, { align: "right" })
 
-        // Тонкий разделитель шапки
         doc.setDrawColor(224, 233, 244) // #E0E9F4
         doc.setLineWidth(0.4)
         doc.line(20, 40, 190, 40)
 
         // ====================================================================
-        // 2. СВОДКА: КЛИЕНТ, АВТОМОБИЛЬ И ПРАВИЛА (Чистая 3-колоночная сетка без рамок)
+        // 2. СВОДКА: КЛИЕНТ, АВТОМОБИЛЬ И ПРАВИЛА
         // ====================================================================
-        // Колонка 1: Renter
         drawSectionLabel(doc, "BILLED TO", 20, 50)
         doc.setFont("helvetica", "bold")
         doc.setFontSize(11)
@@ -3522,7 +4409,6 @@ export async function GET(
         doc.text(rental.clientPhone, 20, 63)
         doc.text(`${rental.clientAddress}, ${rental.clientCity}`, 20, 68.5, { maxWidth: 55 })
 
-        // Колонка 2: Vehicle
         drawSectionLabel(doc, "VEHICLE", 82, 50)
         doc.setFont("helvetica", "bold")
         doc.setFontSize(11)
@@ -3535,7 +4421,6 @@ export async function GET(
         doc.text(`${car.type} • ${car.transmission}`, 82, 63)
         doc.text(`${car.capacity} • ${car.fuelCapacity} Tank`, 82, 68.5)
 
-        // Колонка 3: Rental Terms
         drawSectionLabel(doc, "RENTAL POLICY", 142, 50)
         doc.setFont("helvetica", "bold")
         doc.setFontSize(11)
@@ -3549,16 +4434,14 @@ export async function GET(
         doc.text("Limit: 200 km / day", 142, 68.5)
 
         // ====================================================================
-        // 3. МАРШРУТ И ДАТЫ (Единственная акцентная карточка на листе)
+        // 3. МАРШРУТ И ДАТЫ
         // ====================================================================
         doc.setFillColor(246, 247, 249) // #F6F7F9
         doc.roundedRect(20, 80, 170, 36, 3, 3, "F")
 
-        // Вертикальный разделитель внутри карточки маршрута
         doc.setDrawColor(224, 233, 244)
         doc.line(105, 86, 105, 110)
 
-        // Левая половина: PICK-UP
         doc.setFillColor(53, 99, 233)
         doc.circle(28, 89, 1.8, "F")
         doc.setFont("helvetica", "bold")
@@ -3576,7 +4459,6 @@ export async function GET(
         doc.setTextColor(89, 103, 128)
         doc.text(`${pickUp.date} at ${pickUp.time}`, 28, 105.5)
 
-        // Правая половина: DROP-OFF
         doc.setFillColor(84, 166, 255) // #54A6FF
         doc.circle(113, 89, 1.8, "F")
         doc.setFont("helvetica", "bold")
@@ -3606,14 +4488,13 @@ export async function GET(
         }
 
         // ====================================================================
-        // 4. ФИНАНСОВАЯ ТАБЛИЦА (Чистые линии без лишнего шума)
+        // 4. ФИНАНСОВАЯ ТАБЛИЦА
         // ====================================================================
         doc.setFont("helvetica", "bold")
         doc.setFontSize(11)
         doc.setTextColor(26, 32, 44)
         doc.text("Payment Breakdown", 20, 132)
 
-        // Заголовки колонок
         doc.setDrawColor(224, 233, 244)
         doc.line(20, 137, 190, 137)
         drawSectionLabel(doc, "DESCRIPTION", 20, 143)
@@ -3621,51 +4502,63 @@ export async function GET(
         drawSectionLabel(doc, "AMOUNT", 190, 143, "right")
         doc.line(20, 146.5, 190, 146.5)
 
-        // Строка 1: Аренда авто
+        let rowY = 155
+
         drawTableRow(
             doc,
             `Vehicle Rental — ${car.name} (${car.type})`,
             `${rentalDays} ${rentalDays === 1 ? "day" : "days"} × $${car.pricePerDay.toFixed(2)}`,
-            `$${rental.totalPrice.toFixed(2)}`,
-            155
+            `$${(hasPromo ? baseSubtotal : rental.totalPrice).toFixed(2)}`,
+            rowY
         )
+        rowY += 10.5
 
-        // Строка 2: Страховка
+        if (hasPromo && promoDiscountAmount > 0) {
+            drawTableRow(
+                doc,
+                `Promo Code Discount (${rental.promoCode})`,
+                `-${rental.discountPercent}%`,
+                `-$${promoDiscountAmount.toFixed(2)}`,
+                rowY,
+                [21, 128, 61]
+            )
+            rowY += 10.5
+        }
+
         drawTableRow(
             doc,
             "Collision Damage Waiver (CDW) & 24/7 Roadside Assistance",
             "Included",
             "$0.00",
-            165.5
+            rowY
         )
+        rowY += 10.5
 
-        // Строка 3: Налоги
         drawTableRow(
             doc,
             "Taxes & Local Station Handover Fees",
             "Included",
             "$0.00",
-            176
+            rowY
         )
 
-        // Итоговый блок справа
+        const totalBoxY = rowY + 9
         doc.setFillColor(246, 247, 249)
-        doc.roundedRect(115, 185, 75, 16, 2.5, 2.5, "F")
+        doc.roundedRect(115, totalBoxY, 75, 16, 2.5, 2.5, "F")
 
         doc.setFont("helvetica", "bold")
         doc.setFontSize(9.5)
         doc.setTextColor(89, 103, 128)
-        doc.text("TOTAL PAID", 122, 194.8)
+        doc.text("TOTAL PAID", 122, totalBoxY + 9.8)
 
         doc.setFont("helvetica", "bold")
         doc.setFontSize(14)
         doc.setTextColor(53, 99, 233)
-        doc.text(`$${rental.totalPrice.toFixed(2)} USD`, 184, 195.2, { align: "right" })
+        doc.text(`$${rental.totalPrice.toFixed(2)} USD`, 184, totalBoxY + 10.2, { align: "right" })
 
         // ====================================================================
         // 5. ВЕРИФИКАЦИЯ (QR-код слева) И ПОДПИСИ СТОРОН (Справа)
         // ====================================================================
-        // Левый блок: QR + Криптоподпись
         doc.addImage(qrImage, "PNG", 20, 224, 24, 24)
 
         drawSectionLabel(doc, "DIGITAL VERIFICATION", 49, 229)
@@ -3680,7 +4573,6 @@ export async function GET(
         doc.setTextColor(144, 163, 191)
         doc.text(`HMAC-SHA256: ${signature}`, 49, 246.5)
 
-        // Правый блок: Штамп компании и подпись клиента
         doc.setDrawColor(195, 212, 233) // #C3D4E9
         doc.line(115, 241, 148, 241)
         doc.line(156, 241, 190, 241)
@@ -3747,17 +4639,24 @@ function drawSectionLabel(
     doc.text(text, x, y, { align })
 }
 
-function drawTableRow(doc: jsPDF, desc: string, rate: string, amount: string, y: number) {
+function drawTableRow(
+    doc: jsPDF,
+    desc: string,
+    rate: string,
+    amount: string,
+    y: number,
+    amountColor: [number, number, number] = [26, 32, 44]
+) {
     doc.setFont("helvetica", "normal")
     doc.setFontSize(9.5)
-    doc.setTextColor(26, 32, 44)
+    doc.setTextColor(amountColor[0], amountColor[1], amountColor[2])
     doc.text(desc, 20, y)
 
     doc.setTextColor(89, 103, 128)
     doc.text(rate, 145, y, { align: "right" })
 
     doc.setFont("helvetica", "bold")
-    doc.setTextColor(26, 32, 44)
+    doc.setTextColor(amountColor[0], amountColor[1], amountColor[2])
     doc.text(amount, 190, y, { align: "right" })
 
     doc.setDrawColor(246, 247, 249)
@@ -4361,27 +5260,75 @@ export default function PaymentSection({ title, text, step, children }: PaymentS
 <file path="components/payment/RentalSummary.tsx">
 'use client'
 
-import { useWatch } from "react-hook-form"
+import { useState, useTransition } from "react"
+import { useFormContext, useWatch } from "react-hook-form"
+import { useAutoAnimate } from "@formkit/auto-animate/react"
+import { Tag, X } from "lucide-react"
 import type { Car } from "../../data/cars"
 import type { PaymentFormValues } from "../../lib/validations/payment"
+import { validatePromoCode } from "../../lib/actions"
 
 const DAY_IN_MS = 1000 * 60 * 60 * 24
 
+interface AppliedPromo {
+    code: string
+    discountPercent: number
+}
+
 export default function RentalSummary({ car }: { car: Car }) {
-    const [pickUpDate, pickUpTime, dropOffDate, dropOffTime] = useWatch<PaymentFormValues>({
+    const { register, setValue, control } = useFormContext<PaymentFormValues>()
+
+    const [pickUpDate, pickUpTime, dropOffDate, dropOffTime] = useWatch({
+        control,
         name: ["pickUpDate", "pickUpTime", "dropOffDate", "dropOffTime"],
     })
 
-    const days = calculateDays(pickUpDate, pickUpTime, dropOffDate, dropOffTime)
-    const totalPrice = car.pricePerDay * days
+    const [promoInput, setPromoInput] = useState("")
+    const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null)
+    const [promoError, setPromoError] = useState<string | null>(null)
+    const [isApplying, startTransition] = useTransition()
+    const [promoWrapRef] = useAutoAnimate()
+    const [rowsRef] = useAutoAnimate()
 
-    const rows = [
-        {
-            label: days > 1 ? `Subtotal (${days} days)` : "Subtotal",
-            value: `$${totalPrice.toFixed(2)}`,
-        },
-        { label: "Tax", value: "$0" },
-    ]
+    const days = calculateDays(pickUpDate, pickUpTime, dropOffDate, dropOffTime)
+    const subtotal = car.pricePerDay * days
+    const discountPercent = appliedPromo?.discountPercent ?? 0
+    const totalPrice = Math.round(subtotal * (1 - discountPercent / 100) * 100) / 100
+    const discountAmount = Math.round((subtotal - totalPrice) * 100) / 100
+
+    function handleApplyPromo() {
+        const trimmed = promoInput.trim()
+        if (!trimmed) {
+            setPromoError("Please enter a promo code")
+            return
+        }
+
+        setPromoError(null)
+        startTransition(async () => {
+            try {
+                const res = await validatePromoCode(trimmed)
+                if (!res.valid || !res.code || !res.discountPercent) {
+                    setAppliedPromo(null)
+                    setValue("promoCode", "")
+                    setPromoError(res.error || "Invalid promo code")
+                    return
+                }
+
+                setAppliedPromo({ code: res.code, discountPercent: res.discountPercent })
+                setPromoInput(res.code)
+                setValue("promoCode", res.code)
+            } catch {
+                setPromoError("Could not validate promo code. Please try again.")
+            }
+        })
+    }
+
+    function handleRemovePromo() {
+        setAppliedPromo(null)
+        setPromoInput("")
+        setPromoError(null)
+        setValue("promoCode", "")
+    }
 
     return (
         <aside className="w-full xl:w-[492px] xl:shrink-0 rounded-[10px] bg-white p-[16px] md:p-[24px] flex flex-col gap-[24px] fade-in">
@@ -4405,29 +5352,89 @@ export default function RentalSummary({ car }: { car: Car }) {
 
             <div className="h-px w-full bg-secondary-100" />
 
-            <div className="flex flex-col gap-[16px] md:gap-[24px]">
-                {rows.map((row) => (
-                    <div key={row.label} className="flex justify-between items-center">
-                        <span className="text-s-10 md:text-s-8 font-medium tracking-[-0.02em] text-secondary-300">{row.label}</span>
-                        <span className="text-s-8 font-semibold tracking-[-0.02em] text-secondary-500">{row.value}</span>
+            <div ref={rowsRef} className="flex flex-col gap-[16px] md:gap-[20px]">
+                <div className="flex justify-between items-center">
+                    <span className="text-s-10 md:text-s-8 font-medium tracking-[-0.02em] text-secondary-300">
+                        {days > 1 ? `Subtotal (${days} days)` : "Subtotal"}
+                    </span>
+                    <span className="text-s-8 font-semibold tracking-[-0.02em] text-secondary-500">
+                        ${subtotal.toFixed(2)}
+                    </span>
+                </div>
+
+                {appliedPromo && (
+                    <div className="flex justify-between items-center gap-[12px]">
+                        <span className="text-s-10 md:text-s-8 font-medium tracking-[-0.02em] text-emerald-600">
+                            Discount ({appliedPromo.code} -{appliedPromo.discountPercent}%)
+                        </span>
+                        <span className="text-s-8 font-semibold tracking-[-0.02em] text-emerald-600 shrink-0">
+                            -${discountAmount.toFixed(2)}
+                        </span>
                     </div>
-                ))}
+                )}
+
+                <div className="flex justify-between items-center">
+                    <span className="text-s-10 md:text-s-8 font-medium tracking-[-0.02em] text-secondary-300">Tax</span>
+                    <span className="text-s-8 font-semibold tracking-[-0.02em] text-secondary-500">$0</span>
+                </div>
             </div>
 
-            {/* Промокод и кнопка внутри одной плашки, как в Figma */}
-            <div className="flex items-center justify-between h-[48px] md:h-[56px] px-[20px] md:px-[32px] rounded-[10px] bg-bg-color gap-[12px]">
-                <input
-                    type="text"
-                    name="promoCode"
-                    placeholder="Apply promo code"
-                    className="min-w-0 flex-1 bg-transparent outline-none text-s-10 md:text-s-9 font-medium text-secondary-500 placeholder:text-secondary-300"
-                />
-                <button
-                    type="button"
-                    className="shrink-0 text-s-10 md:text-s-8 font-semibold tracking-[-0.02em] text-secondary-500 cursor-pointer"
-                >
-                    Apply now
-                </button>
+            {/* Промокод: ввод, применение и сброс */}
+            <div ref={promoWrapRef} className="flex flex-col gap-[10px]">
+                {appliedPromo ? (
+                    <div className="flex items-center justify-between gap-[12px] min-h-[48px] md:min-h-[56px] px-[16px] md:px-[20px] rounded-[10px] border border-emerald-200 bg-emerald-50/70">
+                        <div className="flex items-center gap-[10px] min-w-0">
+                            <Tag className="w-[16px] h-[16px] shrink-0 text-emerald-600" aria-hidden="true" />
+                            <span className="text-s-10 md:text-s-9 font-semibold text-emerald-700 truncate">
+                                {appliedPromo.code} applied (-{appliedPromo.discountPercent}%)
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={handleRemovePromo}
+                            aria-label="Remove promo code"
+                            className="inline-flex items-center gap-[4px] shrink-0 text-s-10 md:text-s-9 font-semibold text-secondary-400 hover:text-[#FF4423] cursor-pointer transition-colors"
+                        >
+                            <X className="w-[14px] h-[14px]" aria-hidden="true" />
+                            Remove
+                        </button>
+                    </div>
+                ) : (
+                    <div className="flex items-center justify-between h-[48px] md:h-[56px] px-[16px] md:px-[24px] rounded-[10px] bg-bg-color gap-[12px]">
+                        <input
+                            type="text"
+                            value={promoInput}
+                            onChange={(e) => {
+                                setPromoInput(e.target.value)
+                                if (promoError) setPromoError(null)
+                            }}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                    e.preventDefault()
+                                    handleApplyPromo()
+                                }
+                            }}
+                            placeholder="Apply promo code"
+                            disabled={isApplying}
+                            aria-label="Promo code"
+                            className="min-w-0 flex-1 bg-transparent outline-none text-s-10 md:text-s-9 font-medium text-secondary-500 placeholder:text-secondary-300 uppercase"
+                        />
+                        <button
+                            type="button"
+                            onClick={handleApplyPromo}
+                            disabled={isApplying}
+                            className="shrink-0 text-s-10 md:text-s-8 font-semibold tracking-[-0.02em] text-secondary-500 hover:text-primary-500 cursor-pointer disabled:opacity-50 transition-colors"
+                        >
+                            {isApplying ? "Applying..." : "Apply now"}
+                        </button>
+                    </div>
+                )}
+
+                {promoError && (
+                    <span role="alert" className="text-s-10 font-medium text-[#FF4423]">
+                        {promoError}
+                    </span>
+                )}
             </div>
 
             <div className="flex justify-between items-center gap-[16px]">
@@ -4438,7 +5445,7 @@ export default function RentalSummary({ car }: { car: Car }) {
                         <span className="hidden md:inline">Overall price and includes rental discount</span>
                     </span>
                 </div>
-                <span className="text-s-6 md:text-s-4 font-bold tracking-[-0.03em] text-secondary-500 shrink-0">
+                <span key={totalPrice} className="value-pulse text-s-6 md:text-s-4 font-bold tracking-[-0.03em] text-secondary-500 shrink-0">
                     ${totalPrice.toFixed(2)}
                 </span>
             </div>
@@ -4858,25 +5865,28 @@ export interface RentalTransaction {
   paymentIntentId: string;
   totalPrice: number;
   status: "pending" | "succeeded" | "cancelled" | "refunded";
-  
+
   // Billing Info
   clientName: string;
   clientPhone: string;
   clientAddress: string;
   clientCity: string;
-  
+
   // Rental Info
   pickUpLocation: string;
   pickUpDate: string; // ISO 8601, включает время
-  
+
   dropOffLocation: string;
   dropOffDate: string; // ISO 8601, включает время
-  
+
   createdAt: string; // Дата создания записи
 
-  // Добавь внутрь интерфейса NewRentalTransaction (или RentalTransaction) в data/rentals.ts:
-  originalDropOffDate?: string;
-  extensionPaymentIntentId?: string;
+  promoCode?: string | null;
+  discountPercent?: number | null;
+  termsAccepted?: boolean;
+
+  originalDropOffDate?: string | null;
+  extensionPaymentIntentId?: string | null;
 }
 
 export type NewRentalTransaction = Omit<RentalTransaction, "id">;
@@ -4884,7 +5894,7 @@ export type NewRentalTransaction = Omit<RentalTransaction, "id">;
 // Данные для длинной карточки аренды в профиле
 export interface Rental {
   id: string;
-  carId: string,
+  carId: string;
   carName: string;
   carType: string;
   carImage: string;
@@ -4892,6 +5902,16 @@ export interface Rental {
   statusNote: string;   // "Starts 1 Dec", "Until 25 Nov"
   startDate: string;
   endDate: string;
+}
+
+export interface RentalNotification {
+  id: string;
+  carName: string;
+  carType: string;
+  carImage: string;
+  status: BookingStatus;
+  timeText: string;
+  dateRange: string;
 }
 </file>
 
@@ -5377,16 +6397,9 @@ export default function DetailCar({ car, rating, reviewsCount }: DetailCarProps)
 'use client'
 import PaymentSection from "./PaymentSection"
 import PaymentField from "./PaymentField"
-import { ReactNode, useState } from "react"
-import { useAutoAnimate } from "@formkit/auto-animate/react"
+import { type ReactNode, useState } from "react"
 import { CardNumberElement, CardExpiryElement, CardCvcElement } from "@stripe/react-stripe-js"
-import type { StripeElementChangeEvent } from "@stripe/stripe-js";
-
-const methods = [
-    { value: "card", label: "Credit Card", logos: ["/payment/visa.svg", "/payment/mastercard.svg"] },
-    { value: "paypal", label: "PayPal", logos: ["/payment/paypal.svg"] },
-    { value: "bitcoin", label: "Bitcoin", logos: ["/payment/bitcoin.svg"] },
-]
+import type { StripeElementChangeEvent } from "@stripe/stripe-js"
 
 // Stripe рисует поля в iframe, поэтому стили передаются сюда, а не через CSS
 const stripeStyle = {
@@ -5400,104 +6413,66 @@ const stripeStyle = {
 }
 
 export default function PaymentMethodSection() {
-    const [stripeErrors, setStripeErrors] = useState<Record<string, string>>({});
-    const [selectedMethod, setSelectedMethod] = useState("card")
+    const [stripeErrors, setStripeErrors] = useState<Record<string, string>>({})
 
     const handleStripeChange = (field: string) => (event: StripeElementChangeEvent) => {
         setStripeErrors((prev) => ({
             ...prev,
             [field]: event.error ? event.error.message : "",
-        }));
-    };
+        }))
+    }
 
     return (
         <PaymentSection title="Payment Method" text="Please enter your payment method" step={3}>
-            <div className="flex flex-col gap-[20px] md:gap-[24px]">
-                {methods.map((method) => {
-                    const isSelected = selectedMethod === method.value
+            <div className="rounded-[10px] bg-bg-color p-[16px] md:p-[24px]">
+                <div className="flex items-center justify-between h-[24px]">
+                    <span className="flex items-center gap-[12px] md:gap-[16px]">
+                        <input
+                            type="radio"
+                            name="paymentMethod"
+                            value="card"
+                            checked
+                            readOnly
+                            aria-label="Credit Card"
+                            className="payment-radio"
+                        />
+                        <span className="text-s-8 font-semibold tracking-[-0.02em] text-secondary-500">
+                            Credit Card
+                        </span>
+                    </span>
 
-                    return (
-                        <PaymentMethodItem
-                            key={method.value}
-                            method={method}
-                            isSelected={isSelected}
-                            onSelect={() => setSelectedMethod(method.value)}
-                        >
-                            {method.value === "card" && isSelected && (
-                                <div className="payment-card-fields grid grid-cols-1 gap-y-[20px] md:grid-cols-2 md:gap-y-[24px] md:gap-x-[32px] mt-[24px] md:mt-[28px]">
-                                    <StripeField label="Card Number" error={stripeErrors.cardNumber}>
-                                        <CardNumberElement
-                                            options={{ style: stripeStyle, placeholder: "Card number" }}
-                                            onChange={handleStripeChange("cardNumber")}
-                                        />
-                                    </StripeField>
+                    <span className="flex items-center gap-[12px] md:gap-[16px]" aria-hidden="true">
+                        <img src="/payment/visa.svg" alt="" />
+                        <img src="/payment/mastercard.svg" alt="" />
+                    </span>
+                </div>
 
-                                    <StripeField label="Expration Date" error={stripeErrors.expiry}>
-                                        <CardExpiryElement
-                                            options={{ style: stripeStyle, placeholder: "DD / MM / YY" }}
-                                            onChange={handleStripeChange("expiry")}
-                                        />
-                                    </StripeField>
+                <div className="payment-card-fields grid grid-cols-1 gap-y-[20px] md:grid-cols-2 md:gap-y-[24px] md:gap-x-[32px] mt-[24px] md:mt-[28px]">
+                    <StripeField label="Card Number" error={stripeErrors.cardNumber}>
+                        <CardNumberElement
+                            options={{ style: stripeStyle, placeholder: "Card number" }}
+                            onChange={handleStripeChange("cardNumber")}
+                        />
+                    </StripeField>
 
-                                    <PaymentField label="Card Holder" name="cardHolder" placeholder="Card holder" />
+                    <StripeField label="Expiration Date" error={stripeErrors.expiry}>
+                        <CardExpiryElement
+                            options={{ style: stripeStyle, placeholder: "MM / YY" }}
+                            onChange={handleStripeChange("expiry")}
+                        />
+                    </StripeField>
 
-                                    <StripeField label="CVC" error={stripeErrors.cvc}>
-                                        <CardCvcElement
-                                            options={{ style: stripeStyle, placeholder: "CVC" }}
-                                            onChange={handleStripeChange("cvc")}
-                                        />
-                                    </StripeField>
-                                </div>
-                            )}
-                        </PaymentMethodItem>
-                    )
-                })}
+                    <PaymentField label="Card Holder" name="cardHolder" placeholder="Card holder" />
+
+                    <StripeField label="CVC" error={stripeErrors.cvc}>
+                        <CardCvcElement
+                            options={{ style: stripeStyle, placeholder: "CVC" }}
+                            onChange={handleStripeChange("cvc")}
+                        />
+                    </StripeField>
+                </div>
             </div>
         </PaymentSection>
-    )
-}
-
-interface PaymentMethodItemProps {
-    method: (typeof methods)[number];
-    isSelected: boolean;
-    onSelect: () => void;
-    children: ReactNode;
-}
-
-// Один способ оплаты. Ref от auto-animate висит на корне: поля карты — его дети, их появление анимируется.
-// transition на padding и height сглаживает и сам переход «свёрнуто → развёрнуто» у заголовка.
-function PaymentMethodItem({ method, isSelected, onSelect, children }: PaymentMethodItemProps) {
-    const [parent] = useAutoAnimate()
-
-    return (
-        <div
-            ref={parent}
-            className={`rounded-[10px] bg-bg-color transition-[padding] duration-200 ${isSelected ? "p-[16px] md:p-[24px]" : ""}`}
-        >
-            <label
-                className={`flex items-center justify-between cursor-pointer transition-[height,padding] duration-200 ${
-                    isSelected ? "h-[24px] px-0" : "h-[52px] md:h-[56px] px-[16px] md:px-[32px]"
-                }`}
-            >
-                <span className="flex items-center gap-[12px] md:gap-[16px]">
-                    <input
-                        type="radio"
-                        name="paymentMethod"
-                        value={method.value}
-                        checked={isSelected}
-                        onChange={onSelect}
-                        className="payment-radio"
-                    />
-                    <span className="text-s-8 font-semibold tracking-[-0.02em] text-secondary-500">{method.label}</span>
-                </span>
-
-                <span className="flex items-center gap-[12px] md:gap-[16px]" aria-hidden="true">
-                    {method.logos.map((src) => <img key={src} src={src} alt="" />)}
-                </span>
-            </label>
-
-            {children}
-        </div>
     )
 }
 
@@ -5550,81 +6525,6 @@ export interface Car {
   capacity: string;
   pricePerDay: number;
   oldPricePerDay?: number;
-}
-</file>
-
-<file path="lib/user.ts">
-'use server'
-import { getServerSession } from "next-auth";
-import { authOptions } from "../app/api/auth/[...nextauth]/route";
-import {revalidatePath} from "next/cache"
-import {fetchOk, API_URL} from "./utils"
-import { connection } from "next/server"
-
-interface FullUserData {
-    id: string;
-    name: string
-    email: string
-    phone: string
-    address: string
-    favorites: string[]
-    recentCars: string[]
-    image: string | null
-}
-
-export interface UpdateUserDTO {
-    name: string;
-    phone?: string;
-    address?: string;
-}
-
-
-export async function getUserData() : Promise<FullUserData | null> {
-    await connection()
-    const session = await getServerSession(authOptions)
-    const email = session?.user?.email
-    
-    if (!email) return null 
-
-    const emailParams = new URLSearchParams({email}).toString()
-    const res = await fetch(`${API_URL}/users?${emailParams}`, {cache: 'no-store'})
-    if (!res.ok) throw new Error (`HTTP ${res.status}`)
-    const existingUsers = await res.json()
-
-    if (existingUsers.length > 0) {
-        return existingUsers[0]
-    }
-
-    return null
-    
-}
-
-
-export async function updateUserData(data: UpdateUserDTO): Promise<void> {
-    const session = await getServerSession(authOptions)
-    const userId = (session as any)?.user?.id
-
-    if (!userId) {
-        throw new Error("Unauthenticated")
-    }
-
-    try {
-        await fetchOk(`${API_URL}/users/${userId}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                name: data.name,
-                phone: data.phone,
-                address: data.address
-            }
-            ),
-        })
-
-        revalidatePath("/profile")
-    } catch {
-        throw new Error("HTTP 500")
-    }
-    
 }
 </file>
 
@@ -5737,13 +6637,13 @@ async function BookingContent({ params }: BookingPageProps) {
 "use client"
 import Link from "next/link"
 import { useSession } from "next-auth/react"
-import { useRouter } from "next/navigation"
-import { useSearchParams } from "next/navigation"
+import { useRouter, useSearchParams, usePathname } from "next/navigation"
 import { Suspense } from "react"
-import { usePathname } from "next/navigation"
-import { useCatalogTransition } from "../filter/CatalogPendidngProvider"
+import { ArrowRight } from "lucide-react"
+import { useCatalogTransition, useFilterDrawer } from "../filter/CatalogPendidngProvider"
 import TopProgressBar from "../ui/TopProgressBar"
-import {SearchBarSkeleton} from "../skeleton/SearchBarSkeleton"
+import { SearchBarSkeleton } from "../skeleton/SearchBarSkeleton"
+import NotificationsMenu from "./NotificationsMenu"
 
 export default function Header() {
     return (
@@ -5751,22 +6651,17 @@ export default function Header() {
             <Suspense>
                 <HeaderProgress />
             </Suspense>
-            
-            {/* остальное без изменений */}
+
             <div className="max-w-[1440px] mx-auto w-full px-[24px] pt-[28px] pb-[24px] md:flex md:h-[124px] md:items-center md:px-[32px] md:py-0 lg:pl-[60px] lg:pr-[32px]">
-
                 <div className="flex flex-1 flex-wrap items-center justify-between gap-y-[24px] md:h-[44px] md:flex-nowrap md:gap-[24px] lg:gap-[64px]">
-
                     <Link className="logo" href="/">MLR-MORENT</Link>
 
-                    <Suspense fallback={<SearchBarSkeleton/>}>
+                    <Suspense fallback={<SearchBarSkeleton />}>
                         <SearchBar />
                     </Suspense>
 
                     <ButtonsPannel />
-
                 </div>
-
             </div>
         </header>
     )
@@ -5774,10 +6669,13 @@ export default function Header() {
 
 function SearchBar() {
     const router = useRouter()
+    const pathname = usePathname()
     const searchParams = useSearchParams()
     const defaultValue = searchParams.get("q") || ""
+    const isCategoryPage = pathname === "/category"
 
     const { startTransition } = useCatalogTransition()
+    const { isFilterDrawerOpen, openFilterDrawer } = useFilterDrawer()
 
     function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault()
@@ -5786,70 +6684,108 @@ function SearchBar() {
 
         startTransition(() => {
             if (!query) {
-                router.push("/category")
+                const params = new URLSearchParams(searchParams.toString())
+                params.delete("q")
+                params.delete("limit")
+                const qs = params.toString()
+                router.push(qs ? `/category?${qs}` : "/category")
             } else {
                 const params = new URLSearchParams(searchParams.toString())
                 params.set("q", query)
+                params.delete("limit")
                 router.push(`/category?${params.toString()}`)
             }
         })
     }
 
     return (
-        // телефон: поиск на второй строке; поле и кнопка фильтра — два отдельных блока 48px высотой
-        // md+: один «пилюлеобразный» блок 44px высотой, как в десктопном макете
-        <form onSubmit={handleSubmit} className="order-last flex w-full items-center gap-[16px] md:order-none md:h-[44px] md:w-auto md:min-w-0 md:max-w-[492px] md:flex-1 md:justify-between md:gap-0 md:rounded-[70px] md:border md:border-secondary-200/80 md:px-[20px]">
-            <div className="flex h-[48px] min-w-0 flex-1 items-center gap-[12px] rounded-[10px] border border-secondary-200/80 px-[20px] md:mr-[20px] md:h-auto md:gap-[20px] md:rounded-none md:border-0 md:px-0">
-                <img src="/header/search-normal.svg" alt="" className="w-[24px] h-[24px] shrink-0" />
+        // телефон: поиск на второй строке; кнопка фильтра появляется только на /category и только < lg
+        // md+: «пилюлеобразный» блок 44px высотой
+        <form
+            onSubmit={handleSubmit}
+            className="order-last flex w-full items-center gap-[12px] md:order-none md:h-[44px] md:w-auto md:min-w-0 md:max-w-[492px] md:flex-1 md:justify-between md:gap-[8px] md:rounded-[70px] md:border md:border-secondary-200/80 md:pl-[20px] md:pr-[6px]"
+        >
+            <div className="flex h-[48px] min-w-0 flex-1 items-center gap-[10px] rounded-[10px] border border-secondary-200/80 pl-[14px] pr-[6px] sm:pl-[20px] md:h-full md:gap-[14px] md:rounded-none md:border-0 md:px-0">
+                <img
+                    src="/header/search-normal.svg"
+                    alt=""
+                    aria-hidden="true"
+                    className="w-[20px] h-[20px] sm:w-[24px] sm:h-[24px] shrink-0 pointer-events-none"
+                />
 
-                <input name='query' defaultValue={defaultValue} type="text" placeholder="Search something here" className='min-w-0 outline-none flex-1 text-s-9 tracking-[-0.02em] text-secondary-400' />
+                <input
+                    key={defaultValue}
+                    name="query"
+                    defaultValue={defaultValue}
+                    type="text"
+                    placeholder="Search something here"
+                    className="min-w-0 outline-none flex-1 bg-transparent text-s-9 tracking-[-0.02em] text-secondary-400 placeholder:text-secondary-300"
+                />
+
+                <button
+                    type="submit"
+                    aria-label="Search"
+                    className="icon-btn flex h-[34px] w-[34px] md:h-[32px] md:w-[32px] shrink-0 items-center justify-center rounded-[8px] md:rounded-full bg-primary-500 text-white cursor-pointer"
+                >
+                    <ArrowRight className="w-[16px] h-[16px]" aria-hidden="true" />
+                </button>
             </div>
 
-            <div className="flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-[10px] border border-secondary-200/80 md:h-auto md:w-auto md:rounded-none md:border-0">
-                <img src="/header/filter.svg" alt="" className="w-[24px] h-[24px]" />
-            </div>
+            {isCategoryPage && (
+                <button
+                    type="button"
+                    onClick={openFilterDrawer}
+                    aria-label="Open filters"
+                    aria-expanded={isFilterDrawerOpen}
+                    className="icon-btn flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-[10px] border border-secondary-200/80 bg-white cursor-pointer md:h-[32px] md:w-[36px] md:rounded-none md:border-0 md:border-l md:border-secondary-100 md:bg-transparent md:pl-[8px] lg:hidden"
+                >
+                    <img
+                        src="/header/filter.svg"
+                        alt=""
+                        aria-hidden="true"
+                        className="w-[22px] h-[22px] md:w-[24px] md:h-[24px] pointer-events-none"
+                    />
+                </button>
+            )}
         </form>
     )
 }
 
 function ButtonsPannel() {
     const account = useSession()
-    // Хук useRouter больше не нужен, можешь его удалить из импортов!
 
-    // Динамически определяем, куда ведет ссылка
-    const profileHref = account.status === "authenticated" ? "/profile" : "/login";
-
-    // Динамически определяем картинку (с защитой от отсутствия аватарки)
-    const avatarSrc = account.status === "authenticated"
-        ? (account.data?.user?.image || "/users/default.svg")
-        : "/users/default.svg";
+    const profileHref = account.status === "authenticated" ? "/profile" : "/login"
+    const avatarSrc =
+        account.status === "authenticated"
+            ? account.data?.user?.image || "/users/default.svg"
+            : "/users/default.svg"
 
     return (
-        <div className="ml-auto flex items-center gap-[12px] lg:gap-[20px]">
-            <Link href="/profile/favorites" aria-label="Favorites" className="icon-btn hidden h-[44px] w-[44px] cursor-pointer md:block">
-                <img src="/header/Like.svg" alt="" aria-hidden="true" className="w-full h-full pointer-events-none" />
+        <div className="ml-auto flex items-center gap-[10px] sm:gap-[12px] lg:gap-[20px]">
+            <Link
+                href="/profile/favorites"
+                aria-label="Favorites"
+                className="icon-btn hidden h-[44px] w-[44px] cursor-pointer md:block"
+            >
+                <img
+                    src="/header/Like.svg"
+                    alt=""
+                    aria-hidden="true"
+                    className="w-full h-full pointer-events-none"
+                />
             </Link>
 
-            <button type="button" aria-label="Notifications" className="icon-btn hidden h-[44px] w-[44px] cursor-pointer md:block">
-                <img src="/header/Notification.svg" alt="" aria-hidden="true" className="w-full h-full pointer-events-none" />
-            </button>
+            <NotificationsMenu />
 
-            <button type="button" aria-label="Settings" className="icon-btn hidden h-[44px] w-[44px] cursor-pointer md:block">
-                <img src="/header/Settings.svg" alt="" aria-hidden="true" className="w-full h-full pointer-events-none" />
-            </button>
-
-            {/* Заменили <button> на <Link> */}
             <Link
                 href={profileHref}
                 aria-label="Profile"
-                // block нужен, чтобы ссылка вела себя как контейнер с размерами
-                className="icon-btn block h-[44px] w-[44px] shrink-0 cursor-pointer"
+                className="icon-btn block h-[40px] w-[40px] md:h-[44px] md:w-[44px] shrink-0 cursor-pointer"
             >
                 <img
                     src={avatarSrc}
                     alt=""
                     aria-hidden="true"
-                    // Оставляем pointer-events-none на всякий случай, как правило хорошего тона
                     className="w-full h-full rounded-full object-cover pointer-events-none"
                 />
             </Link>
@@ -5865,6 +6801,81 @@ function HeaderProgress() {
 
     if (!isPending || pathname === "/category") return null
     return <TopProgressBar />
+}
+</file>
+
+<file path="lib/user.ts">
+'use server'
+
+import { getServerSession } from "next-auth"
+import { authOptions } from "../app/api/auth/[...nextauth]/route"
+import { revalidatePath } from "next/cache"
+import { connection } from "next/server"
+import { prisma } from "./prisma"
+
+interface FullUserData {
+  id: string
+  name: string
+  email: string
+  phone: string
+  address: string
+  favorites: string[]
+  recentCars: string[]
+  image: string | null
+}
+
+export interface UpdateUserDTO {
+  name: string
+  phone?: string
+  address?: string
+}
+
+export async function getUserData(): Promise<FullUserData | null> {
+  await connection()
+  const session = await getServerSession(authOptions)
+  const email = session?.user?.email
+
+  if (!email) return null
+
+  const user = await prisma.user.findUnique({
+    where: { email },
+  })
+
+  if (!user) return null
+
+  return {
+    id: user.id,
+    name: user.name || "",
+    email: user.email,
+    phone: user.phone || "",
+    address: user.address || "",
+    favorites: user.favorites || [],
+    recentCars: user.recentCars || [],
+    image: user.image,
+  }
+}
+
+export async function updateUserData(data: UpdateUserDTO): Promise<void> {
+  const session = await getServerSession(authOptions)
+  const userId = (session as any)?.user?.id
+
+  if (!userId) {
+    throw new Error("Unauthenticated")
+  }
+
+  try {
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        name: data.name,
+        phone: data.phone,
+        address: data.address,
+      },
+    })
+    revalidatePath("/profile")
+  } catch {
+    throw new Error("HTTP 500")
+  }
 }
 </file>
 
@@ -6017,12 +7028,11 @@ import PaymentSection from "./PaymentSection"
 import { useStripe, useElements, CardNumberElement } from "@stripe/react-stripe-js"
 import { useRouter, useParams } from "next/navigation"
 import { useState, useTransition } from "react"
-import { rentCar, RentCarDTO } from "../../lib/actions"
-import { createPaymentIntent } from "../../lib/actions"
+import { useAutoAnimate } from "@formkit/auto-animate/react"
+import { rentCar, RentCarDTO, createPaymentIntent } from "../../lib/actions"
 import { PaymentFormValues } from "../../lib/validations/payment"
 import { useFormContext, type FieldErrors } from "react-hook-form"
 import { scrollToElement } from "../../lib/scroll"
-
 
 export default function ConfirmationSection() {
     const router = useRouter()
@@ -6031,15 +7041,16 @@ export default function ConfirmationSection() {
     const elements = useElements()
     const params = useParams<{ id: string }>()
     const [isPending, startTransition] = useTransition()
-    const { handleSubmit, reset } = useFormContext<PaymentFormValues>();
+    const { register, handleSubmit, reset, formState: { errors } } = useFormContext<PaymentFormValues>()
+    const [termsWrapRef] = useAutoAnimate()
     const { id } = params
 
     // Вызывается react-hook-form, когда валидация не прошла
-    function onInvalid(errors: FieldErrors<PaymentFormValues>) {
+    function onInvalid(fieldErrors: FieldErrors<PaymentFormValues>) {
         // Ждём два кадра: React должен отрисовать тексты ошибок, иначе позиция поля посчитается до сдвига вёрстки
         requestAnimationFrame(() => requestAnimationFrame(() => {
-            // id инпутов совпадают с именами полей формы (см. PaymentField / PaymentSelect)
-            const fields = Object.keys(errors)
+            // id инпутов совпадают с именами полей формы (см. PaymentField / PaymentSelect / terms)
+            const fields = Object.keys(fieldErrors)
                 .map((name) => document.getElementById(name))
                 .filter((el): el is HTMLElement => el !== null)
 
@@ -6052,11 +7063,10 @@ export default function ConfirmationSection() {
         }))
     }
 
-    //когда отправляет запрос
     async function onSubmit(data: PaymentFormValues) {
-        if (!stripe || !elements || !id) return;
+        if (!stripe || !elements || !id) return
 
-        setSubmitError(null) // Очищаем старую ошибку при новой попытке
+        setSubmitError(null)
 
         startTransition(async () => {
             try {
@@ -6064,8 +7074,15 @@ export default function ConfirmationSection() {
                     carId: id,
                     currentPUD: `${data.pickUpDate}T${data.pickUpTime}`,
                     currentDOD: `${data.dropOffDate}T${data.dropOffTime}`,
+                    pickUpLocation: data.pickUpLocation,
+                    dropOffLocation: data.dropOffLocation,
+                    promoCode: data.promoCode?.trim() || undefined,
                 }
-                const clientSecret = await createPaymentIntent(dateValidationObject);
+                const clientSecret = await createPaymentIntent(dateValidationObject)
+                if (!clientSecret) {
+                    throw new Error("Could not initialize payment")
+                }
+
                 const card = elements.getElement(CardNumberElement)
 
                 const { error, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
@@ -6079,22 +7096,15 @@ export default function ConfirmationSection() {
                 const contractInfo: RentCarDTO = {
                     carId: id,
                     paymentIntentId: paymentIntent.id,
-                    formData: data
+                    formData: data,
                 }
 
                 await rentCar(contractInfo)
 
-                // 1. Очищаем все поля формы
                 reset()
-
-                // 2. Очищаем форму в самом Stripe (чтобы номер карты пропал)
                 elements.getElement(CardNumberElement)?.clear()
-
-                // 3. Выполняем клиентский редирект
                 router.push("/profile")
-
             } catch (err: any) {
-                // Перехватываем throw new Error(...) из Server Actions
                 setSubmitError(err.message || "Something went wrong. Please try again.")
             }
         })
@@ -6104,22 +7114,40 @@ export default function ConfirmationSection() {
         <PaymentSection title="Confirmation" text="We are getting to the end. Just few clicks and your rental is ready!" step={4}>
             <div className="flex flex-col gap-[16px] md:gap-[24px]">
                 <label className="flex items-center gap-[16px] md:gap-[20px] min-h-[56px] py-[12px] px-[16px] md:px-[32px] rounded-[10px] bg-bg-color cursor-pointer">
-                    <input type="checkbox" name="marketing" className="filter-checkbox" />
+                    <input type="checkbox" {...register("marketing")} className="filter-checkbox" />
                     <span className="text-s-10 md:text-s-8 font-medium md:font-semibold tracking-[-0.02em] text-secondary-500">
-                        I agree with sending an Marketing and newsletter emails. No spam, promissed!
+                        I agree with sending Marketing and newsletter emails. No spam, promised!
                     </span>
                 </label>
 
-                <label className="flex items-center gap-[16px] md:gap-[20px] min-h-[56px] py-[12px] px-[16px] md:px-[32px] rounded-[10px] bg-bg-color cursor-pointer">
-                    <input type="checkbox" name="terms" className="filter-checkbox" />
-                    <span className="text-s-10 md:text-s-8 font-medium md:font-semibold tracking-[-0.02em] text-secondary-500">
-                        I agree with our terms and conditions and privacy policy.
-                    </span>
-                </label>
+                <div ref={termsWrapRef} className="flex flex-col gap-[8px]">
+                    <label
+                        className={`flex items-center gap-[16px] md:gap-[20px] min-h-[56px] py-[12px] px-[16px] md:px-[32px] rounded-[10px] bg-bg-color cursor-pointer border transition-colors ${
+                            errors.terms ? "border-[#FF4423]" : "border-transparent"
+                        }`}
+                    >
+                        <input
+                            id="terms"
+                            type="checkbox"
+                            {...register("terms")}
+                            aria-invalid={Boolean(errors.terms)}
+                            className="filter-checkbox"
+                        />
+                        <span className="text-s-10 md:text-s-8 font-medium md:font-semibold tracking-[-0.02em] text-secondary-500">
+                            I agree with our terms and conditions and privacy policy.
+                        </span>
+                    </label>
+
+                    {errors.terms?.message && (
+                        <span role="alert" className="text-s-10 font-medium text-red-500">
+                            {errors.terms.message}
+                        </span>
+                    )}
+                </div>
             </div>
 
             {submitError && (
-                <div className="text-s-8 font-semibold text-red-500">
+                <div role="alert" className="text-s-8 font-semibold text-red-500">
                     {submitError}
                 </div>
             )}
@@ -6222,433 +7250,10 @@ export default function ProfilePage() {
 }
 </file>
 
-<file path="lib/api.ts">
-import { getServerSession } from "next-auth"
-import { redirect } from "next/navigation"
-import crypto from "crypto"
-import { authOptions } from "../app/api/auth/[...nextauth]/route"
-import type { BookingDetails, BookingStatus } from "../data/booking"
-import type { Car } from "../data/cars"
-import type { NewRentalTransaction, Rental, RentalTransaction } from "../data/rentals"
-import type { Review } from "../data/reviews"
-import { getUserData } from "./user"
-import { API_URL, fetchOk } from "./utils"
-import QRCode from "qrcode"
-import { connection } from "next/server"
-
-export interface CarFilters {
-    types: string[];
-    capacities: string[];
-    maxPrice?: number;
-    category?: Car["category"];
-    ids?: string[];
-    q?: string;
-    dateRange?: {
-        start: string;
-        end: string;
-    };
-}
-
-export const CARS_PER_PAGE = 9
-export const PROFILE_CARDS_LIMIT = 4
-
-
-/* ==========================================================================
-   1. GUARDS ............. проверки сессии, юзера и машины
-   2. CARS & REVIEWS ..... получение машин, фильтрация, избранное, отзывы
-   3. RENTALS & BOOKING .. получение аренд пользователя и деталей брони
-   4. HELPERS ............ форматирование дат, статусов и регулярки
-   ========================================================================== */
-
-
-/* ==========================================================================
-   1. GUARDS (Проверки доступа на сервере)
-   ========================================================================== */
-
-export async function requireAuth() {
-    const session = await getServerSession(authOptions)
-    const userId = (session as any)?.user?.id
-
-    if (!userId) {
-        redirect("/login")
-    }
-
-    return {
-        userId: String(userId),
-        name: session?.user?.name as string,
-        avatar: session?.user?.image as string,
-    }
-}
-
-export async function requireUser() {
-    const userData = await getUserData()
-    if (!userData) {
-        redirect("/login")
-    }
-    return userData
-}
-
-export async function requireCar(carId: string): Promise<Car> {
-    const car = await getCar(carId)
-    if (!car) {
-        throw new Error("Car is not found")
-    }
-    return car
-}
-
-
-/* ==========================================================================
-   2. CARS & REVIEWS (Получение машин и отзывов)
-   ========================================================================== */
-
-export async function getCars(category: Car["category"], limit: number): Promise<Car[]> {
-    const res = await fetchOk(`${API_URL}/cars?category=${category}&_limit=${limit}`, { cache: "force-cache" })
-    return res.json()
-}
-
-export async function getCar(id: string): Promise<Car | null> {
-    const res = await fetch(`${API_URL}/cars/${id}`, { cache: "no-store" })
-    return res.ok ? res.json() : null
-}
-
-export async function getCarsByIds(ids: string[]): Promise<Car[]> {
-    if (ids.length === 0) return []
-
-    const query = new URLSearchParams()
-    ids.forEach((id) => query.append("id", id))
-
-    const res = await fetchOk(`${API_URL}/cars?${query}`, { cache: "no-store" })
-    const cars: Car[] = await res.json()
-
-    return ids.flatMap((id) => cars.filter((car) => car.id === id))
-}
-
-export async function getCarsCount(): Promise<number> {
-    const res = await fetchOk(`${API_URL}/cars?_limit=1`, { cache: "force-cache" })
-    return Number(res.headers.get("X-Total-Count"))
-}
-
-export async function getCarsPage(limit: number, filters: CarFilters): Promise<{ cars: Car[]; total: number }> {
-    const query = new URLSearchParams({ _limit: String(limit) })
-
-    // 1. Фильтрация по свободным датам
-    if (filters.dateRange) {
-        const reqStart = new Date(filters.dateRange.start).getTime()
-        const reqEnd = new Date(filters.dateRange.end).getTime()
-
-        const rentalsRes = await fetchOk(`${API_URL}/rentals`, { cache: "no-store" })
-        const allRentals: NewRentalTransaction[] = await rentalsRes.json()
-
-        const busyCarIds = new Set<string>()
-
-        for (const rental of allRentals) {
-            const bookedStart = new Date(rental.pickUpDate).getTime()
-            const bookedEnd = new Date(rental.dropOffDate).getTime()
-
-            if (reqStart < bookedEnd && bookedStart < reqEnd) {
-                busyCarIds.add(rental.carId)
-            }
-        }
-
-        busyCarIds.forEach((id) => query.append("id_ne", id))
-    }
-
-    // 2. Стандартные фильтры
-    filters.types.forEach((type) => query.append("type", type))
-    filters.ids?.forEach((id) => query.append("id", id))
-
-    const capacities = filters.capacities.filter((value) => /^\d+$/.test(value))
-    if (capacities.length > 0) {
-        query.set("capacity_like", capacityPattern(capacities))
-    }
-
-    if (filters.maxPrice) {
-        query.set("pricePerDay_lte", String(filters.maxPrice))
-    }
-
-    if (filters.category) {
-        query.set("category", filters.category)
-    }
-
-    if (filters.q) {
-        query.set("q", filters.q)
-    }
-
-    const res = await fetchOk(`${API_URL}/cars?${query}`, { cache: "no-store" })
-
-    return {
-        cars: await res.json(),
-        total: Number(res.headers.get("X-Total-Count")),
-    }
-}
-
-export async function getFavoriteCars(count?: number): Promise<Car[]> {
-    const userData = await requireUser()
-
-    const ids = userData.favorites || []
-    const favoritesIds = count ? ids.slice(0, count) : ids
-
-    const favorites = await getCarsByIds(favoritesIds)
-    return favorites || []
-}
-
-export async function getRecentCars(count?: number): Promise<Car[]> {
-    const userData = await requireUser()
-
-    const ids = userData.recentCars || []
-    const recentIds = count ? ids.slice(0, count) : ids
-
-    return await getCarsByIds(recentIds)
-}
-
-export async function getReviews(id: string): Promise<Review[]> {
-    const res = await fetchOk(`${API_URL}/reviews?carId=${id}&_sort=date&_order=desc`, { cache: "no-store" })
-    return res.json()
-}
-
-
-/* ==========================================================================
-   3. RENTALS & BOOKING (Получение аренд пользователя)
-   ========================================================================== */
-
-export async function getRental(rentalId: string): Promise<RentalTransaction> {
-    const { userId } = await requireAuth()
-
-    const res = await fetchOk(`${API_URL}/rentals/${rentalId}`, { cache: "no-store" })
-    const rental: RentalTransaction = await res.json()
-
-    if (String(rental.userId) !== String(userId)) {
-        throw new Error("Access denied")
-    }
-
-    return rental
-}
-
-export async function getRentals(): Promise<RentalTransaction[]> {
-    const { userId } = await requireAuth()
-
-    const res = await fetchOk(`${API_URL}/rentals?userId=${userId}`, { cache: "no-store" })
-    const rentals: RentalTransaction[] = await res.json()
-
-    if (!rentals || rentals.length === 0) {
-        return []
-    }
-
-    return rentals.sort((a, b) => {
-        return new Date(a.pickUpDate).getTime() - new Date(b.pickUpDate).getTime()
-    })
-}
-
-export async function getFormattedRentals(): Promise<Rental[]> {
-    await connection()
-    const rawRentals = await getRentals()
-    if (rawRentals.length === 0) return []
-
-    const carIds = rawRentals.map((r) => r.carId)
-    const cars = await getCarsByIds(carIds)
-
-    return rawRentals.map((rental) => {
-        const car = cars.find((c) => c.id === rental.carId)!
-        const status = determineStatus(rental.pickUpDate, rental.dropOffDate)
-        const statusNote = generateStatusNote(status, rental.pickUpDate, rental.dropOffDate)
-
-        return {
-            id: rental.id,
-            carId: rental.carId,
-            carName: car.name,
-            carType: car.type,
-            carImage: car.image,
-            status,
-            statusNote,
-            startDate: formatDate(rental.pickUpDate),
-            endDate: formatDate(rental.dropOffDate),
-        }
-    })
-}
-
-export async function getRentalForContractVerifying(rentalId: string): Promise<RentalTransaction | null> {
-    const res = await fetch(`${API_URL}/rentals/${rentalId}`, { cache: "no-store" })
-    
-    if (res.status === 404) {
-        return null // Контракта не существует в БД -> это подделка (InvalidContract)
-    }
-    if (!res.ok) {
-        throw new Error(`Failed to fetch rental: ${res.status}`) // База упала (500) -> уйдет в catch (ContractUnavailable)
-    }
-
-    return res.json()
-}
-
-export async function getBookingById(rentalId: string): Promise<BookingDetails | null> {
-    await connection()
-    const user = await requireAuth()
-
-    const res = await fetch(`${API_URL}/rentals/${rentalId}`, { cache: "no-store" })
-    if (!res.ok) return null
-
-    const rental: RentalTransaction = await res.json()
-
-    if (String(rental.userId) !== String(user.userId)) {
-        return null
-    }
-
-    const car = await getCar(rental.carId)
-    if (!car) return null
-
-    const status: BookingStatus = rental.status === "cancelled"
-        ? "cancelled"
-        : determineStatus(rental.pickUpDate, rental.dropOffDate)
-
-    const sig = generateContractSignature(rental)
-    const origin = process.env.URL_ORIGIN
-    const verifyUrl = `${origin}/verify/${rental.id}?sig=${sig}`
-    const qrImage = await QRCode.toDataURL(verifyUrl, {
-        margin: 0,
-        color: {
-            dark: "#1A202C",  // var(--secondary-500)
-            light: "#FFFFFF", // var(--white)
-        },
-    })
-
-    return {
-        id: String(rental.id),
-        carId: car.id,
-        status,
-        carName: car.name,
-        carType: car.type,
-        carImage: `/${car.image.replace(/^\//, "")}`,
-        pricePerDay: car.pricePerDay,
-        pickUpISO: rental.pickUpDate,
-        dropOffISO: rental.dropOffDate,
-        pickUp: formatBookingPoint(rental.pickUpLocation, rental.pickUpDate),
-        dropOff: formatBookingPoint(rental.dropOffLocation, rental.dropOffDate),
-        fuelPolicy: "Full to Full",
-        mileageLimit: "200 km / day",
-        pin: generatePinFromId(String(rental.id)),
-        qrCodeImage: qrImage,
-        verifyUrl: verifyUrl,
-    }
-}
-
-
-/* ==========================================================================
-   4. HELPERS 
-   ========================================================================== */
-
-const MINUTE_IN_MS = 1000 * 60
-const HOUR_IN_MS = MINUTE_IN_MS * 60
-const DAY_IN_MS = HOUR_IN_MS * 24
-
-function capacityPattern(capacities: string[]): string {
-    const parts = capacities.map((value) => (value === "8" ? "[89]|\\d{2,}" : value))
-    return `^(${parts.join("|")}) People$`
-}
-
-function formatDate(dateString: string): string {
-    const date = new Date(dateString)
-    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
-}
-
-function determineStatus(pickUp: string, dropOff: string): "upcoming" | "active" | "completed" {
-    const now = Date.now()
-    const start = new Date(pickUp).getTime()
-    const end = new Date(dropOff).getTime()
-
-    if (now < start) return "upcoming"
-    if (now >= start && now <= end) return "active"
-    return "completed"
-}
-
-function getRelativeTimeNote(targetISO: string, prefix: "Starts" | "Ends"): string {
-    const diffMs = new Date(targetISO).getTime() - Date.now()
-
-    if (diffMs <= MINUTE_IN_MS) {
-        return `${prefix} now`
-    }
-
-    // Меньше 1 часа -> в минутах ("Ends in 45 min")
-    if (diffMs < HOUR_IN_MS) {
-        const mins = Math.ceil(diffMs / MINUTE_IN_MS)
-        return `${prefix} in ${mins} min`
-    }
-
-    // Меньше 24 часов -> в часах ("Ends in 1 hour" / "Ends in 5 hours")
-    if (diffMs < DAY_IN_MS) {
-        const hours = Math.floor(diffMs / HOUR_IN_MS)
-        return `${prefix} in ${hours} ${hours === 1 ? "hour" : "hours"}`
-    }
-
-    // 24 часа и больше -> дни или месяцы
-    const diffDays = Math.floor(diffMs / DAY_IN_MS)
-    if (diffDays === 1) {
-        return `${prefix} tomorrow`
-    }
-    if (diffDays < 30) {
-        return `${prefix} in ${diffDays} days`
-    }
-
-    const months = Math.floor(diffDays / 30)
-    return `${prefix} in ${months} ${months === 1 ? "month" : "months"}`
-}
-
-function generateStatusNote(status: string, pickUp: string, dropOff: string): string {
-    if (status === "upcoming") {
-        return getRelativeTimeNote(pickUp, "Starts")
-    }
-
-    if (status === "active") {
-        return getRelativeTimeNote(dropOff, "Ends")
-    }
-
-    if (status === "completed") {
-        return "Rental completed"
-    }
-
-    return ""
-}
-
-function formatBookingPoint(location: string, isoDate: string) {
-    const [datePart, timePart] = isoDate.split("T")
-    const dateObj = new Date(isoDate)
-
-    const formattedDate = !isNaN(dateObj.getTime())
-        ? dateObj.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
-        : datePart
-
-    return {
-        location,
-        date: formattedDate,
-        time: timePart ? timePart.slice(0, 5) : "00:00",
-    }
-}
-
-export function generatePinFromId(seed: string): string {
-    let hash = 0
-    for (let i = 0; i < seed.length; i++) {
-        hash = (hash * 31 + seed.charCodeAt(i)) % 9000
-    }
-    return String(1000 + Math.abs(hash))
-}
-
-//hash-crypto-signature
-export function generateContractSignature(rental: RentalTransaction): string {
-    const secretKey = process.env.CONTRACT_SECRET
-    if (!secretKey) {
-        throw new Error ("Contract couldn't be created")
-    }
-    const payload = `${rental.id}:${rental.userId}:${rental.carId}:${rental.paymentIntentId}:${rental.totalPrice}`
-
-    return crypto
-        .createHmac("sha256", secretKey) // 1. Создаем HMAC-генератор (алгоритм + секрет)
-        .update(payload)                 // 2. Передаем строку данных для хеширования
-        .digest("hex")                   // 3. Получаем готовый хеш в виде hex-строки
-        .slice(0,16)
-}
-</file>
-
 <file path="app/category/page.tsx">
 import { Suspense } from "react"
 import FilterSidebar from "../../components/filter/FilterSideBar"
+import FilterDrawer from "../../components/filter/FilterDrawer"
 import RentalDetailsSection from "../../components/rental-details/RentalDetailsSection"
 import CarCardsGrid from "../../components/car/CarCardsGrid"
 import ShowMoreSection from "../../components/ui/ShowMoreSection"
@@ -6667,7 +7272,8 @@ interface CategoryPageProps {
         category?: string;
         id?: string | string[];
         q?: string;
-        // Новые ключи из URL
+        puCity?: string;
+        doCity?: string;
         puDate?: string;
         puTime?: string;
         doDate?: string;
@@ -6684,6 +7290,10 @@ export default function CategoryPage({ searchParams }: CategoryPageProps) {
         <div className="flex max-w-[1440px] mx-auto w-full">
             <Suspense fallback={<FilterSidebarSkeleton />}>
                 <FilterSidebar />
+            </Suspense>
+
+            <Suspense fallback={null}>
+                <FilterDrawer />
             </Suspense>
 
             <div className="min-w-0 flex-1 flex flex-col gap-[32px] md:gap-[36px] p-[24px] md:p-[32px]">
@@ -6710,7 +7320,7 @@ async function CategoryCars({ searchParams }: CategoryPageProps) {
     const rawParams = await searchParams
     const {
         limit, type, capacity, maxPrice: maxPriceParam, category: categoryParam,
-        id, q, puDate, puTime, doDate, doTime
+        id, q, puCity: puCityParam, doCity: doCityParam, puDate, puTime, doDate, doTime
     } = rawParams
 
     const count = Math.max(Number(limit) || CARS_PER_PAGE, CARS_PER_PAGE)
@@ -6719,22 +7329,32 @@ async function CategoryCars({ searchParams }: CategoryPageProps) {
     const maxPrice = Number(maxPriceParam) > 0 ? Number(maxPriceParam) : undefined
     const category = categoryParam === "popular" || categoryParam === "recommended" ? categoryParam : undefined
     const ids = toArray(id)
-    const searchQuery = typeof q === 'string' ? q : Array.isArray(q) ? q[0] : undefined
 
-    const getStr = (val?: string | string[]) => typeof val === 'string' ? val : Array.isArray(val) ? val[0] : undefined;
+    const getStr = (val?: string | string[]) => typeof val === 'string' ? val : Array.isArray(val) ? val[0] : undefined
 
-    const puD = getStr(puDate);
-    const puT = getStr(puTime);
-    const doD = getStr(doDate);
-    const doT = getStr(doTime);
+    const searchQuery = getStr(q)
+    const puCity = getStr(puCityParam)
+    const doCity = getStr(doCityParam)
+    const puD = getStr(puDate)
+    const puT = getStr(puTime)
+    const doD = getStr(doDate)
+    const doT = getStr(doTime)
 
-    // 1. Формируем dateRange с гарантированно строковыми значениями
     const dateRange = (puD && puT && doD && doT)
         ? { start: `${puD}T${puT}`, end: `${doD}T${doT}` }
-        : undefined;
+        : undefined
 
-    // 2. Передаем dateRange в функцию
-    const { cars, total } = await getCarsPage(count, { types, capacities, maxPrice, category, ids, q: searchQuery, dateRange })
+    const { cars, total } = await getCarsPage(count, {
+        types,
+        capacities,
+        maxPrice,
+        category,
+        ids,
+        q: searchQuery,
+        puCity,
+        doCity,
+        dateRange,
+    })
 
     // Автоматически переносим все текущие параметры из URL и обновляем только limit
     const nextParams = new URLSearchParams()
@@ -6745,10 +7365,7 @@ async function CategoryCars({ searchParams }: CategoryPageProps) {
 
     return (
         <>
-        
             <CarCardsGrid cars={cars} />
-        
-            
 
             <ShowMoreSection
                 href={cars.length < total ? categoryUrl(nextParams) : undefined}
@@ -6757,6 +7374,454 @@ async function CategoryCars({ searchParams }: CategoryPageProps) {
             />
         </>
     )
+}
+</file>
+
+<file path="lib/api.ts">
+import { getServerSession } from "next-auth"
+import { redirect } from "next/navigation"
+import crypto from "crypto"
+import { authOptions } from "../app/api/auth/[...nextauth]/route"
+import type { BookingDetails, BookingStatus } from "../data/booking"
+import type { Car } from "../data/cars"
+import type { Rental, RentalTransaction } from "../data/rentals"
+import type { Review } from "../data/reviews"
+import { getUserData } from "./user"
+import QRCode from "qrcode"
+import { connection } from "next/server"
+import { prisma } from "./prisma"
+import {
+  checkCarAvailability,
+  isCarAvailableNowInCity,
+  type ScheduledRental,
+} from "./booking-availability"
+
+export interface CarFilters {
+  types: string[]
+  capacities: string[]
+  maxPrice?: number
+  category?: Car["category"]
+  ids?: string[]
+  q?: string
+  puCity?: string
+  doCity?: string
+  dateRange?: {
+    start: string
+    end: string
+  }
+}
+
+export const CARS_PER_PAGE = 9
+export const PROFILE_CARDS_LIMIT = 4
+
+/* ==========================================================================
+   1. GUARDS
+   ========================================================================== */
+
+export async function requireAuth() {
+  const session = await getServerSession(authOptions)
+  const userId = (session as any)?.user?.id
+
+  if (!userId) {
+    redirect("/login")
+  }
+
+  return {
+    userId: String(userId),
+    name: session?.user?.name as string,
+    avatar: session?.user?.image as string,
+  }
+}
+
+export async function requireUser() {
+  const userData = await getUserData()
+  if (!userData) {
+    redirect("/login")
+  }
+  return userData
+}
+
+export async function requireCar(carId: string): Promise<Car> {
+  const car = await getCar(carId)
+  if (!car) {
+    throw new Error("Car is not found")
+  }
+  return car
+}
+
+/* ==========================================================================
+   2. CARS & REVIEWS
+   ========================================================================== */
+
+export async function getCars(category: Car["category"], limit: number): Promise<Car[]> {
+  const cars = await prisma.car.findMany({
+    where: { category },
+    take: limit,
+  })
+  return cars as Car[]
+}
+
+export async function getCar(id: string): Promise<Car | null> {
+  const car = await prisma.car.findUnique({
+    where: { id },
+  })
+  return (car as Car) || null
+}
+
+export async function getCarsByIds(ids: string[]): Promise<Car[]> {
+  if (ids.length === 0) return []
+  const cars = await prisma.car.findMany({
+    where: { id: { in: ids } },
+  })
+  return ids.flatMap((id) => (cars as Car[]).filter((car) => car.id === id))
+}
+
+export async function getCarsCount(): Promise<number> {
+  return prisma.car.count()
+}
+
+export async function getCarsPage(limit: number, filters: CarFilters): Promise<{ cars: Car[]; total: number }> {
+  const where: any = {}
+
+  // Фильтр по датам и/или городам с учётом пересечений и 48-часового буфера перегона
+  if (filters.dateRange || filters.puCity) {
+    if (!filters.dateRange && filters.puCity) {
+      await connection()
+    }
+
+    const allRentals = await prisma.rental.findMany({
+      where: { status: { not: "cancelled" } },
+      select: {
+        id: true,
+        carId: true,
+        status: true,
+        pickUpDate: true,
+        dropOffDate: true,
+        pickUpLocation: true,
+        dropOffLocation: true,
+      },
+    })
+
+    const rentalsByCar = new Map<string, ScheduledRental[]>()
+    for (const rental of allRentals) {
+      const list = rentalsByCar.get(rental.carId) || []
+      list.push(rental)
+      rentalsByCar.set(rental.carId, list)
+    }
+
+    const busyCarIds = new Set<string>()
+    const nowMs = Date.now()
+
+    if (filters.dateRange) {
+      const reqStartMs = new Date(filters.dateRange.start).getTime()
+      const reqEndMs = new Date(filters.dateRange.end).getTime()
+
+      if (!Number.isNaN(reqStartMs) && !Number.isNaN(reqEndMs)) {
+        for (const [carId, carRentals] of rentalsByCar.entries()) {
+          const result = checkCarAvailability({
+            reqStartMs,
+            reqEndMs,
+            pickUpCity: filters.puCity,
+            dropOffCity: filters.doCity,
+            rentals: carRentals,
+          })
+          if (!result.available) {
+            busyCarIds.add(carId)
+          }
+        }
+      }
+    } else if (filters.puCity) {
+      for (const [carId, carRentals] of rentalsByCar.entries()) {
+        if (!isCarAvailableNowInCity(carRentals, filters.puCity, nowMs)) {
+          busyCarIds.add(carId)
+        }
+      }
+    }
+
+    if (busyCarIds.size > 0) {
+      where.id = { notIn: Array.from(busyCarIds) }
+    }
+  }
+
+  if (filters.ids && filters.ids.length > 0) {
+    where.id = where.id ? { ...where.id, in: filters.ids } : { in: filters.ids }
+  }
+
+  if (filters.types.length > 0) {
+    where.type = { in: filters.types }
+  }
+
+  if (filters.capacities.length > 0) {
+    where.OR = filters.capacities.map((c) =>
+      c === "8" ? { capacity: { contains: "8" } } : { capacity: { startsWith: c } }
+    )
+  }
+
+  if (filters.maxPrice) {
+    where.pricePerDay = { lte: filters.maxPrice }
+  }
+
+  if (filters.category) {
+    where.category = filters.category
+  }
+
+  if (filters.q) {
+    where.name = { contains: filters.q, mode: "insensitive" }
+  }
+
+  const [cars, total] = await Promise.all([
+    prisma.car.findMany({ where, take: limit }),
+    prisma.car.count({ where }),
+  ])
+
+  return {
+    cars: cars as Car[],
+    total,
+  }
+}
+
+export async function getFavoriteCars(count?: number): Promise<Car[]> {
+  const userData = await requireUser()
+  const ids = userData.favorites || []
+  const favoritesIds = count ? ids.slice(0, count) : ids
+  return getCarsByIds(favoritesIds)
+}
+
+export async function getRecentCars(count?: number): Promise<Car[]> {
+  const userData = await requireUser()
+  const ids = userData.recentCars || []
+  const recentIds = count ? ids.slice(0, count) : ids
+  return getCarsByIds(recentIds)
+}
+
+export async function getReviews(id: string): Promise<Review[]> {
+  const reviews = await prisma.review.findMany({
+    where: { carId: id },
+    orderBy: { date: "desc" },
+  })
+
+  return reviews.map((r) => ({
+    id: r.id,
+    carId: r.carId,
+    rating: r.rating,
+    comment: r.comment,
+    date: r.date,
+    user: {
+      name: r.userName,
+      avatar: r.userAvatar,
+      role: r.userRole as any,
+    },
+  }))
+}
+
+/* ==========================================================================
+   3. RENTALS & BOOKING
+   ========================================================================== */
+
+export async function getRental(rentalId: string): Promise<RentalTransaction> {
+  const { userId } = await requireAuth()
+
+  const rental = await prisma.rental.findUnique({
+    where: { id: rentalId },
+  })
+
+  if (!rental || String(rental.userId) !== String(userId)) {
+    throw new Error("Access denied")
+  }
+
+  return {
+    ...rental,
+    status: rental.status as any,
+    createdAt: rental.createdAt.toISOString(),
+  }
+}
+
+export async function getRentals(): Promise<RentalTransaction[]> {
+  const { userId } = await requireAuth()
+
+  const rentals = await prisma.rental.findMany({
+    where: { userId },
+    orderBy: { pickUpDate: "asc" },
+  })
+
+  return rentals.map((r) => ({
+    ...r,
+    status: r.status as any,
+    createdAt: r.createdAt.toISOString(),
+  }))
+}
+
+export async function getFormattedRentals(): Promise<Rental[]> {
+  await connection()
+  const rawRentals = await getRentals()
+  if (rawRentals.length === 0) return []
+
+  const carIds = rawRentals.map((r) => r.carId)
+  const cars = await getCarsByIds(carIds)
+
+  return rawRentals.map((rental) => {
+    const car = cars.find((c) => c.id === rental.carId)!
+    const status = determineStatus(rental.pickUpDate, rental.dropOffDate)
+    const statusNote = generateStatusNote(status, rental.pickUpDate, rental.dropOffDate)
+
+    return {
+      id: rental.id,
+      carId: rental.carId,
+      carName: car?.name || "Car",
+      carType: car?.type || "",
+      carImage: car?.image || "",
+      status,
+      statusNote,
+      startDate: formatDate(rental.pickUpDate),
+      endDate: formatDate(rental.dropOffDate),
+    }
+  })
+}
+
+export async function getRentalForContractVerifying(rentalId: string): Promise<RentalTransaction | null> {
+  const rental = await prisma.rental.findUnique({
+    where: { id: rentalId },
+  })
+
+  if (!rental) return null
+
+  return {
+    ...rental,
+    status: rental.status as any,
+    createdAt: rental.createdAt.toISOString(),
+  }
+}
+
+export async function getBookingById(rentalId: string): Promise<BookingDetails | null> {
+  await connection()
+  const user = await requireAuth()
+
+  const rental = await prisma.rental.findUnique({
+    where: { id: rentalId },
+  })
+
+  if (!rental || String(rental.userId) !== String(user.userId)) {
+    return null
+  }
+
+  const car = await getCar(rental.carId)
+  if (!car) return null
+
+  const status: BookingStatus =
+    rental.status === "cancelled"
+      ? "cancelled"
+      : determineStatus(rental.pickUpDate, rental.dropOffDate)
+
+  const sig = generateContractSignature({
+    ...rental,
+    status: rental.status as any,
+    createdAt: rental.createdAt.toISOString(),
+  })
+
+  const origin = process.env.URL_ORIGIN || ""
+  const verifyUrl = `${origin}/verify/${rental.id}?sig=${sig}`
+  const qrImage = await QRCode.toDataURL(verifyUrl, {
+    margin: 0,
+    color: {
+      dark: "#1A202C",
+      light: "#FFFFFF",
+    },
+  })
+
+  return {
+    id: String(rental.id),
+    carId: car.id,
+    status,
+    carName: car.name,
+    carType: car.type,
+    carImage: `/${car.image.replace(/^\//, "")}`,
+    pricePerDay: car.pricePerDay,
+    pickUpISO: rental.pickUpDate,
+    dropOffISO: rental.dropOffDate,
+    pickUp: formatBookingPoint(rental.pickUpLocation, rental.pickUpDate),
+    dropOff: formatBookingPoint(rental.dropOffLocation, rental.dropOffDate),
+    fuelPolicy: "Full to Full",
+    mileageLimit: "200 km / day",
+    pin: generatePinFromId(String(rental.id)),
+    qrCodeImage: qrImage,
+    verifyUrl: verifyUrl,
+  }
+}
+
+/* ==========================================================================
+   4. HELPERS
+   ========================================================================== */
+
+const MINUTE_IN_MS = 1000 * 60
+const HOUR_IN_MS = MINUTE_IN_MS * 60
+const DAY_IN_MS = HOUR_IN_MS * 24
+
+function formatDate(dateString: string): string {
+  const date = new Date(dateString)
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+}
+
+function determineStatus(pickUp: string, dropOff: string): "upcoming" | "active" | "completed" {
+  const now = Date.now()
+  const start = new Date(pickUp).getTime()
+  const end = new Date(dropOff).getTime()
+
+  if (now < start) return "upcoming"
+  if (now >= start && now <= end) return "active"
+  return "completed"
+}
+
+function getRelativeTimeNote(targetISO: string, prefix: "Starts" | "Ends"): string {
+  const diffMs = new Date(targetISO).getTime() - Date.now()
+  if (diffMs <= MINUTE_IN_MS) return `${prefix} now`
+  if (diffMs < HOUR_IN_MS) return `${prefix} in ${Math.ceil(diffMs / MINUTE_IN_MS)} min`
+  if (diffMs < DAY_IN_MS) {
+    const hours = Math.floor(diffMs / HOUR_IN_MS)
+    return `${prefix} in ${hours} ${hours === 1 ? "hour" : "hours"}`
+  }
+  const diffDays = Math.floor(diffMs / DAY_IN_MS)
+  if (diffDays === 1) return `${prefix} tomorrow`
+  if (diffDays < 30) return `${prefix} in ${diffDays} days`
+  const months = Math.floor(diffDays / 30)
+  return `${prefix} in ${months} ${months === 1 ? "month" : "months"}`
+}
+
+function generateStatusNote(status: string, pickUp: string, dropOff: string): string {
+  if (status === "upcoming") return getRelativeTimeNote(pickUp, "Starts")
+  if (status === "active") return getRelativeTimeNote(dropOff, "Ends")
+  if (status === "completed") return "Rental completed"
+  return ""
+}
+
+function formatBookingPoint(location: string, isoDate: string) {
+  const [datePart, timePart] = isoDate.split("T")
+  const dateObj = new Date(isoDate)
+  const formattedDate = !isNaN(dateObj.getTime())
+    ? dateObj.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })
+    : datePart
+
+  return {
+    location,
+    date: formattedDate,
+    time: timePart ? timePart.slice(0, 5) : "00:00",
+  }
+}
+
+export function generatePinFromId(seed: string): string {
+  let hash = 0
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) % 9000
+  }
+  return String(1000 + Math.abs(hash))
+}
+
+export function generateContractSignature(rental: RentalTransaction): string {
+  const secretKey = process.env.CONTRACT_SECRET
+  if (!secretKey) {
+    throw new Error("Contract couldn't be created")
+  }
+  const payload = `${rental.id}:${rental.userId}:${rental.carId}:${rental.paymentIntentId}:${rental.totalPrice}`
+  return crypto.createHmac("sha256", secretKey).update(payload).digest("hex").slice(0, 16)
 }
 </file>
 
@@ -6967,14 +8032,15 @@ export default function Home() {
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "api": "json-server --watch db.json --port 4000"
+    "postinstall": "prisma generate"
   },
   "dependencies": {
     "@formkit/auto-animate": "^0.11.0",
     "@hookform/resolvers": "^7.0.2",
+    "@prisma/client": "^6.19.3",
     "@stripe/react-stripe-js": "^7.1.0",
     "@stripe/stripe-js": "^10.3.0",
     "@types/mapbox-gl": "^3.4.1",
@@ -7002,7 +8068,9 @@ export default function Home() {
     "eslint": "^9",
     "eslint-config-next": "16.4.0",
     "json-server": "^0.17.4",
+    "prisma": "^6.19.3",
     "tailwindcss": "^4",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }
@@ -7011,45 +8079,39 @@ export default function Home() {
 <file path="lib/actions.ts">
 'use server'
 
+import { getServerSession } from "next-auth"
 import { revalidatePath } from "next/cache"
 import Stripe from "stripe"
-
-import type { NewRentalTransaction } from "../data/rentals"
-import type { NewReview } from "../data/reviews"
+import { authOptions } from "../app/api/auth/[...nextauth]/route"
+import type { BookingStatus } from "../data/booking"
+import type { RentalNotification } from "../data/rentals"
+import type { PaymentFormValues } from "./validations/payment"
+import { paymentFormSchema } from "./validations/payment"
 import { getRental, requireAuth, requireCar } from "./api"
 import { getUserData } from "./user"
-import { API_URL, fetchOk } from "./utils"
-import { paymentFormSchema, type PaymentFormValues } from "./validations/payment"
+import { prisma } from "./prisma"
+import { checkCarAvailability } from "./booking-availability"
+import { calculateTimeState, getLiveStatus } from "./booking-time"
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string)
 
-
 /* ==========================================================================
-   1. REVIEWS & HISTORY ... отправка отзыва и сохранение в историю просмотров
-   2. PAYMENT & STRIPE .... создание платежа и запись новой аренды
-   3. BOOKING ACTIONS ..... отмена аренды и возврат средств (Refund)
-   ========================================================================== */
-
-
-/* ==========================================================================
-   1. REVIEWS & HISTORY (Отзывы и история просмотров)
+   1. REVIEWS, HISTORY & NOTIFICATIONS
    ========================================================================== */
 
 export async function postReview(carId: string, rating: number, comment: string): Promise<void> {
     const { name, avatar } = await requireAuth()
 
-    const review: NewReview = {
-        carId,
-        user: { name, avatar, role: "Verified Customer" },
-        rating,
-        comment,
-        date: new Date().toISOString().slice(0, 10),
-    }
-
-    await fetchOk(`${API_URL}/reviews`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(review),
+    await prisma.review.create({
+        data: {
+            carId,
+            userName: name || "Verified Customer",
+            userAvatar: avatar || "/users/default.svg",
+            userRole: "Verified Customer",
+            rating,
+            comment,
+            date: new Date().toISOString().slice(0, 10),
+        },
     })
 }
 
@@ -7060,28 +8122,170 @@ export async function saveRecentCar(carId: string): Promise<void> {
     const currentRecent: string[] = userData.recentCars || []
     const newRecent = [carId, ...currentRecent.filter((id) => id !== carId)].slice(0, 10)
 
-    await fetchOk(`${API_URL}/users/${userData.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recentCars: newRecent }),
+    await prisma.user.update({
+        where: { id: userData.id },
+        data: { recentCars: newRecent },
     })
 }
 
+export interface RentalNotificationsResponse {
+    authenticated: boolean
+    notifications: RentalNotification[]
+}
+
+function formatShortDate(isoDate: string): string {
+    const date = new Date(isoDate)
+    if (Number.isNaN(date.getTime())) return isoDate
+    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+}
+
+export async function getRentalNotifications(): Promise<RentalNotificationsResponse> {
+    const session = await getServerSession(authOptions)
+    const userId = (session as any)?.user?.id
+
+    if (!userId) {
+        return { authenticated: false, notifications: [] }
+    }
+
+    const rentals = await prisma.rental.findMany({
+        where: {
+            userId: String(userId),
+            status: { not: "cancelled" },
+        },
+        include: {
+            car: true,
+        },
+    })
+
+    const now = Date.now()
+
+    const candidates: Array<{
+        notification: RentalNotification
+        priority: number
+        sortKey: number
+    }> = []
+
+    for (const rental of rentals) {
+        const serverStatus: BookingStatus =
+            rental.status === "overdue"
+                ? "overdue"
+                : rental.status === "cancelled"
+                    ? "cancelled"
+                    : "active"
+
+        const liveStatus = getLiveStatus(rental.pickUpDate, rental.dropOffDate, serverStatus)
+
+        // Исключаем завершённые и отменённые аренды
+        if (liveStatus === "completed" || liveStatus === "cancelled") {
+            continue
+        }
+
+        const pickUpMs = new Date(rental.pickUpDate).getTime()
+        const dropOffMs = new Date(rental.dropOffDate).getTime()
+        const timeState = calculateTimeState(
+            rental.pickUpDate,
+            rental.dropOffDate,
+            liveStatus,
+            rental.car.pricePerDay
+        )
+
+        const timeText =
+            liveStatus === "overdue"
+                ? timeState.lateTime
+                    ? `Overdue (${timeState.lateTime})`
+                    : "Overdue"
+                : timeState.timeLabel
+
+        // Сортировка по срочности:
+        // 0: overdue и active — по возрастанию времени до dropOffDate (просроченные и скорые возвраты сверху)
+        // 1: upcoming — по возрастанию времени до pickUpDate (дальние старты в самом низу)
+        const isUrgentGroup = liveStatus === "overdue" || liveStatus === "active"
+        const priority = isUrgentGroup ? 0 : 1
+        const sortKey = isUrgentGroup ? dropOffMs - now : pickUpMs - now
+
+        candidates.push({
+            priority,
+            sortKey,
+            notification: {
+                id: rental.id,
+                carName: rental.car.name,
+                carType: rental.car.type,
+                carImage: `/${rental.car.image.replace(/^\//, "")}`,
+                status: liveStatus,
+                timeText,
+                dateRange: `${formatShortDate(rental.pickUpDate)} – ${formatShortDate(rental.dropOffDate)}`,
+            },
+        })
+    }
+
+    candidates.sort((a, b) => a.priority - b.priority || a.sortKey - b.sortKey)
+
+    return {
+        authenticated: true,
+        notifications: candidates.map((item) => item.notification),
+    }
+}
 
 /* ==========================================================================
-   2. PAYMENT & STRIPE (Оплата и создание аренды)
+   2. PROMO CODES, PAYMENT & STRIPE
    ========================================================================== */
 
+export interface PromoValidationResult {
+    valid: boolean
+    code?: string
+    discountPercent?: number
+    error?: string
+}
+
+async function resolveActivePromoCode(rawCode?: string): Promise<{ code: string; discountPercent: number } | null> {
+    const normalized = rawCode?.trim().toUpperCase()
+    if (!normalized) return null
+
+    const promo = await prisma.promoCode.findUnique({
+        where: { code: normalized },
+    })
+
+    if (!promo || !promo.active || promo.discountPercent <= 0 || promo.discountPercent >= 100) {
+        return null
+    }
+
+    return {
+        code: promo.code,
+        discountPercent: promo.discountPercent,
+    }
+}
+
+export async function validatePromoCode(code: string): Promise<PromoValidationResult> {
+    const normalized = code.trim().toUpperCase()
+    if (!normalized) {
+        return { valid: false, error: "Please enter a promo code" }
+    }
+
+    const promo = await resolveActivePromoCode(normalized)
+    if (!promo) {
+        return { valid: false, error: "Invalid or expired promo code" }
+    }
+
+    return {
+        valid: true,
+        code: promo.code,
+        discountPercent: promo.discountPercent,
+    }
+}
+
 export interface DateValidationObject {
-    carId: string;
-    currentPUD: string;
-    currentDOD: string;
+    carId: string
+    currentPUD: string
+    currentDOD: string
+    pickUpLocation: string
+    dropOffLocation: string
+    promoCode?: string
 }
 
 export interface RentCarDTO {
-    carId: string;
-    paymentIntentId: string;
-    formData: PaymentFormValues;
+    carId: string
+    paymentIntentId: string
+    formData: PaymentFormValues
 }
 
 const DAY_IN_MS = 1000 * 60 * 60 * 24
@@ -7093,15 +8297,26 @@ function calculateRentalDays(pickUpISO: string, dropOffISO: string): number {
     return Math.max(1, diffDays)
 }
 
-async function validateDates({ carId, currentPUD, currentDOD }: DateValidationObject) {
-    const res = await fetchOk(`${API_URL}/rentals?carId=${carId}`)
-    const allRentals: NewRentalTransaction[] = await res.json()
+function calculatePricing(pricePerDay: number, days: number, discountPercent = 0) {
+    const subtotal = pricePerDay * days
+    const amountInCents = Math.round(subtotal * (1 - discountPercent / 100) * 100)
+    const totalPrice = amountInCents / 100
+    return { subtotal, amountInCents, totalPrice }
+}
 
+async function validateDates(
+    { carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation }: DateValidationObject,
+    options?: { allowPastPickUp?: boolean }
+) {
     const reqStart = new Date(currentPUD).getTime()
     const reqEnd = new Date(currentDOD).getTime()
     const now = Date.now()
 
-    if (reqStart < now) {
+    if (Number.isNaN(reqStart) || Number.isNaN(reqEnd)) {
+        throw new Error("Invalid rental dates")
+    }
+
+    if (!options?.allowPastPickUp && reqStart < now) {
         throw new Error("Pick-up date cannot be in the past")
     }
 
@@ -7109,26 +8324,48 @@ async function validateDates({ carId, currentPUD, currentDOD }: DateValidationOb
         throw new Error("Drop-off date must be after pick-up date")
     }
 
-    for (const rental of allRentals) {
-        if (rental.status === "cancelled") continue
+    const allRentals = await prisma.rental.findMany({
+        where: { carId, status: { not: "cancelled" } },
+        select: {
+            id: true,
+            status: true,
+            pickUpDate: true,
+            dropOffDate: true,
+            pickUpLocation: true,
+            dropOffLocation: true,
+        },
+    })
 
-        const bookedStart = new Date(rental.pickUpDate).getTime()
-        const bookedEnd = new Date(rental.dropOffDate).getTime()
+    const availability = checkCarAvailability({
+        reqStartMs: reqStart,
+        reqEndMs: reqEnd,
+        pickUpCity: pickUpLocation,
+        dropOffCity: dropOffLocation,
+        rentals: allRentals,
+    })
 
-        if (bookedStart <= reqEnd && bookedEnd >= reqStart) {
-            throw new Error("This car is already booked in this time")
-        }
+    if ("reason" in availability) {
+        throw new Error(availability.reason)
     }
 }
 
 export async function createPaymentIntent(dateValidationObject: DateValidationObject) {
+    await requireAuth()
     const car = await requireCar(dateValidationObject.carId)
-
     await validateDates(dateValidationObject)
 
+    const trimmedPromo = dateValidationObject.promoCode?.trim()
+    let promo: { code: string; discountPercent: number } | null = null
+
+    if (trimmedPromo) {
+        promo = await resolveActivePromoCode(trimmedPromo)
+        if (!promo) {
+            throw new Error("Invalid or expired promo code")
+        }
+    }
+
     const days = calculateRentalDays(dateValidationObject.currentPUD, dateValidationObject.currentDOD)
-    const totalPrice = car.pricePerDay * days
-    const amountInCents = totalPrice * 100
+    const { amountInCents } = calculatePricing(car.pricePerDay, days, promo?.discountPercent ?? 0)
 
     const paymentIntent = await stripe.paymentIntents.create({
         amount: amountInCents,
@@ -7137,7 +8374,11 @@ export async function createPaymentIntent(dateValidationObject: DateValidationOb
             carId: car.id,
             pickUpDate: dateValidationObject.currentPUD,
             dropOffDate: dateValidationObject.currentDOD,
+            pickUpLocation: dateValidationObject.pickUpLocation,
+            dropOffLocation: dateValidationObject.dropOffLocation,
             days: String(days),
+            promoCode: promo?.code ?? "",
+            discountPercent: String(promo?.discountPercent ?? 0),
         },
     })
 
@@ -7147,10 +8388,37 @@ export async function createPaymentIntent(dateValidationObject: DateValidationOb
 export async function rentCar(payInfo: RentCarDTO) {
     const { userId } = await requireAuth()
     const car = await requireCar(payInfo.carId)
+    const validatedData = paymentFormSchema.parse(payInfo.formData)
 
     const intentId = payInfo.paymentIntentId
-    const pickUpDate = `${payInfo.formData.pickUpDate}T${payInfo.formData.pickUpTime}`
-    const dropOffDate = `${payInfo.formData.dropOffDate}T${payInfo.formData.dropOffTime}`
+    const pickUpDate = `${validatedData.pickUpDate}T${validatedData.pickUpTime}`
+    const dropOffDate = `${validatedData.dropOffDate}T${validatedData.dropOffTime}`
+
+    // Повторная серверная проверка доступности и 48-часового буфера перегона
+    await validateDates(
+        {
+            carId: car.id,
+            currentPUD: pickUpDate,
+            currentDOD: dropOffDate,
+            pickUpLocation: validatedData.pickUpLocation,
+            dropOffLocation: validatedData.dropOffLocation,
+        },
+        { allowPastPickUp: true }
+    )
+
+    // Повторная серверная проверка промокода и перерасчёт суммы
+    const trimmedPromo = validatedData.promoCode?.trim()
+    let promo: { code: string; discountPercent: number } | null = null
+
+    if (trimmedPromo) {
+        promo = await resolveActivePromoCode(trimmedPromo)
+        if (!promo) {
+            throw new Error("Invalid or expired promo code")
+        }
+    }
+
+    const days = calculateRentalDays(pickUpDate, dropOffDate)
+    const { amountInCents, totalPrice } = calculatePricing(car.pricePerDay, days, promo?.discountPercent ?? 0)
 
     const currentPaymentIntent = await stripe.paymentIntents.retrieve(intentId)
 
@@ -7158,50 +8426,50 @@ export async function rentCar(payInfo: RentCarDTO) {
         currentPaymentIntent.status !== "succeeded" ||
         currentPaymentIntent.metadata.carId !== car.id ||
         currentPaymentIntent.metadata.pickUpDate !== pickUpDate ||
-        currentPaymentIntent.metadata.dropOffDate !== dropOffDate
+        currentPaymentIntent.metadata.dropOffDate !== dropOffDate ||
+        currentPaymentIntent.metadata.pickUpLocation !== validatedData.pickUpLocation ||
+        currentPaymentIntent.metadata.dropOffLocation !== validatedData.dropOffLocation ||
+        (currentPaymentIntent.metadata.promoCode || "") !== (promo?.code || "") ||
+        Number(currentPaymentIntent.metadata.discountPercent || 0) !== (promo?.discountPercent || 0) ||
+        currentPaymentIntent.amount !== amountInCents
     ) {
         throw new Error("Payment was declined")
     }
 
-    const days = calculateRentalDays(pickUpDate, dropOffDate)
-    const totalPrice = car.pricePerDay * days
-    const amountInCents = totalPrice * 100
+    await prisma.$transaction([
+        prisma.rental.create({
+            data: {
+                userId,
+                carId: car.id,
+                paymentIntentId: intentId,
+                totalPrice,
+                status: "succeeded",
+                clientName: validatedData.name,
+                clientPhone: validatedData.phone,
+                clientAddress: validatedData.address,
+                clientCity: validatedData.city,
+                pickUpLocation: validatedData.pickUpLocation,
+                pickUpDate,
+                dropOffLocation: validatedData.dropOffLocation,
+                dropOffDate,
+                promoCode: promo?.code ?? null,
+                discountPercent: promo?.discountPercent ?? null,
+                termsAccepted: true,
+            },
+        }),
+        prisma.user.update({
+            where: { id: userId },
+            data: {
+                marketingOptIn: Boolean(validatedData.marketing),
+            },
+        }),
+    ])
 
-    if (currentPaymentIntent.amount !== amountInCents) {
-        throw new Error("Payment was declined")
-    }
-
-    const validatedData = paymentFormSchema.parse(payInfo.formData)
-
-    const rentObject: NewRentalTransaction = {
-        userId,
-        carId: car.id,
-        paymentIntentId: intentId,
-        totalPrice,
-        status: "succeeded",
-        createdAt: new Date().toISOString(),
-
-        clientName: validatedData.name,
-        clientPhone: validatedData.phone,
-        clientAddress: validatedData.address,
-        clientCity: validatedData.city,
-
-        pickUpLocation: validatedData.pickUpLocation,
-        pickUpDate,
-        dropOffLocation: validatedData.dropOffLocation,
-        dropOffDate,
-    }
-
-    await fetchOk(`${API_URL}/rentals`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(rentObject),
-    })
+    revalidatePath("/profile")
 }
 
-
 /* ==========================================================================
-   3. BOOKING ACTIONS (Отмена аренды и возврат средств)
+   3. BOOKING ACTIONS
    ========================================================================== */
 
 export async function cancelBooking(rentalId: string) {
@@ -7218,29 +8486,23 @@ export async function cancelBooking(rentalId: string) {
         payment_intent: rental.paymentIntentId,
     })
 
-    // Если бронь продлевалась до начала аренды — возвращаем средства и за продление
     if (rental.extensionPaymentIntentId) {
         await stripe.refunds.create({
             payment_intent: rental.extensionPaymentIntentId,
         })
     }
 
-    await deleteRental(rentalId)
+    await prisma.rental.delete({
+        where: { id: rentalId },
+    })
     revalidatePath("/profile")
 }
-
-async function deleteRental(rentalId: string) {
-    await fetchOk(`${API_URL}/rentals/${rentalId}`, {
-        method: "DELETE",
-    })
-}
-
 
 const FIVE_HOURS_MS = 5 * 60 * 60 * 1000
 
 export interface ExtendBookingDTO {
-    rentalId: string;
-    newDropOffDate: string; // полный ISO: "YYYY-MM-DDTHH:mm"
+    rentalId: string
+    newDropOffDate: string
 }
 
 async function validateExtensionAndCalculate(rentalId: string, newDropOffDate: string) {
@@ -7255,38 +8517,47 @@ async function validateExtensionAndCalculate(rentalId: string, newDropOffDate: s
     const currentDropOffMs = new Date(rental.dropOffDate).getTime()
     const newDropOffMs = new Date(newDropOffDate).getTime()
 
-    // 1. Правило 5 часов до конца аренды
     if (currentDropOffMs - now < FIVE_HOURS_MS) {
         throw new Error("Rental can only be extended at least 5 hours before drop-off")
     }
 
-    // 2. Новая дата должна быть минимум на 1 сутки позже текущей
     const diffMs = newDropOffMs - currentDropOffMs
-    const extraDays = Math.round(diffMs / (1000 * 60 * 60 * 24))
+    const extraDays = Math.round(diffMs / DAY_IN_MS)
 
     if (extraDays < 1) {
         throw new Error("New drop-off date must be at least 1 day after current drop-off")
     }
 
-    // 3. Проверка пересечений с ДРУГИМИ бронями этой же машины
-    const res = await fetchOk(`${API_URL}/rentals?carId=${car.id}`, { cache: "no-store" })
-    const allCarRentals: (NewRentalTransaction & { id?: string })[] = await res.json()
+    const allCarRentals = await prisma.rental.findMany({
+        where: {
+            carId: car.id,
+            id: { not: rental.id },
+            status: { not: "cancelled" },
+        },
+        select: {
+            id: true,
+            status: true,
+            pickUpDate: true,
+            dropOffDate: true,
+            pickUpLocation: true,
+            dropOffLocation: true,
+        },
+    })
 
-    for (const other of allCarRentals) {
-        if (String(other.id) === String(rental.id) || other.status === "cancelled") {
-            continue
-        }
-        const bookedStart = new Date(other.pickUpDate).getTime()
-        const bookedEnd = new Date(other.dropOffDate).getTime()
+    // Проверяем и пересечение с другими бронями, и 48-часовой буфер до следующей аренды в другом городе
+    const availability = checkCarAvailability({
+        reqStartMs: currentDropOffMs,
+        reqEndMs: newDropOffMs,
+        dropOffCity: rental.dropOffLocation,
+        rentals: allCarRentals,
+        excludeRentalId: rental.id,
+    })
 
-        // Проверяем отрезок продления [currentDropOffMs, newDropOffMs]
-        if (bookedStart < newDropOffMs && bookedEnd > currentDropOffMs) {
-            throw new Error("This car is already booked by another customer for the selected dates")
-        }
+    if ("reason" in availability) {
+        throw new Error(availability.reason)
     }
 
     const extraPrice = extraDays * car.pricePerDay
-
     return { rental, car, extraDays, extraPrice }
 }
 
@@ -7294,7 +8565,7 @@ export async function createExtensionPaymentIntent({ rentalId, newDropOffDate }:
     const { rental, car, extraDays, extraPrice } = await validateExtensionAndCalculate(rentalId, newDropOffDate)
 
     const paymentIntent = await stripe.paymentIntents.create({
-        amount: extraPrice * 100,
+        amount: Math.round(extraPrice * 100),
         currency: "usd",
         metadata: {
             type: "rental_extension",
@@ -7321,23 +8592,19 @@ export async function extendBooking(rentalId: string, newDropOffDate: string, pa
         paymentIntent.status !== "succeeded" ||
         paymentIntent.metadata.rentalId !== String(rental.id) ||
         paymentIntent.metadata.newDropOffDate !== newDropOffDate ||
-        paymentIntent.amount !== extraPrice * 100
+        paymentIntent.amount !== Math.round(extraPrice * 100)
     ) {
         throw new Error("Extension payment verification failed")
     }
 
-    const updatedFields = {
-        dropOffDate: newDropOffDate,
-        totalPrice: rental.totalPrice + extraPrice,
-        // Сохраняем самую первую дату возврата в истории БД
-        originalDropOffDate: (rental as any).originalDropOffDate || rental.dropOffDate,
-        extensionPaymentIntentId: paymentIntentId,
-    }
-
-    await fetchOk(`${API_URL}/rentals/${rental.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updatedFields),
+    await prisma.rental.update({
+        where: { id: rentalId },
+        data: {
+            dropOffDate: newDropOffDate,
+            totalPrice: rental.totalPrice + extraPrice,
+            originalDropOffDate: rental.originalDropOffDate || rental.dropOffDate,
+            extensionPaymentIntentId: paymentIntentId,
+        },
     })
 
     revalidatePath(`/my-rentals/${rental.id}`)
@@ -9359,6 +10626,14 @@ export async function extendBooking(rentalId: string, newDropOffDate: string, pa
       "dropOffLocation": "Cologne",
       "dropOffDate": "2027-01-03T08:47",
       "id": 8
+    }
+  ],
+  "promoCodes": [
+    {
+      "id": "1",
+      "code": "MLR10",
+      "discountPercent": 10,
+      "active": true
     }
   ]
 }
