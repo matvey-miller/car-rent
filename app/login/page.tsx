@@ -1,5 +1,5 @@
 import { Suspense } from "react"
-import GoogleLoginButton from "../../components/profile/googleLoginButton"
+import AuthButtons from "../../components/profile/googleLoginButton"
 import Link from "next/link"
 import LoginErrorMessage from "../../components/auth/LoginErrorMessage"
 
@@ -22,12 +22,10 @@ export default function LoginPage() {
                     <LoginErrorMessage/>
                 </Suspense>
                 
-
                 <Suspense>
-                    <GoogleLoginButton/>
+                    <AuthButtons/>
                 </Suspense>
                 
-
                 <p className="mt-[24px] text-s-10 font-medium leading-[150%] tracking-[-0.02em] text-secondary-300">
                     By continuing you agree to our Terms & Condition and Privacy & Policy.
                 </p>
@@ -35,5 +33,3 @@ export default function LoginPage() {
         </div>
     )
 }
-
-

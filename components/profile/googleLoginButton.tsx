@@ -2,23 +2,32 @@
 import { signIn } from "next-auth/react"
 import { useSearchParams } from "next/navigation"
 
-export default function GoogleLoginButton() {
+export default function AuthButtons() {
     const searchParams = useSearchParams()
     const callbackUrl = searchParams.get("callbackUrl") || "/"
 
     return (
-        <button
-            type="button"
-            onClick={() => signIn('google', {callbackUrl : callbackUrl})}
-            className="btn gap-[12px] w-full h-[56px] rounded-[10px] border border-secondary-200 bg-white text-s-8 font-semibold tracking-[-0.02em] text-secondary-500 cursor-pointer"
-        >
-            <GoogleIcon />
-            Continue with Google
-        </button>
+        <div className="w-full flex flex-col gap-[16px]">
+            <button
+                type="button"
+                onClick={() => signIn('google', {callbackUrl : callbackUrl})}
+                className="btn flex items-center justify-center gap-[12px] w-full h-[56px] rounded-[10px] border border-secondary-200 bg-white text-s-8 font-semibold tracking-[-0.02em] text-secondary-500 cursor-pointer"
+            >
+                <GoogleIcon />
+                Continue with Google
+            </button>
+
+            <button
+                type="button"
+                onClick={() => signIn('credentials', {callbackUrl : callbackUrl})}
+                className="btn flex items-center justify-center w-full h-[56px] rounded-[10px] bg-[#3563E9] text-white text-s-8 font-semibold tracking-[-0.02em] cursor-pointer hover:bg-[#264bc2] transition-colors"
+            >
+                Continue as Guest
+            </button>
+        </div>
     )
 }
 
-// Логотип Google: 4 цвета бренда, поэтому цвета заданы прямо в SVG, а не через токены
 function GoogleIcon() {
     return (
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
