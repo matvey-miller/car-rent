@@ -1,5 +1,6 @@
 import NextAuth from "next-auth"
 import GoogleProvider from "next-auth/providers/google"
+import CredentialsProvider from "next-auth/providers/credentials"
 import { NextAuthOptions } from "next-auth"
 import { prisma } from "../../../../lib/prisma"
 
@@ -9,6 +10,22 @@ export const authOptions: NextAuthOptions = {
       clientId: process.env.GOOGLE_CLIENT_ID as string,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
     }),
+    CredentialsProvider({
+      name: "Guest",
+      credentials: {},
+      async authorize() {
+        // Ищем нашего тестового гостя в базе
+        const user = await prisma.user.findUnique({
+          where: { email: "guest@morent.com" },
+        })
+        
+        if (user) {
+          // Возвращаем данные, которые NextAuth запишет в токен
+          return { id: user.id, name: user.name, email: user.email, image: user.image }
+        }
+        return null
+      }
+    })
   ],
   pages: {
     signIn: "/login",
@@ -24,7 +41,7 @@ export const authOptions: NextAuthOptions = {
         if (!existing) {
           await prisma.user.create({
             data: {
-              name: user.name || "",
+              name: user.name || "Guest",
               email: user.email,
               image: user.image || null,
               phone: "",
