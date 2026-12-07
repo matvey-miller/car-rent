@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 import FilterSidebar from "../../components/filter/FilterSideBar"
+import FilterDrawer from "../../components/filter/FilterDrawer"
 import RentalDetailsSection from "../../components/rental-details/RentalDetailsSection"
 import CarCardsGrid from "../../components/car/CarCardsGrid"
 import ShowMoreSection from "../../components/ui/ShowMoreSection"
@@ -18,7 +19,8 @@ interface CategoryPageProps {
         category?: string;
         id?: string | string[];
         q?: string;
-        // Новые ключи из URL
+        puCity?: string;
+        doCity?: string;
         puDate?: string;
         puTime?: string;
         doDate?: string;
@@ -35,6 +37,10 @@ export default function CategoryPage({ searchParams }: CategoryPageProps) {
         <div className="flex max-w-[1440px] mx-auto w-full">
             <Suspense fallback={<FilterSidebarSkeleton />}>
                 <FilterSidebar />
+            </Suspense>
+
+            <Suspense fallback={null}>
+                <FilterDrawer />
             </Suspense>
 
             <div className="min-w-0 flex-1 flex flex-col gap-[32px] md:gap-[36px] p-[24px] md:p-[32px]">
@@ -61,7 +67,7 @@ async function CategoryCars({ searchParams }: CategoryPageProps) {
     const rawParams = await searchParams
     const {
         limit, type, capacity, maxPrice: maxPriceParam, category: categoryParam,
-        id, q, puDate, puTime, doDate, doTime
+        id, q, puCity: puCityParam, doCity: doCityParam, puDate, puTime, doDate, doTime
     } = rawParams
 
     const count = Math.max(Number(limit) || CARS_PER_PAGE, CARS_PER_PAGE)
@@ -70,22 +76,32 @@ async function CategoryCars({ searchParams }: CategoryPageProps) {
     const maxPrice = Number(maxPriceParam) > 0 ? Number(maxPriceParam) : undefined
     const category = categoryParam === "popular" || categoryParam === "recommended" ? categoryParam : undefined
     const ids = toArray(id)
-    const searchQuery = typeof q === 'string' ? q : Array.isArray(q) ? q[0] : undefined
 
-    const getStr = (val?: string | string[]) => typeof val === 'string' ? val : Array.isArray(val) ? val[0] : undefined;
+    const getStr = (val?: string | string[]) => typeof val === 'string' ? val : Array.isArray(val) ? val[0] : undefined
 
-    const puD = getStr(puDate);
-    const puT = getStr(puTime);
-    const doD = getStr(doDate);
-    const doT = getStr(doTime);
+    const searchQuery = getStr(q)
+    const puCity = getStr(puCityParam)
+    const doCity = getStr(doCityParam)
+    const puD = getStr(puDate)
+    const puT = getStr(puTime)
+    const doD = getStr(doDate)
+    const doT = getStr(doTime)
 
-    // 1. Формируем dateRange с гарантированно строковыми значениями
     const dateRange = (puD && puT && doD && doT)
         ? { start: `${puD}T${puT}`, end: `${doD}T${doT}` }
-        : undefined;
+        : undefined
 
-    // 2. Передаем dateRange в функцию
-    const { cars, total } = await getCarsPage(count, { types, capacities, maxPrice, category, ids, q: searchQuery, dateRange })
+    const { cars, total } = await getCarsPage(count, {
+        types,
+        capacities,
+        maxPrice,
+        category,
+        ids,
+        q: searchQuery,
+        puCity,
+        doCity,
+        dateRange,
+    })
 
     // Автоматически переносим все текущие параметры из URL и обновляем только limit
     const nextParams = new URLSearchParams()
@@ -96,10 +112,7 @@ async function CategoryCars({ searchParams }: CategoryPageProps) {
 
     return (
         <>
-        
             <CarCardsGrid cars={cars} />
-        
-            
 
             <ShowMoreSection
                 href={cars.length < total ? categoryUrl(nextParams) : undefined}

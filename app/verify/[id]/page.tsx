@@ -3,9 +3,10 @@ import InvalidContract from "../../../components/verify/InvalidContract"
 import { Suspense } from "react"
 import { connection } from "next/server"
 import { RentalTransaction } from "../../../data/rentals"
-import { generateContractSignature, getRentalForContractVerifying, requireCar } from "../../../lib/api"
+import { generateContractSignature, getRentalForContractVerifying } from "../../../lib/api"
 import ContractUnavailable from "../../../components/verify/ContractUnavailable"
 import VerifySkeleton from "../../../components/skeleton/VerifySkeleton"
+import {requireCar} from "../../../lib/requires"
 
 interface VerifyPageProps {
     params: Promise<{ id: string }>;

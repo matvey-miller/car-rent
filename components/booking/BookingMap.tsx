@@ -29,17 +29,7 @@ export default function BookingMap({ pickUp, dropOff }: BookingMapProps) {
     const DOCoords = CITY_COORDINATES[dropOff.location]
     const isSameCity = pickUp.location === dropOff.location
 
-    function getBounds(): [[number, number], [number, number]] {
-        const minPoint: [number, number] = [
-            Math.min(PUCoords[0], DOCoords[0]),
-            Math.min(PUCoords[1], DOCoords[1]),
-        ]
-        const maxPoint: [number, number] = [
-            Math.max(PUCoords[0], DOCoords[0]),
-            Math.max(PUCoords[1], DOCoords[1]),
-        ]
-        return [minPoint, maxPoint]
-    }
+    
 
     // Зум камеры с паузой: пока оверлей растворяется, зум ещё не начался
     function playCamera(map: mapboxgl.Map) {
@@ -49,7 +39,7 @@ export default function BookingMap({ pickUp, dropOff }: BookingMapProps) {
             if (isSameCity) {
                 map.flyTo({ center: PUCoords, zoom: 10, duration: CAMERA_DURATION_MS })
             } else {
-                map.fitBounds(getBounds(), { padding: 48, duration: CAMERA_DURATION_MS })
+                map.fitBounds(getBounds(PUCoords, DOCoords), { padding: 48, duration: CAMERA_DURATION_MS })
             }
         }, CAMERA_DELAY_MS)
     }
@@ -226,3 +216,15 @@ function PointField({ label, value }: { label: string; value: string }) {
         </div>
     )
 }
+
+export function getBounds(PUCoords: [number, number], DOCoords: [number, number]): [[number, number], [number, number]] {
+        const minPoint: [number, number] = [
+            Math.min(PUCoords[0], DOCoords[0]),
+            Math.min(PUCoords[1], DOCoords[1]),
+        ]
+        const maxPoint: [number, number] = [
+            Math.max(PUCoords[0], DOCoords[0]),
+            Math.max(PUCoords[1], DOCoords[1]),
+        ]
+        return [minPoint, maxPoint]
+    }

@@ -1,168 +1,393 @@
 'use server'
 
+import { getServerSession } from "next-auth"
 import { revalidatePath } from "next/cache"
 import Stripe from "stripe"
+import { authOptions } from "../app/api/auth/[...nextauth]/route"
+import type { BookingStatus } from "../data/booking"
+import type { RentalNotification } from "../data/rentals"
 import type { PaymentFormValues } from "./validations/payment"
 import { paymentFormSchema } from "./validations/payment"
-import { getRental, requireAuth, requireCar } from "./api"
+import { getRental } from "./api"
 import { getUserData } from "./user"
 import { prisma } from "./prisma"
+import { checkCarAvailability } from "./booking-availability"
+import { calculateTimeState, getLiveStatus } from "./booking-time"
+import {requireAuth, requireCar} from "./requires"
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string)
 
 /* ==========================================================================
-   1. REVIEWS & HISTORY
+   1. REVIEWS, HISTORY & NOTIFICATIONS
    ========================================================================== */
 
 export async function postReview(carId: string, rating: number, comment: string): Promise<void> {
-  const { name, avatar } = await requireAuth()
+    const { name, avatar } = await requireAuth()
 
-  await prisma.review.create({
-    data: {
-      carId,
-      userName: name || "Verified Customer",
-      userAvatar: avatar || "/users/default.svg",
-      userRole: "Verified Customer",
-      rating,
-      comment,
-      date: new Date().toISOString().slice(0, 10),
-    },
-  })
+    await prisma.review.create({
+        data: {
+            carId,
+            userName: name || "Verified Customer",
+            userAvatar: avatar || "/users/default.svg",
+            userRole: "Verified Customer",
+            rating,
+            comment,
+            date: new Date().toISOString().slice(0, 10),
+        },
+    })
 }
 
 export async function saveRecentCar(carId: string): Promise<void> {
-  const userData = await getUserData()
-  if (!userData) return
+    const userData = await getUserData()
+    if (!userData) return
 
-  const currentRecent: string[] = userData.recentCars || []
-  const newRecent = [carId, ...currentRecent.filter((id) => id !== carId)].slice(0, 10)
+    const currentRecent: string[] = userData.recentCars || []
+    const newRecent = [carId, ...currentRecent.filter((id) => id !== carId)].slice(0, 10)
 
-  await prisma.user.update({
-    where: { id: userData.id },
-    data: { recentCars: newRecent },
-  })
+    await prisma.user.update({
+        where: { id: userData.id },
+        data: { recentCars: newRecent },
+    })
+}
+
+export interface RentalNotificationsResponse {
+    authenticated: boolean
+    notifications: RentalNotification[]
+}
+
+function formatShortDate(isoDate: string): string {
+    const date = new Date(isoDate)
+    if (Number.isNaN(date.getTime())) return isoDate
+    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+}
+
+export async function getRentalNotifications(): Promise<RentalNotificationsResponse> {
+    const session = await getServerSession(authOptions)
+    const userId = (session as any)?.user?.id
+
+    if (!userId) {
+        return { authenticated: false, notifications: [] }
+    }
+
+    const rentals = await prisma.rental.findMany({
+        where: {
+            userId: String(userId),
+            status: { not: "cancelled" },
+        },
+        include: {
+            car: true,
+        },
+    })
+
+    const now = Date.now()
+
+    const candidates: Array<{
+        notification: RentalNotification
+        priority: number
+        sortKey: number
+    }> = []
+
+    for (const rental of rentals) {
+        const serverStatus: BookingStatus =
+            rental.status === "overdue"
+                ? "overdue"
+                : rental.status === "cancelled"
+                    ? "cancelled"
+                    : "active"
+
+        const liveStatus = getLiveStatus(rental.pickUpDate, rental.dropOffDate, serverStatus)
+
+        // Исключаем завершённые и отменённые аренды
+        if (liveStatus === "completed" || liveStatus === "cancelled") {
+            continue
+        }
+
+        const pickUpMs = new Date(rental.pickUpDate).getTime()
+        const dropOffMs = new Date(rental.dropOffDate).getTime()
+        const timeState = calculateTimeState(
+            rental.pickUpDate,
+            rental.dropOffDate,
+            liveStatus,
+            rental.car.pricePerDay
+        )
+
+        const timeText =
+            liveStatus === "overdue"
+                ? timeState.lateTime
+                    ? `Overdue (${timeState.lateTime})`
+                    : "Overdue"
+                : timeState.timeLabel
+
+        // Сортировка по срочности:
+        // 0: overdue и active — по возрастанию времени до dropOffDate (просроченные и скорые возвраты сверху)
+        // 1: upcoming — по возрастанию времени до pickUpDate (дальние старты в самом низу)
+        const isUrgentGroup = liveStatus === "overdue" || liveStatus === "active"
+        const priority = isUrgentGroup ? 0 : 1
+        const sortKey = isUrgentGroup ? dropOffMs - now : pickUpMs - now
+
+        candidates.push({
+            priority,
+            sortKey,
+            notification: {
+                id: rental.id,
+                carName: rental.car.name,
+                carType: rental.car.type,
+                carImage: `/${rental.car.image.replace(/^\//, "")}`,
+                status: liveStatus,
+                timeText,
+                dateRange: `${formatShortDate(rental.pickUpDate)} – ${formatShortDate(rental.dropOffDate)}`,
+            },
+        })
+    }
+
+    candidates.sort((a, b) => a.priority - b.priority || a.sortKey - b.sortKey)
+
+    return {
+        authenticated: true,
+        notifications: candidates.map((item) => item.notification),
+    }
 }
 
 /* ==========================================================================
-   2. PAYMENT & STRIPE
+   2. PROMO CODES, PAYMENT & STRIPE
    ========================================================================== */
 
+export interface PromoValidationResult {
+    valid: boolean
+    code?: string
+    discountPercent?: number
+    error?: string
+}
+
+async function resolveActivePromoCode(rawCode?: string): Promise<{ code: string; discountPercent: number } | null> {
+    const normalized = rawCode?.trim().toUpperCase()
+    if (!normalized) return null
+
+    const promo = await prisma.promoCode.findUnique({
+        where: { code: normalized },
+    })
+
+    if (!promo || !promo.active || promo.discountPercent <= 0 || promo.discountPercent >= 100) {
+        return null
+    }
+
+    return {
+        code: promo.code,
+        discountPercent: promo.discountPercent,
+    }
+}
+
+export async function validatePromoCode(code: string): Promise<PromoValidationResult> {
+    const normalized = code.trim().toUpperCase()
+    if (!normalized) {
+        return { valid: false, error: "Please enter a promo code" }
+    }
+
+    const promo = await resolveActivePromoCode(normalized)
+    if (!promo) {
+        return { valid: false, error: "Invalid or expired promo code" }
+    }
+
+    return {
+        valid: true,
+        code: promo.code,
+        discountPercent: promo.discountPercent,
+    }
+}
+
 export interface DateValidationObject {
-  carId: string
-  currentPUD: string
-  currentDOD: string
+    carId: string
+    currentPUD: string
+    currentDOD: string
+    pickUpLocation: string
+    dropOffLocation: string
+    promoCode?: string
 }
 
 export interface RentCarDTO {
-  carId: string
-  paymentIntentId: string
-  formData: PaymentFormValues
+    carId: string
+    paymentIntentId: string
+    formData: PaymentFormValues
 }
 
 const DAY_IN_MS = 1000 * 60 * 60 * 24
 
 function calculateRentalDays(pickUpISO: string, dropOffISO: string): number {
-  const startMs = new Date(pickUpISO).getTime()
-  const endMs = new Date(dropOffISO).getTime()
-  const diffDays = Math.ceil((endMs - startMs) / DAY_IN_MS)
-  return Math.max(1, diffDays)
+    const startMs = new Date(pickUpISO).getTime()
+    const endMs = new Date(dropOffISO).getTime()
+    const diffDays = Math.ceil((endMs - startMs) / DAY_IN_MS)
+    return Math.max(1, diffDays)
 }
 
-async function validateDates({ carId, currentPUD, currentDOD }: DateValidationObject) {
-  const allRentals = await prisma.rental.findMany({
-    where: { carId, status: { not: "cancelled" } },
-  })
+function calculatePricing(pricePerDay: number, days: number, discountPercent = 0) {
+    const subtotal = pricePerDay * days
+    const amountInCents = Math.round(subtotal * (1 - discountPercent / 100) * 100)
+    const totalPrice = amountInCents / 100
+    return { subtotal, amountInCents, totalPrice }
+}
 
-  const reqStart = new Date(currentPUD).getTime()
-  const reqEnd = new Date(currentDOD).getTime()
-  const now = Date.now()
+async function validateDates(
+    { carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation }: DateValidationObject,
+    options?: { allowPastPickUp?: boolean }
+) {
+    const reqStart = new Date(currentPUD).getTime()
+    const reqEnd = new Date(currentDOD).getTime()
+    const now = Date.now()
 
-  if (reqStart < now) {
-    throw new Error("Pick-up date cannot be in the past")
-  }
-
-  if (reqEnd <= reqStart) {
-    throw new Error("Drop-off date must be after pick-up date")
-  }
-
-  for (const rental of allRentals) {
-    const bookedStart = new Date(rental.pickUpDate).getTime()
-    const bookedEnd = new Date(rental.dropOffDate).getTime()
-
-    if (bookedStart <= reqEnd && bookedEnd >= reqStart) {
-      throw new Error("This car is already booked in this time")
+    if (Number.isNaN(reqStart) || Number.isNaN(reqEnd)) {
+        throw new Error("Invalid rental dates")
     }
-  }
+
+    if (!options?.allowPastPickUp && reqStart < now) {
+        throw new Error("Pick-up date cannot be in the past")
+    }
+
+    if (reqEnd <= reqStart) {
+        throw new Error("Drop-off date must be after pick-up date")
+    }
+
+    const allRentals = await prisma.rental.findMany({
+        where: { carId, status: { not: "cancelled" } },
+        select: {
+            id: true,
+            status: true,
+            pickUpDate: true,
+            dropOffDate: true,
+            pickUpLocation: true,
+            dropOffLocation: true,
+        },
+    })
+
+    const availability = checkCarAvailability({
+        reqStartMs: reqStart,
+        reqEndMs: reqEnd,
+        pickUpCity: pickUpLocation,
+        dropOffCity: dropOffLocation,
+        rentals: allRentals,
+    })
+
+    if ("reason" in availability) {
+        throw new Error(availability.reason)
+    }
 }
 
 export async function createPaymentIntent(dateValidationObject: DateValidationObject) {
-  const car = await requireCar(dateValidationObject.carId)
-  await validateDates(dateValidationObject)
+    await requireAuth()
+    const car = await requireCar(dateValidationObject.carId)
+    await validateDates(dateValidationObject)
 
-  const days = calculateRentalDays(dateValidationObject.currentPUD, dateValidationObject.currentDOD)
-  const totalPrice = car.pricePerDay * days
-  const amountInCents = Math.round(totalPrice * 100)
+    const trimmedPromo = dateValidationObject.promoCode?.trim()
+    let promo: { code: string; discountPercent: number } | null = null
 
-  const paymentIntent = await stripe.paymentIntents.create({
-    amount: amountInCents,
-    currency: "usd",
-    metadata: {
-      carId: car.id,
-      pickUpDate: dateValidationObject.currentPUD,
-      dropOffDate: dateValidationObject.currentDOD,
-      days: String(days),
-    },
-  })
+    if (trimmedPromo) {
+        promo = await resolveActivePromoCode(trimmedPromo)
+        if (!promo) {
+            throw new Error("Invalid or expired promo code")
+        }
+    }
 
-  return paymentIntent.client_secret
+    const days = calculateRentalDays(dateValidationObject.currentPUD, dateValidationObject.currentDOD)
+    const { amountInCents } = calculatePricing(car.pricePerDay, days, promo?.discountPercent ?? 0)
+
+    const paymentIntent = await stripe.paymentIntents.create({
+        amount: amountInCents,
+        currency: "usd",
+        metadata: {
+            carId: car.id,
+            pickUpDate: dateValidationObject.currentPUD,
+            dropOffDate: dateValidationObject.currentDOD,
+            pickUpLocation: dateValidationObject.pickUpLocation,
+            dropOffLocation: dateValidationObject.dropOffLocation,
+            days: String(days),
+            promoCode: promo?.code ?? "",
+            discountPercent: String(promo?.discountPercent ?? 0),
+        },
+    })
+
+    return paymentIntent.client_secret
 }
 
 export async function rentCar(payInfo: RentCarDTO) {
-  const { userId } = await requireAuth()
-  const car = await requireCar(payInfo.carId)
+    const { userId } = await requireAuth()
+    const car = await requireCar(payInfo.carId)
+    const validatedData = paymentFormSchema.parse(payInfo.formData)
 
-  const intentId = payInfo.paymentIntentId
-  const pickUpDate = `${payInfo.formData.pickUpDate}T${payInfo.formData.pickUpTime}`
-  const dropOffDate = `${payInfo.formData.dropOffDate}T${payInfo.formData.dropOffTime}`
+    const intentId = payInfo.paymentIntentId
+    const pickUpDate = `${validatedData.pickUpDate}T${validatedData.pickUpTime}`
+    const dropOffDate = `${validatedData.dropOffDate}T${validatedData.dropOffTime}`
 
-  const currentPaymentIntent = await stripe.paymentIntents.retrieve(intentId)
+    // Повторная серверная проверка доступности и 48-часового буфера перегона
+    await validateDates(
+        {
+            carId: car.id,
+            currentPUD: pickUpDate,
+            currentDOD: dropOffDate,
+            pickUpLocation: validatedData.pickUpLocation,
+            dropOffLocation: validatedData.dropOffLocation,
+        },
+        { allowPastPickUp: true }
+    )
 
-  if (
-    currentPaymentIntent.status !== "succeeded" ||
-    currentPaymentIntent.metadata.carId !== car.id ||
-    currentPaymentIntent.metadata.pickUpDate !== pickUpDate ||
-    currentPaymentIntent.metadata.dropOffDate !== dropOffDate
-  ) {
-    throw new Error("Payment was declined")
-  }
+    // Повторная серверная проверка промокода и перерасчёт суммы
+    const trimmedPromo = validatedData.promoCode?.trim()
+    let promo: { code: string; discountPercent: number } | null = null
 
-  const days = calculateRentalDays(pickUpDate, dropOffDate)
-  const totalPrice = car.pricePerDay * days
-  const amountInCents = Math.round(totalPrice * 100)
+    if (trimmedPromo) {
+        promo = await resolveActivePromoCode(trimmedPromo)
+        if (!promo) {
+            throw new Error("Invalid or expired promo code")
+        }
+    }
 
-  if (currentPaymentIntent.amount !== amountInCents) {
-    throw new Error("Payment was declined")
-  }
+    const days = calculateRentalDays(pickUpDate, dropOffDate)
+    const { amountInCents, totalPrice } = calculatePricing(car.pricePerDay, days, promo?.discountPercent ?? 0)
 
-  const validatedData = paymentFormSchema.parse(payInfo.formData)
+    const currentPaymentIntent = await stripe.paymentIntents.retrieve(intentId)
 
-  await prisma.rental.create({
-    data: {
-      userId,
-      carId: car.id,
-      paymentIntentId: intentId,
-      totalPrice,
-      status: "succeeded",
-      clientName: validatedData.name,
-      clientPhone: validatedData.phone,
-      clientAddress: validatedData.address,
-      clientCity: validatedData.city,
-      pickUpLocation: validatedData.pickUpLocation,
-      pickUpDate,
-      dropOffLocation: validatedData.dropOffLocation,
-      dropOffDate,
-    },
-  })
+    if (
+        currentPaymentIntent.status !== "succeeded" ||
+        currentPaymentIntent.metadata.carId !== car.id ||
+        currentPaymentIntent.metadata.pickUpDate !== pickUpDate ||
+        currentPaymentIntent.metadata.dropOffDate !== dropOffDate ||
+        currentPaymentIntent.metadata.pickUpLocation !== validatedData.pickUpLocation ||
+        currentPaymentIntent.metadata.dropOffLocation !== validatedData.dropOffLocation ||
+        (currentPaymentIntent.metadata.promoCode || "") !== (promo?.code || "") ||
+        Number(currentPaymentIntent.metadata.discountPercent || 0) !== (promo?.discountPercent || 0) ||
+        currentPaymentIntent.amount !== amountInCents
+    ) {
+        throw new Error("Payment was declined")
+    }
+
+    await prisma.$transaction([
+        prisma.rental.create({
+            data: {
+                userId,
+                carId: car.id,
+                paymentIntentId: intentId,
+                totalPrice,
+                status: "succeeded",
+                clientName: validatedData.name,
+                clientPhone: validatedData.phone,
+                clientAddress: validatedData.address,
+                clientCity: validatedData.city,
+                pickUpLocation: validatedData.pickUpLocation,
+                pickUpDate,
+                dropOffLocation: validatedData.dropOffLocation,
+                dropOffDate,
+                promoCode: promo?.code ?? null,
+                discountPercent: promo?.discountPercent ?? null,
+                termsAccepted: true,
+            },
+        }),
+        prisma.user.update({
+            where: { id: userId },
+            data: {
+                marketingOptIn: Boolean(validatedData.marketing),
+            },
+        }),
+    ])
+
+    revalidatePath("/profile")
 }
 
 /* ==========================================================================
@@ -170,128 +395,140 @@ export async function rentCar(payInfo: RentCarDTO) {
    ========================================================================== */
 
 export async function cancelBooking(rentalId: string) {
-  const rental = await getRental(rentalId)
+    const rental = await getRental(rentalId)
 
-  const now = Date.now()
-  const pickUpTime = new Date(rental.pickUpDate).getTime()
+    const now = Date.now()
+    const pickUpTime = new Date(rental.pickUpDate).getTime()
 
-  if (now >= pickUpTime) {
-    throw new Error("Cannot cancel a booking that has already started")
-  }
+    if (now >= pickUpTime) {
+        throw new Error("Cannot cancel a booking that has already started")
+    }
 
-  await stripe.refunds.create({
-    payment_intent: rental.paymentIntentId,
-  })
-
-  if (rental.extensionPaymentIntentId) {
     await stripe.refunds.create({
-      payment_intent: rental.extensionPaymentIntentId,
+        payment_intent: rental.paymentIntentId,
     })
-  }
 
-  await prisma.rental.delete({
-    where: { id: rentalId },
-  })
-  revalidatePath("/profile")
+    if (rental.extensionPaymentIntentId) {
+        await stripe.refunds.create({
+            payment_intent: rental.extensionPaymentIntentId,
+        })
+    }
+
+    await prisma.rental.delete({
+        where: { id: rentalId },
+    })
+    revalidatePath("/profile")
 }
 
 const FIVE_HOURS_MS = 5 * 60 * 60 * 1000
 
 export interface ExtendBookingDTO {
-  rentalId: string
-  newDropOffDate: string
+    rentalId: string
+    newDropOffDate: string
 }
 
 async function validateExtensionAndCalculate(rentalId: string, newDropOffDate: string) {
-  const rental = await getRental(rentalId)
-  const car = await requireCar(rental.carId)
+    const rental = await getRental(rentalId)
+    const car = await requireCar(rental.carId)
 
-  if (rental.status === "cancelled") {
-    throw new Error("Cannot extend a cancelled booking")
-  }
-
-  const now = Date.now()
-  const currentDropOffMs = new Date(rental.dropOffDate).getTime()
-  const newDropOffMs = new Date(newDropOffDate).getTime()
-
-  if (currentDropOffMs - now < FIVE_HOURS_MS) {
-    throw new Error("Rental can only be extended at least 5 hours before drop-off")
-  }
-
-  const diffMs = newDropOffMs - currentDropOffMs
-  const extraDays = Math.round(diffMs / (1000 * 60 * 60 * 24))
-
-  if (extraDays < 1) {
-    throw new Error("New drop-off date must be at least 1 day after current drop-off")
-  }
-
-  const allCarRentals = await prisma.rental.findMany({
-    where: {
-      carId: car.id,
-      id: { not: rental.id },
-      status: { not: "cancelled" },
-    },
-  })
-
-  for (const other of allCarRentals) {
-    const bookedStart = new Date(other.pickUpDate).getTime()
-    const bookedEnd = new Date(other.dropOffDate).getTime()
-
-    if (bookedStart < newDropOffMs && bookedEnd > currentDropOffMs) {
-      throw new Error("This car is already booked by another customer for the selected dates")
+    if (rental.status === "cancelled") {
+        throw new Error("Cannot extend a cancelled booking")
     }
-  }
 
-  const extraPrice = extraDays * car.pricePerDay
-  return { rental, car, extraDays, extraPrice }
+    const now = Date.now()
+    const currentDropOffMs = new Date(rental.dropOffDate).getTime()
+    const newDropOffMs = new Date(newDropOffDate).getTime()
+
+    if (currentDropOffMs - now < FIVE_HOURS_MS) {
+        throw new Error("Rental can only be extended at least 5 hours before drop-off")
+    }
+
+    const diffMs = newDropOffMs - currentDropOffMs
+    const extraDays = Math.round(diffMs / DAY_IN_MS)
+
+    if (extraDays < 1) {
+        throw new Error("New drop-off date must be at least 1 day after current drop-off")
+    }
+
+    const allCarRentals = await prisma.rental.findMany({
+        where: {
+            carId: car.id,
+            id: { not: rental.id },
+            status: { not: "cancelled" },
+        },
+        select: {
+            id: true,
+            status: true,
+            pickUpDate: true,
+            dropOffDate: true,
+            pickUpLocation: true,
+            dropOffLocation: true,
+        },
+    })
+
+    // Проверяем и пересечение с другими бронями, и 48-часовой буфер до следующей аренды в другом городе
+    const availability = checkCarAvailability({
+        reqStartMs: currentDropOffMs,
+        reqEndMs: newDropOffMs,
+        dropOffCity: rental.dropOffLocation,
+        rentals: allCarRentals,
+        excludeRentalId: rental.id,
+    })
+
+    if ("reason" in availability) {
+        throw new Error(availability.reason)
+    }
+
+    const extraPrice = extraDays * car.pricePerDay
+    return { rental, car, extraDays, extraPrice }
 }
 
 export async function createExtensionPaymentIntent({ rentalId, newDropOffDate }: ExtendBookingDTO) {
-  const { rental, car, extraDays, extraPrice } = await validateExtensionAndCalculate(rentalId, newDropOffDate)
+    const { rental, car, extraDays, extraPrice } = await validateExtensionAndCalculate(rentalId, newDropOffDate)
 
-  const paymentIntent = await stripe.paymentIntents.create({
-    amount: Math.round(extraPrice * 100),
-    currency: "usd",
-    metadata: {
-      type: "rental_extension",
-      rentalId: String(rental.id),
-      carId: car.id,
-      newDropOffDate,
-      extraDays: String(extraDays),
-    },
-  })
+    const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(extraPrice * 100),
+        currency: "usd",
+        metadata: {
+            type: "rental_extension",
+            rentalId: String(rental.id),
+            carId: car.id,
+            newDropOffDate,
+            extraDays: String(extraDays),
+        },
+    })
 
-  return {
-    clientSecret: paymentIntent.client_secret,
-    extraDays,
-    extraPrice,
-  }
+    return {
+        clientSecret: paymentIntent.client_secret,
+        extraDays,
+        extraPrice,
+    }
 }
 
 export async function extendBooking(rentalId: string, newDropOffDate: string, paymentIntentId: string) {
-  const { rental, extraPrice } = await validateExtensionAndCalculate(rentalId, newDropOffDate)
+    const { rental, extraPrice } = await validateExtensionAndCalculate(rentalId, newDropOffDate)
 
-  const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId)
+    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId)
 
-  if (
-    paymentIntent.status !== "succeeded" ||
-    paymentIntent.metadata.rentalId !== String(rental.id) ||
-    paymentIntent.metadata.newDropOffDate !== newDropOffDate ||
-    paymentIntent.amount !== Math.round(extraPrice * 100)
-  ) {
-    throw new Error("Extension payment verification failed")
-  }
+    if (
+        paymentIntent.status !== "succeeded" ||
+        paymentIntent.metadata.rentalId !== String(rental.id) ||
+        paymentIntent.metadata.newDropOffDate !== newDropOffDate ||
+        paymentIntent.amount !== Math.round(extraPrice * 100)
+    ) {
+        throw new Error("Extension payment verification failed")
+    }
 
-  await prisma.rental.update({
-    where: { id: rentalId },
-    data: {
-      dropOffDate: newDropOffDate,
-      totalPrice: rental.totalPrice + extraPrice,
-      originalDropOffDate: rental.originalDropOffDate || rental.dropOffDate,
-      extensionPaymentIntentId: paymentIntentId,
-    },
-  })
+    await prisma.rental.update({
+        where: { id: rentalId },
+        data: {
+            dropOffDate: newDropOffDate,
+            totalPrice: rental.totalPrice + extraPrice,
+            originalDropOffDate: rental.originalDropOffDate || rental.dropOffDate,
+            extensionPaymentIntentId: paymentIntentId,
+        },
+    })
 
-  revalidatePath(`/my-rentals/${rental.id}`)
-  revalidatePath("/profile")
+    revalidatePath(`/my-rentals/${rental.id}`)
+    revalidatePath("/profile")
 }

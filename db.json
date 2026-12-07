@@ -495,5 +495,13 @@
       "dropOffDate": "2027-01-03T08:47",
       "id": 8
     }
+  ],
+  "promoCodes": [
+    {
+      "id": "1",
+      "code": "MLR10",
+      "discountPercent": 10,
+      "active": true
+    }
   ]
 }
