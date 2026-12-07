@@ -32,7 +32,7 @@
    ========================================================================== */
 
 :root {
-  --bg-color: #F6F7F9;
+  --bg-color: #f3f5f8;
 
   --primary-900: #0A196F;
   --primary-800: #102587;
@@ -91,7 +91,7 @@
   --breakpoint-2xl: 90rem;
   /* 1440 = макет Figma */
 
-  --color-bg-color: #F6F7F9;
+  --color-bg-color: #F3F5F8;
 
   --color-primary-900: #0A196F;
   --color-primary-800: #102587;
@@ -212,6 +212,10 @@
 
 /* --- Контейнер страницы ---
    1376 = 1312 контента + 2 * 32 padding. На 1440 поля = 64px, как в Figma */
+
+body {
+  background-color: var(--bg-color);
+}
 
 .page-container {
   width: 100%;
