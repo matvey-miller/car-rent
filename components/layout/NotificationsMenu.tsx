@@ -102,14 +102,9 @@ export default function NotificationsMenu() {
                 aria-label="Notifications"
                 aria-expanded={isOpen}
                 aria-haspopup="dialog"
-                className="icon-btn block h-[40px] w-[40px] md:h-[44px] md:w-[44px] shrink-0 cursor-pointer"
+                className="icon-btn header-icon-btn"
             >
-                <img
-                    src="/header/Notification.svg"
-                    alt=""
-                    aria-hidden="true"
-                    className="w-full h-full pointer-events-none"
-                />
+                <img src="/header/Notification.svg" alt="" aria-hidden="true" />
             </button>
 
             <AnimatePresence>
@@ -240,11 +235,10 @@ export default function NotificationsMenu() {
 
                                                 <div className="flex items-center justify-between gap-[8px]">
                                                     <span
-                                                        className={`truncate text-s-10 font-semibold ${
-                                                            item.status === "overdue"
+                                                        className={`truncate text-s-10 font-semibold ${item.status === "overdue"
                                                                 ? "text-[#FF4423]"
                                                                 : "text-secondary-400"
-                                                        }`}
+                                                            }`}
                                                     >
                                                         {item.timeText}
                                                     </span>
