@@ -3,12 +3,11 @@ import Link from "next/link"
 import { useSession } from "next-auth/react"
 import { usePathname } from "next/navigation"
 import SearchBar from "./SearchBar"
-import { Suspense, useRef, useState } from "react"
+import { Suspense, useEffect, useRef, useState } from "react"
 import { useCatalogTransition} from "../filter/CatalogPendidngProvider"
 import TopProgressBar from "../ui/TopProgressBar"
 import { SearchBarSkeleton } from "../skeleton/SearchBarSkeleton"
 import NotificationsMenu from "./NotificationsMenu"
-import { useEffect } from "react"
 
 export default function Header() {
     const isCompact = useCompactHeader()

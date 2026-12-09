@@ -33,7 +33,7 @@ The content is organized as follows:
 <notes>
 - Some files may have been excluded based on .gitignore rules and Repomix's configuration
 - Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
-- Only files matching these patterns are included: app/layout.tsx, app/globals.css, components/layout/**, components/filter/FilterDrawer.tsx, components/filter/CatalogPendidngProvider.tsx
+- Only files matching these patterns are included: components/layout/Header.tsx, components/ui/TopProgressBar.tsx, components/filter/CatalogPendingArea.tsx, app/globals.css
 - Files matching patterns in .gitignore are excluded
 - Files matching default ignore patterns are excluded
 - Code comments have been removed from supported file types
@@ -45,627 +45,51 @@ The content is organized as follows:
 <directory_structure>
 app/
   globals.css
-  layout.tsx
 components/
   filter/
-    CatalogPendidngProvider.tsx
-    FilterDrawer.tsx
+    CatalogPendingArea.tsx
   layout/
-    Footer.tsx
     Header.tsx
-    NotificationsMenu.tsx
+  ui/
+    TopProgressBar.tsx
 </directory_structure>
 
 <files>
 This section contains the contents of the repository's files.
 
-<file path="components/filter/FilterDrawer.tsx">
+<file path="components/filter/CatalogPendingArea.tsx">
 'use client'
 
-import { useEffect } from "react"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
-import { X } from "lucide-react"
-import { typeFilters, capacityFilters } from "../../data/filters"
-import FilterSection from "./FilterSection"
-import FilterPrice from "./FilterPrice"
-import { useFilterDrawer } from "./CatalogPendidngProvider"
+import type { ReactNode } from "react"
+import TopProgressBar from "../ui/TopProgressBar"
+import { useCatalogTransition } from "./CatalogPendidngProvider"
 
-export default function FilterDrawer() {
-    const { isFilterDrawerOpen, closeFilterDrawer } = useFilterDrawer()
-    const prefersReducedMotion = useReducedMotion()
-
-
-    useEffect(() => {
-        return () => closeFilterDrawer()
-    }, [closeFilterDrawer])
-
-
-    useEffect(() => {
-        if (!isFilterDrawerOpen) return
-
-        const originalOverflow = document.body.style.overflow
-        document.body.style.overflow = "hidden"
-
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") closeFilterDrawer()
-        }
-
-        const mediaQuery = window.matchMedia("(min-width: 1024px)")
-        const handleMediaChange = (e: MediaQueryListEvent) => {
-            if (e.matches) closeFilterDrawer()
-        }
-
-        document.addEventListener("keydown", handleKeyDown)
-        mediaQuery.addEventListener("change", handleMediaChange)
-
-        return () => {
-            document.body.style.overflow = originalOverflow
-            document.removeEventListener("keydown", handleKeyDown)
-            mediaQuery.removeEventListener("change", handleMediaChange)
-        }
-    }, [isFilterDrawerOpen, closeFilterDrawer])
+export default function CatalogPendingArea({ children }: { children: ReactNode }) {
+    const { isPending } = useCatalogTransition()
 
     return (
-        <AnimatePresence>
-            {isFilterDrawerOpen && (
-                <div
-                    role="dialog"
-                    aria-modal="true"
-                    aria-label="Filter cars"
-                    className="fixed inset-0 z-50 lg:hidden"
-                >
-                    {}
-                    <motion.div
-                        aria-hidden="true"
-                        onClick={closeFilterDrawer}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
-                        className="absolute inset-0 bg-secondary-900/50 backdrop-blur-[2px]"
-                    />
-
-                    {}
-                    <motion.aside
-                        initial={prefersReducedMotion ? { opacity: 0 } : { x: "-100%" }}
-                        animate={prefersReducedMotion ? { opacity: 1 } : { x: 0 }}
-                        exit={prefersReducedMotion ? { opacity: 0 } : { x: "-100%" }}
-                        transition={{ duration: prefersReducedMotion ? 0 : 0.25, ease: "easeOut" }}
-                        className="relative z-10 flex h-full w-[min(320px,88vw)] flex-col bg-white shadow-2xl"
-                    >
-                        <div className="flex items-center justify-between border-b border-secondary-100 px-[24px] py-[20px]">
-                            <h2 className="text-s-6 font-bold tracking-[-0.02em] text-secondary-500">
-                                Filters
-                            </h2>
-                            <button
-                                type="button"
-                                onClick={closeFilterDrawer}
-                                aria-label="Close filters"
-                                className="flex h-[36px] w-[36px] items-center justify-center rounded-[10px] bg-bg-color text-secondary-400 hover:text-secondary-500 cursor-pointer transition-colors"
-                            >
-                                <X className="w-[18px] h-[18px]" aria-hidden="true" />
-                            </button>
-                        </div>
-
-                        <div className="flex-1 overflow-y-auto px-[24px] py-[28px] flex flex-col gap-[44px]">
-                            <FilterSection title="T Y P E" type="type" checkboxes={typeFilters} />
-                            <FilterSection title="C A P A C I T Y" type="capacity" checkboxes={capacityFilters} />
-                            <FilterPrice />
-                        </div>
-                    </motion.aside>
-                </div>
-            )}
-        </AnimatePresence>
-    )
-}
-</file>
-
-<file path="components/layout/NotificationsMenu.tsx">
-'use client'
-
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
-import Link from "next/link"
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
-import { Bell, ChevronRight, LogIn, X } from "lucide-react"
-import { getRentalNotifications } from "../../lib/actions"
-import type { RentalNotification } from "../../data/rentals"
-import BookingStatusBadge from "../booking/BookingStatusBadge"
-
-export default function NotificationsMenu() {
-    const [isOpen, setIsOpen] = useState(false)
-    const [isLoading, setIsLoading] = useState(false)
-    const [authenticated, setAuthenticated] = useState<boolean | null>(null)
-    const [notifications, setNotifications] = useState<RentalNotification[]>([])
-    const [error, setError] = useState<string | null>(null)
-    const [mobileTop, setMobileTop] = useState(80)
-
-    const containerRef = useRef<HTMLDivElement>(null)
-    const prefersReducedMotion = useReducedMotion()
-
-    const close = useCallback(() => setIsOpen(false), [])
-
-    const updateMobilePosition = useCallback(() => {
-        if (!containerRef.current) return
-        const rect = containerRef.current.getBoundingClientRect()
-        setMobileTop(Math.max(12, Math.round(rect.bottom + 12)))
-    }, [])
-
-    const fetchNotifications = useCallback(async () => {
-        setIsLoading(true)
-        setError(null)
-        try {
-            const res = await getRentalNotifications()
-            setAuthenticated(res.authenticated)
-            setNotifications(res.notifications)
-        } catch {
-            setError("Could not load notifications. Please try again.")
-        } finally {
-            setIsLoading(false)
-        }
-    }, [])
-
-    function handleToggle() {
-        const nextOpen = !isOpen
-        if (nextOpen) {
-            updateMobilePosition()
-        }
-        setIsOpen(nextOpen)
-        if (nextOpen) {
-            fetchNotifications()
-        }
-    }
-
-
-    useEffect(() => {
-        if (!isOpen) return
-
-        const mobileQuery = window.matchMedia("(max-width: 639px)")
-        const originalOverflow = document.body.style.overflow
-
-        const syncScrollLock = () => {
-            document.body.style.overflow = mobileQuery.matches ? "hidden" : originalOverflow
-        }
-
-        syncScrollLock()
-
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") close()
-        }
-
-        const handlePointerDown = (e: PointerEvent) => {
-            if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-                close()
-            }
-        }
-
-        const handleResize = () => {
-            syncScrollLock()
-            if (mobileQuery.matches) {
-                updateMobilePosition()
-            }
-        }
-
-        document.addEventListener("keydown", handleKeyDown)
-        document.addEventListener("pointerdown", handlePointerDown)
-        window.addEventListener("resize", handleResize)
-
-        return () => {
-            document.body.style.overflow = originalOverflow
-            document.removeEventListener("keydown", handleKeyDown)
-            document.removeEventListener("pointerdown", handlePointerDown)
-            window.removeEventListener("resize", handleResize)
-        }
-    }, [isOpen, close, updateMobilePosition])
-
-    return (
-        <div ref={containerRef} className="relative">
-            <button
-                type="button"
-                onClick={handleToggle}
-                aria-label="Notifications"
-                aria-expanded={isOpen}
-                aria-haspopup="dialog"
-                className="icon-btn block h-[40px] w-[40px] md:h-[44px] md:w-[44px] shrink-0 cursor-pointer"
-            >
-                <img
-                    src="/header/Notification.svg"
-                    alt=""
-                    aria-hidden="true"
-                    className="w-full h-full pointer-events-none"
-                />
-            </button>
-
-            <AnimatePresence>
-                {isOpen && (
-                    <>
-                        {}
-                        <motion.div
-                            key="notifications-backdrop"
-                            aria-hidden="true"
-                            onClick={close}
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: prefersReducedMotion ? 0 : 0.16 }}
-                            className="fixed inset-0 z-40 bg-secondary-900/25 backdrop-blur-[1px] sm:hidden"
-                        />
-
-                        <motion.div
-                            key="notifications-popover"
-                            role="dialog"
-                            aria-label="Rental notifications"
-                            style={{ "--mobile-top": `${mobileTop}px` } as CSSProperties}
-                            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, scale: 0.98 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.98 }}
-                            transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: "easeOut" }}
-                            className="fixed left-[16px] right-[16px] top-[var(--mobile-top)] z-50 flex flex-col max-h-[calc(100dvh-var(--mobile-top)-16px)] rounded-[10px] border border-secondary-100 bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-[calc(100%+12px)] sm:w-[400px] sm:max-h-[480px] overflow-hidden"
-                        >
-                            {}
-                            <div className="flex items-center justify-between gap-3 border-b border-secondary-100 bg-white px-[20px] py-[16px] shrink-0">
-                                <div className="flex items-center gap-[10px]">
-                                    <h2 className="text-s-8 font-bold tracking-[-0.02em] text-secondary-500">
-                                        Notifications
-                                    </h2>
-                                    {authenticated && !isLoading && notifications.length > 0 && (
-                                        <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-[4px] bg-primary-500 px-[8px] text-s-10 font-bold text-white">
-                                            {notifications.length}
-                                        </span>
-                                    )}
-                                </div>
-
-                                <button
-                                    type="button"
-                                    onClick={close}
-                                    aria-label="Close notifications"
-                                    className="flex h-[32px] w-[32px] items-center justify-center rounded-[8px] bg-bg-color text-secondary-400 hover:text-secondary-500 cursor-pointer transition-colors"
-                                >
-                                    <X className="w-[16px] h-[16px]" aria-hidden="true" />
-                                </button>
-                            </div>
-
-                            {}
-                            <div className="min-h-0 flex-1 overflow-y-auto p-[16px] flex flex-col gap-[12px]">
-                                {isLoading && <NotificationsSkeleton />}
-
-                                {!isLoading && error && (
-                                    <div className="flex flex-col items-center justify-center gap-[12px] py-[24px] text-center">
-                                        <p className="text-s-9 font-medium text-[#FF4423]">{error}</p>
-                                        <button
-                                            type="button"
-                                            onClick={fetchNotifications}
-                                            className="btn h-[36px] px-[16px] bg-primary-500 text-s-9 font-semibold text-white cursor-pointer"
-                                        >
-                                            Try again
-                                        </button>
-                                    </div>
-                                )}
-
-                                {!isLoading && !error && authenticated === false && (
-                                    <div className="flex flex-col items-center justify-center gap-[16px] py-[28px] px-[16px] text-center">
-                                        <div className="flex h-[48px] w-[48px] items-center justify-center rounded-full bg-secondary-100 text-secondary-400">
-                                            <LogIn className="w-[22px] h-[22px]" aria-hidden="true" />
-                                        </div>
-                                        <p className="max-w-[260px] text-s-9 font-medium leading-[150%] tracking-[-0.02em] text-secondary-300">
-                                            Sign in to your account to view your active and upcoming rental notifications.
-                                        </p>
-                                        <Link
-                                            href="/login"
-                                            onClick={close}
-                                            className="btn h-[38px] px-[20px] bg-primary-500 text-s-9 font-semibold text-white"
-                                        >
-                                            Sign in
-                                        </Link>
-                                    </div>
-                                )}
-
-                                {!isLoading && !error && authenticated === true && notifications.length === 0 && (
-                                    <div className="flex flex-col items-center justify-center gap-[12px] py-[28px] px-[16px] text-center">
-                                        <div className="flex h-[48px] w-[48px] items-center justify-center rounded-full bg-secondary-100 text-secondary-300">
-                                            <Bell className="w-[22px] h-[22px]" aria-hidden="true" />
-                                        </div>
-                                        <div className="flex flex-col gap-[4px]">
-                                            <p className="text-s-8 font-semibold text-secondary-500">
-                                                No active notifications
-                                            </p>
-                                            <p className="text-s-10 font-medium text-secondary-300">
-                                                Your active and upcoming rentals will appear here.
-                                            </p>
-                                        </div>
-                                    </div>
-                                )}
-
-                                {!isLoading && !error && authenticated === true && notifications.length > 0 && (
-                                    notifications.map((item) => (
-                                        <Link
-                                            key={item.id}
-                                            href={`/my-rentals/${item.id}`}
-                                            onClick={close}
-                                            className="group flex items-center gap-[12px] rounded-[10px] border border-secondary-100 bg-bg-color/60 p-[12px] hover:border-primary-300 hover:bg-primary-100/20 transition-colors"
-                                        >
-                                            <div className="flex h-[48px] w-[72px] shrink-0 items-center justify-center rounded-[8px] bg-primary-100/60 p-[6px]">
-                                                <img
-                                                    src={item.carImage}
-                                                    alt={item.carName}
-                                                    className="max-h-full max-w-full object-contain"
-                                                />
-                                            </div>
-
-                                            <div className="min-w-0 flex-1 flex flex-col gap-[4px]">
-                                                <div className="flex items-center justify-between gap-[8px]">
-                                                    <h3 className="truncate text-s-9 font-bold tracking-[-0.02em] text-secondary-500 group-hover:text-primary-500 transition-colors">
-                                                        {item.carName}
-                                                    </h3>
-                                                    <div className="shrink-0 origin-right scale-[0.85]">
-                                                        <BookingStatusBadge status={item.status} />
-                                                    </div>
-                                                </div>
-
-                                                <div className="flex items-center justify-between gap-[8px]">
-                                                    <span
-                                                        className={`truncate text-s-10 font-semibold ${
-                                                            item.status === "overdue"
-                                                                ? "text-[#FF4423]"
-                                                                : "text-secondary-400"
-                                                        }`}
-                                                    >
-                                                        {item.timeText}
-                                                    </span>
-                                                    <span className="shrink-0 text-s-10 font-medium text-secondary-300">
-                                                        {item.dateRange}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                            <ChevronRight
-                                                className="w-[16px] h-[16px] shrink-0 text-secondary-300 group-hover:text-primary-500 group-hover:translate-x-0.5 transition-all"
-                                                aria-hidden="true"
-                                            />
-                                        </Link>
-                                    ))
-                                )}
-                            </div>
-                        </motion.div>
-                    </>
-                )}
-            </AnimatePresence>
-        </div>
-    )
-}
-
-function NotificationsSkeleton() {
-    return (
-        <div className="flex flex-col gap-[12px]" aria-hidden="true">
-            {[0, 1, 2].map((i) => (
-                <div
-                    key={i}
-                    className="flex items-center gap-[12px] rounded-[10px] border border-secondary-100 bg-bg-color/40 p-[12px]"
-                >
-                    <div className="skeleton h-[48px] w-[72px] shrink-0 rounded-[8px]" />
-                    <div className="flex-1 flex flex-col gap-[8px]">
-                        <div className="skeleton h-[16px] w-[65%]" />
-                        <div className="skeleton h-[14px] w-[45%]" />
-                    </div>
-                </div>
-            ))}
+        <div className="relative">
+            {isPending && <TopProgressBar />}
+            {}
+            <div className={`flex flex-col gap-[32px] md:gap-[36px] list-fade ${isPending ? "list-fade-pending" : ""}`}>
+                {children}
+            </div>
         </div>
     )
 }
 </file>
 
-<file path="components/filter/CatalogPendidngProvider.tsx">
-'use client'
-
-import {
-    createContext,
-    useCallback,
-    useContext,
-    useState,
-    useTransition,
-    type ReactNode,
-    type TransitionStartFunction,
-} from "react"
-
-interface CatalogPendingContextProps {
-    isPending: boolean
-    startTransition: TransitionStartFunction
-    isFilterDrawerOpen: boolean
-    openFilterDrawer: () => void
-    closeFilterDrawer: () => void
-    toggleFilterDrawer: () => void
+<file path="components/ui/TopProgressBar.tsx">
+interface TopProgressBarProps {
+    position?: "top" | "bottom"
 }
 
-const CatalogPendingContext = createContext<CatalogPendingContextProps | null>(null)
-
-
-export default function CatalogPendingProvider({ children }: { children: ReactNode }) {
-    const [isPending, startTransition] = useTransition()
-    const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false)
-
-    const openFilterDrawer = useCallback(() => setIsFilterDrawerOpen(true), [])
-    const closeFilterDrawer = useCallback(() => setIsFilterDrawerOpen(false), [])
-    const toggleFilterDrawer = useCallback(() => setIsFilterDrawerOpen((prev) => !prev), [])
-
+export default function TopProgressBar({ position = "top" }: TopProgressBarProps) {
     return (
-        <CatalogPendingContext.Provider
-            value={{
-                isPending,
-                startTransition,
-                isFilterDrawerOpen,
-                openFilterDrawer,
-                closeFilterDrawer,
-                toggleFilterDrawer,
-            }}
-        >
-            {children}
-        </CatalogPendingContext.Provider>
-    )
-}
-
-
-export function useCatalogTransition(): Pick<CatalogPendingContextProps, "isPending" | "startTransition"> {
-    const shared = useContext(CatalogPendingContext)
-    const [isPending, startTransition] = useTransition()
-
-    return shared
-        ? { isPending: shared.isPending, startTransition: shared.startTransition }
-        : { isPending, startTransition }
-}
-
-export function useFilterDrawer() {
-    const shared = useContext(CatalogPendingContext)
-
-    if (!shared) {
-        return {
-            isFilterDrawerOpen: false,
-            openFilterDrawer: () => {},
-            closeFilterDrawer: () => {},
-            toggleFilterDrawer: () => {},
-        }
-    }
-
-    return {
-        isFilterDrawerOpen: shared.isFilterDrawerOpen,
-        openFilterDrawer: shared.openFilterDrawer,
-        closeFilterDrawer: shared.closeFilterDrawer,
-        toggleFilterDrawer: shared.toggleFilterDrawer,
-    }
-}
-</file>
-
-<file path="components/layout/Footer.tsx">
-import Link from "next/link"
-
-
-const DEVELOPER_TWITTER_URL = "https://x.com/your_twitter_handle"
-
-interface FooterLinkItem {
-    label: string
-    href: string
-    external?: boolean
-}
-
-const columns: Array<{ title: string; links: FooterLinkItem[] }> = [
-    {
-        title: "About",
-        links: [
-            { label: "How it works", href: "/info?topic=how-it-works" },
-            { label: "Featured", href: "/info?topic=featured" },
-            { label: "Partnership", href: "/info?topic=partnership" },
-            { label: "Business Relation", href: "/info?topic=business-relation" },
-        ],
-    },
-    {
-        title: "Community",
-        links: [
-            { label: "Events", href: "/info?topic=events" },
-            { label: "Blog", href: "/info?topic=blog" },
-            { label: "Podcast", href: "/info?topic=podcast" },
-            { label: "Invite a friend", href: "/info?topic=invite" },
-        ],
-    },
-    {
-        title: "Socials",
-        links: [
-            { label: "Discord", href: "https://discord.com", external: true },
-            { label: "Instagram", href: "https://instagram.com", external: true },
-            { label: "Twitter / X", href: DEVELOPER_TWITTER_URL, external: true },
-            { label: "Facebook", href: "https://facebook.com", external: true },
-        ],
-    },
-]
-
-const footerLinkClass =
-    "text-s-8 font-medium leading-[24px] tracking-[-0.02em] text-secondary-300 md:text-[#131313]/60 whitespace-nowrap text-link cursor-pointer hover:underline underline-offset-4 focus-visible:outline-none focus-visible:text-primary-500 focus-visible:underline"
-
-const footerBottomLinkClass =
-    "footer-bottom-text text-link cursor-pointer hover:underline underline-offset-4 focus-visible:outline-none focus-visible:text-primary-500 focus-visible:underline"
-
-export default function Footer() {
-    return (
-        <footer className="footer">
-            <div className="max-w-[1440px] mx-auto w-full px-[24px] pt-[48px] pb-[24px] md:px-[32px] lg:px-[60px] lg:pt-[80px] lg:pb-[60px]">
-                <FooterTop />
-                <div className="hidden md:block h-px w-full bg-[#131313]/[0.16] mt-[40px] lg:mt-[46px]" />
-                <FooterBottom />
-            </div>
-        </footer>
-    )
-}
-
-function FooterTop() {
-    return (
-        <div className="flex flex-col gap-[48px] md:flex-row md:justify-between md:items-start md:gap-[32px] lg:gap-[48px]">
-            <div className="flex flex-col gap-[16px] md:w-[230px] lg:w-[292px] shrink-0">
-                <div className="h-[32px] md:h-[44px] flex items-center">
-                    <Link className="logo" href="/">MLR-MORENT</Link>
-                </div>
-                <p className="max-w-[216px] text-s-10 font-medium leading-[24px] tracking-[-0.02em] text-secondary-300 md:max-w-[292px] md:text-s-8 md:text-[#131313]/60">
-                    Our vision is to provide convenience and help increase your sales business.
-                </p>
-            </div>
-
-            <div className="grid grid-cols-[1fr_120px] gap-y-[40px] min-[500px]:grid-cols-3 min-[500px]:gap-x-[24px] md:flex md:justify-end md:gap-[28px] lg:gap-[44px] xl:gap-[60px]">
-                {columns.map((column) => (
-                    <div
-                        key={column.title}
-                        className={`md:w-[132px] lg:w-[144px] xl:w-[152px] ${
-                            column.title === "Community" ? "order-3 min-[500px]:order-none" : ""
-                        }`}
-                    >
-                        <p className="text-s-6 font-semibold leading-[30px] tracking-[-0.02em] text-secondary-500 mb-[20px] md:mb-[28px] lg:mb-[36px]">
-                            {column.title}
-                        </p>
-                        <ul className="flex flex-col gap-[16px] md:gap-[20px] lg:gap-[24px]">
-                            {column.links.map((item) => (
-                                <li key={item.label}>
-                                    {item.external ? (
-                                        <a
-                                            href={item.href}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className={footerLinkClass}
-                                        >
-                                            {item.label}
-                                        </a>
-                                    ) : (
-                                        <Link href={item.href} className={footerLinkClass}>
-                                            {item.label}
-                                        </Link>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                ))}
-            </div>
-        </div>
-    )
-}
-
-function FooterBottom() {
-    return (
-        <div className="flex flex-col-reverse gap-[24px] mt-[48px] md:flex-row md:items-center md:justify-between md:mt-[24px] lg:mt-[35px]">
-            <div className="flex flex-wrap items-center gap-x-[20px] gap-y-[8px]">
-                <p className="footer-bottom-text">©2026 MORENT. All rights reserved</p>
-                <a
-                    href={DEVELOPER_TWITTER_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-s-10 md:text-s-9 font-medium text-secondary-300 text-link cursor-pointer hover:underline underline-offset-4 focus-visible:outline-none focus-visible:text-primary-500 focus-visible:underline"
-                >
-                    Built by Developer (X)
-                </a>
-            </div>
-            <div className="flex justify-between md:gap-[60px]">
-                <Link href="/info?topic=privacy-policy" className={footerBottomLinkClass}>
-                    Privacy & Policy
-                </Link>
-                <Link href="/info?topic=terms" className={`${footerBottomLinkClass} md:w-[144px] text-right`}>
-                    Terms & Condition
-                </Link>
-            </div>
-        </div>
+        <div
+            className={position === "bottom" ? "top-progress top-progress-bottom" : "top-progress"}
+            aria-hidden="true"
+        />
     )
 }
 </file>
@@ -674,23 +98,30 @@ function FooterBottom() {
 "use client"
 import Link from "next/link"
 import { useSession } from "next-auth/react"
-import { useRouter, useSearchParams, usePathname } from "next/navigation"
-import { Suspense } from "react"
-import { ArrowRight } from "lucide-react"
-import { useCatalogTransition, useFilterDrawer } from "../filter/CatalogPendidngProvider"
+import { usePathname } from "next/navigation"
+import SearchBar from "./SearchBar"
+import { Suspense, useRef, useState } from "react"
+import { useCatalogTransition} from "../filter/CatalogPendidngProvider"
 import TopProgressBar from "../ui/TopProgressBar"
 import { SearchBarSkeleton } from "../skeleton/SearchBarSkeleton"
 import NotificationsMenu from "./NotificationsMenu"
+import { useEffect } from "react"
 
 export default function Header() {
+    const isCompact = useCompactHeader()
+
     return (
-        <header className="relative w-full box-border border-b border-secondary-200/40 bg-white">
+        <header
+            className={`sticky z-30 w-full box-border border-b border-secondary-200/40 bg-white shadow-[0_1px_8px_rgba(26,32,44,0.06)] transition-[top] duration-200 ease-out motion-reduce:transition-none md:top-0 ${
+                isCompact ? "-top-[46px]" : "top-0"
+            }`}
+        >
             <Suspense>
                 <HeaderProgress />
             </Suspense>
 
-            <div className="max-w-[1440px] mx-auto w-full px-[24px] pt-[28px] pb-[24px] md:flex md:h-[124px] md:items-center md:px-[32px] md:py-0 lg:pl-[60px] lg:pr-[32px]">
-                <div className="flex flex-1 flex-wrap items-center justify-between gap-y-[24px] md:h-[44px] md:flex-nowrap md:gap-[24px] lg:gap-[64px]">
+            <div className="max-w-[1440px] mx-auto w-full px-[16px] py-[10px] sm:px-[24px] md:flex md:h-[76px] md:items-center md:px-[32px] md:py-0 lg:pl-[60px] lg:pr-[32px]">
+                <div className="flex flex-1 flex-wrap items-center justify-between gap-y-[10px] md:h-[42px] md:flex-nowrap md:gap-[24px] lg:gap-[64px]">
                     <Link className="logo" href="/">MLR-MORENT</Link>
 
                     <Suspense fallback={<SearchBarSkeleton />}>
@@ -704,89 +135,7 @@ export default function Header() {
     )
 }
 
-function SearchBar() {
-    const router = useRouter()
-    const pathname = usePathname()
-    const searchParams = useSearchParams()
-    const defaultValue = searchParams.get("q") || ""
-    const isCategoryPage = pathname === "/category"
 
-    const { startTransition } = useCatalogTransition()
-    const { isFilterDrawerOpen, openFilterDrawer } = useFilterDrawer()
-
-    function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-        e.preventDefault()
-        const formData = new FormData(e.currentTarget)
-        const query = String(formData.get("query") || "").trim()
-
-        startTransition(() => {
-            if (!query) {
-                const params = new URLSearchParams(searchParams.toString())
-                params.delete("q")
-                params.delete("limit")
-                const qs = params.toString()
-                router.push(qs ? `/category?${qs}` : "/category")
-            } else {
-                const params = new URLSearchParams(searchParams.toString())
-                params.set("q", query)
-                params.delete("limit")
-                router.push(`/category?${params.toString()}`)
-            }
-        })
-    }
-
-    return (
-
-
-        <form
-            onSubmit={handleSubmit}
-            className="order-last flex w-full items-center gap-[12px] md:order-none md:h-[44px] md:w-auto md:min-w-0 md:max-w-[492px] md:flex-1 md:justify-between md:gap-[8px] md:rounded-[70px] md:border md:border-secondary-200/80 md:pl-[20px] md:pr-[6px]"
-        >
-            <div className="flex h-[48px] min-w-0 flex-1 items-center gap-[10px] rounded-[10px] border border-secondary-200/80 pl-[14px] pr-[6px] sm:pl-[20px] md:h-full md:gap-[14px] md:rounded-none md:border-0 md:px-0">
-                <img
-                    src="/header/search-normal.svg"
-                    alt=""
-                    aria-hidden="true"
-                    className="w-[20px] h-[20px] sm:w-[24px] sm:h-[24px] shrink-0 pointer-events-none"
-                />
-
-                <input
-                    key={defaultValue}
-                    name="query"
-                    defaultValue={defaultValue}
-                    type="text"
-                    placeholder="Search something here"
-                    className="min-w-0 outline-none flex-1 bg-transparent text-s-9 tracking-[-0.02em] text-secondary-400 placeholder:text-secondary-300"
-                />
-
-                <button
-                    type="submit"
-                    aria-label="Search"
-                    className="icon-btn flex h-[34px] w-[34px] md:h-[32px] md:w-[32px] shrink-0 items-center justify-center rounded-[8px] md:rounded-full bg-primary-500 text-white cursor-pointer"
-                >
-                    <ArrowRight className="w-[16px] h-[16px]" aria-hidden="true" />
-                </button>
-            </div>
-
-            {isCategoryPage && (
-                <button
-                    type="button"
-                    onClick={openFilterDrawer}
-                    aria-label="Open filters"
-                    aria-expanded={isFilterDrawerOpen}
-                    className="icon-btn flex h-[48px] w-[48px] shrink-0 items-center justify-center rounded-[10px] border border-secondary-200/80 bg-white cursor-pointer md:h-[32px] md:w-[36px] md:rounded-none md:border-0 md:border-l md:border-secondary-100 md:bg-transparent md:pl-[8px] lg:hidden"
-                >
-                    <img
-                        src="/header/filter.svg"
-                        alt=""
-                        aria-hidden="true"
-                        className="w-[22px] h-[22px] md:w-[24px] md:h-[24px] pointer-events-none"
-                    />
-                </button>
-            )}
-        </form>
-    )
-}
 
 function ButtonsPannel() {
     const account = useSession()
@@ -802,14 +151,9 @@ function ButtonsPannel() {
             <Link
                 href="/profile/favorites"
                 aria-label="Favorites"
-                className="icon-btn hidden h-[44px] w-[44px] cursor-pointer md:block"
+                className="icon-btn header-icon-btn hidden md:block"
             >
-                <img
-                    src="/header/Like.svg"
-                    alt=""
-                    aria-hidden="true"
-                    className="w-full h-full pointer-events-none"
-                />
+                <img src="/header/Like.svg" alt="" aria-hidden="true" />
             </Link>
 
             <NotificationsMenu />
@@ -817,13 +161,13 @@ function ButtonsPannel() {
             <Link
                 href={profileHref}
                 aria-label="Profile"
-                className="icon-btn block h-[40px] w-[40px] md:h-[44px] md:w-[44px] shrink-0 cursor-pointer"
+                className="icon-btn header-icon-btn"
             >
                 <img
                     src={avatarSrc}
                     alt=""
                     aria-hidden="true"
-                    className="w-full h-full rounded-full object-cover pointer-events-none"
+                    className="rounded-full object-cover"
                 />
             </Link>
         </div>
@@ -837,57 +181,92 @@ function HeaderProgress() {
     const pathname = usePathname()
 
     if (!isPending || pathname === "/category") return null
-    return <TopProgressBar />
+    return <TopProgressBar position="bottom" />
 }
-</file>
-
-<file path="app/layout.tsx">
-import { Plus_Jakarta_Sans } from "next/font/google";
-import "./globals.css";
-import type { ReactNode } from "react";
-import type { Metadata } from "next";
-import AuthProvider from "../components/providers/AuthProvider";
-import FavoritesProvider from "../components/providers/FavoritesProvider";
-import Footer from "../components/layout/Footer"
-import Header from "../components/layout/Header"
-import CatalogPendingProvider from "../components/filter/CatalogPendidngProvider"
 
 
-export const metadata: Metadata = {
-  title: {
-    default: "MORENT - Car Rental Platform",
-    template: "%s | MORENT",
-  },
-  description: "The best platform for car rental. Safe, reliable and low price.",
-  icons: {
-    icon: "/buttons/like.svg",
-  },
-};
 
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-});
 
-export default function RootLayout({ children, }: { children: ReactNode; }) {
-  return (
-    <html lang="en">
-      <body className={`${jakarta.className} bg-bg-color min-h-screen flex flex-col`}>
-        <AuthProvider>
-          <FavoritesProvider>
-            <CatalogPendingProvider>
-              <Header />
-              <main className="flex-1">
-                {children}
-              </main>
-              <Footer />
-            </CatalogPendingProvider>
-          </FavoritesProvider>
-        </AuthProvider>
-      </ body>
 
-    </html>
-  );
+
+const TOP_SAFE_ZONE = 48
+const SCROLL_THRESHOLD = 10
+
+export function useCompactHeader(): boolean {
+    const [isCompact, setIsCompact] = useState(false)
+
+    const lastScrollY = useRef(0)
+    const rafId = useRef<number | null>(null)
+
+
+    useEffect(() => {
+
+
+        function onScroll() {
+            if (rafId.current !== null) return
+            rafId.current = window.requestAnimationFrame(update)
+        }
+
+
+        function update() {
+            rafId.current = null
+
+            const currentY = Math.max(0, window.scrollY)
+
+            if (currentY <= TOP_SAFE_ZONE) {
+                setIsCompact(false)
+                lastScrollY.current = currentY
+                return
+            }
+
+            const isAtBottom = currentY + window.innerHeight >= document.documentElement.scrollHeight - 2
+            if (isAtBottom) {
+                lastScrollY.current = currentY
+                return
+            }
+
+            const delta = currentY - lastScrollY.current
+            if (Math.abs(delta) < SCROLL_THRESHOLD) return
+
+            setIsCompact(delta > 0)
+            lastScrollY.current = currentY
+
+        }
+
+        const mediaQuery = window.matchMedia("(max-width: 767px)")
+
+        function syncMode() {
+            if (mediaQuery.matches) {
+                lastScrollY.current = Math.max(0, window.scrollY)
+                window.addEventListener("scroll", onScroll, {passive: true})
+            } else {
+                window.removeEventListener("scroll", onScroll)
+                if (rafId.current !== null) {
+                    window.cancelAnimationFrame(rafId.current)
+                    rafId.current = null
+                }
+                setIsCompact(false)
+
+            }
+        }
+
+        syncMode()
+        mediaQuery.addEventListener("change", syncMode)
+
+        return () => {
+            mediaQuery.removeEventListener("change", syncMode)
+            window.removeEventListener("scroll", onScroll)
+            if (rafId.current !== null) {
+                window.cancelAnimationFrame(rafId.current)
+                rafId.current = null
+            }
+
+        }
+
+    }, [])
+
+    return isCompact
 }
 </file>
 
@@ -1126,6 +505,8 @@ body {
 
 
 
+
+
 .logo {
   color: var(--primary-500);
   font-size: var(--text-s-5);
@@ -1136,12 +517,40 @@ body {
   margin-right: 16px;
 }
 
+@layer components {
+  .header-icon-btn {
+    display: block;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .header-icon-btn > img {
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  @media (min-width: 768px) {
+    .header-icon-btn {
+      width: 42px;
+      height: 42px;
+    }
+  }
+}
+
 @media (min-width: 768px) {
   .logo {
     font-size: var(--text-s-4);
   }
 
 
+}
+
+.top-progress-bottom {
+  top: auto;
+  bottom: 0;
 }
 
 

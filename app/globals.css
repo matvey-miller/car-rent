@@ -275,11 +275,6 @@ body {
   /* 32px, как в Figma */
 }
 
-.top-progress-bottom {
-  top: auto;
-  bottom: 0;
-}
-
 /* --- Footer --- */
 
 .footer {
@@ -1365,6 +1360,11 @@ body {
   border-radius: 3px;
   background-color: var(--primary-100);
   z-index: 20;
+}
+
+.top-progress-bottom {
+  top: auto;
+  bottom: 0;
 }
 
 .top-progress::after {
