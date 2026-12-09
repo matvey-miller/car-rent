@@ -9,7 +9,6 @@ import TopProgressBar from "../ui/TopProgressBar"
 import { SearchBarSkeleton } from "../skeleton/SearchBarSkeleton"
 import NotificationsMenu from "./NotificationsMenu"
 import { useEffect } from "react"
-import { fa } from "zod/v4/locales"
 
 export default function Header() {
     const isCompact = useCompactHeader()
@@ -85,7 +84,7 @@ function HeaderProgress() {
     const pathname = usePathname()
 
     if (!isPending || pathname === "/category") return null
-    return <TopProgressBar />
+    return <TopProgressBar position="bottom" />
 }
 
 

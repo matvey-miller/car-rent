@@ -52,7 +52,7 @@ export default function SearchBar() {
                     defaultValue={defaultValue}
                     type="text"
                     placeholder="Search something here"
-                    className="min-w-0 outline-none flex-1 bg-transparent text-s-9 tracking-[-0.02em] text-secondary-400 placeholder:text-secondary-300"
+                    className="min-w-0 outline-none flex-1 bg-transparent text-s-8 md:text-s-9 tracking-[-0.02em] text-secondary-400 placeholder:text-secondary-300"
                 />
 
                 <button

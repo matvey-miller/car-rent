@@ -232,6 +232,8 @@ body {
 
 /* --- Header --- */
 
+
+
 .logo {
   color: var(--primary-500);
   font-size: var(--text-s-5);
@@ -271,6 +273,11 @@ body {
   }
 
   /* 32px, как в Figma */
+}
+
+.top-progress-bottom {
+  top: auto;
+  bottom: 0;
 }
 
 /* --- Footer --- */
