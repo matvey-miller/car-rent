@@ -4,19 +4,20 @@ import { useSession } from "next-auth/react"
 import { usePathname } from "next/navigation"
 import SearchBar from "./SearchBar"
 import { Suspense, useEffect, useRef, useState } from "react"
-import { useCatalogTransition} from "../filter/CatalogPendidngProvider"
+import { useCatalogTransition } from "../filter/CatalogPendidngProvider"
 import TopProgressBar from "../ui/TopProgressBar"
 import { SearchBarSkeleton } from "../skeleton/SearchBarSkeleton"
 import NotificationsMenu from "./NotificationsMenu"
 
 export default function Header() {
-    const isCompact = useCompactHeader()
+
+    const [isNotificationOpen, setIsNotificationOpen] = useState(false)
+    const isCompact = useCompactHeader(isNotificationOpen)
 
     return (
         <header
-            className={`sticky z-30 w-full box-border border-b border-secondary-200/40 bg-white shadow-[0_1px_8px_rgba(26,32,44,0.06)] transition-[top] duration-200 ease-out motion-reduce:transition-none md:top-0 ${
-                isCompact ? "-top-[46px]" : "top-0"
-            }`}
+            className={`sticky z-30 w-full box-border border-b border-secondary-200/40 bg-white shadow-[0_1px_8px_rgba(26,32,44,0.06)] transition-[top] duration-200 ease-out motion-reduce:transition-none md:top-0 ${isCompact ? "-top-[46px]" : "top-0"
+                }`}
         >
             <Suspense>
                 <HeaderProgress />
@@ -30,16 +31,18 @@ export default function Header() {
                         <SearchBar />
                     </Suspense>
 
-                    <ButtonsPannel />
+                    <ButtonsPannel setNotificationOpen={setIsNotificationOpen} />
                 </div>
             </div>
         </header>
     )
 }
 
+interface ButtonsPannelProps {
+    setNotificationOpen: (isOpen: boolean) => void
+}
 
-
-function ButtonsPannel() {
+function ButtonsPannel({ setNotificationOpen }: ButtonsPannelProps) {
     const account = useSession()
 
     const profileHref = account.status === "authenticated" ? "/profile" : "/login"
@@ -58,7 +61,7 @@ function ButtonsPannel() {
                 <img src="/header/Like.svg" alt="" aria-hidden="true" />
             </Link>
 
-            <NotificationsMenu />
+            <NotificationsMenu onOpenChange={setNotificationOpen} />
 
             <Link
                 href={profileHref}
@@ -95,15 +98,18 @@ function HeaderProgress() {
 const TOP_SAFE_ZONE = 48
 const SCROLL_THRESHOLD = 10
 
-export function useCompactHeader(): boolean {
+export function useCompactHeader(isNotificationsOpen: boolean): boolean {
     const [isCompact, setIsCompact] = useState(false)
 
     const lastScrollY = useRef(0)
     const rafId = useRef<number | null>(null)
-    
+
 
     useEffect(() => {
-        
+        if (isNotificationsOpen) {
+            setIsCompact(false)
+            return
+        }
 
         function onScroll() {
             if (rafId.current !== null) return
@@ -113,11 +119,13 @@ export function useCompactHeader(): boolean {
 
         function update() {
             rafId.current = null
-            
+
             const currentY = Math.max(0, window.scrollY)
 
+
+
             if (currentY <= TOP_SAFE_ZONE) {
-                setIsCompact(false) 
+                setIsCompact(false)
                 lastScrollY.current = currentY
                 return
             }
@@ -141,7 +149,7 @@ export function useCompactHeader(): boolean {
         function syncMode() {
             if (mediaQuery.matches) {
                 lastScrollY.current = Math.max(0, window.scrollY)
-                window.addEventListener("scroll", onScroll, {passive: true})
+                window.addEventListener("scroll", onScroll, { passive: true })
             } else {
                 window.removeEventListener("scroll", onScroll)
                 if (rafId.current !== null) {
@@ -149,7 +157,7 @@ export function useCompactHeader(): boolean {
                     rafId.current = null
                 }
                 setIsCompact(false)
-                    
+
             }
         }
 
@@ -166,7 +174,7 @@ export function useCompactHeader(): boolean {
 
         }
 
-    }, [])
+    }, [isNotificationsOpen])
 
     return isCompact
 }

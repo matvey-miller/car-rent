@@ -160,15 +160,15 @@ export async function getCarsPage(limit: number, filters: CarFilters): Promise<{
     const arrayOfSearchWords = filters.q.trim().split(/\s+/).filter(Boolean)
     if (arrayOfSearchWords.length > 0) {
       where.AND = arrayOfSearchWords.map((word) => ({
-          OR: [
-            { name: { contains: word, mode: "insensitive" } },
-            { description: { contains: word, mode: "insensitive" } },
-            { fuelCapacity: { contains: word, mode: "insensitive" } },
-            { transmission: { contains: word, mode: "insensitive" } },
-            { capacity: { contains: word, mode: "insensitive" } },
-            { type: { contains: word, mode: "insensitive" } }
-          ]
-        })
+        OR: [
+          { name: { contains: word, mode: "insensitive" } },
+          { description: { contains: word, mode: "insensitive" } },
+          { fuelCapacity: { contains: word, mode: "insensitive" } },
+          { transmission: { contains: word, mode: "insensitive" } },
+          { capacity: { contains: word, mode: "insensitive" } },
+          { type: { contains: word, mode: "insensitive" } }
+        ]
+      })
       )
     }
   }

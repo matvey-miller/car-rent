@@ -8,7 +8,12 @@ import { getRentalNotifications } from "../../lib/actions"
 import type { RentalNotification } from "../../data/rentals"
 import BookingStatusBadge from "../booking/BookingStatusBadge"
 
-export default function NotificationsMenu() {
+interface NotificationsMenuProps {
+    //хедер следит за нажатием, чтобы управлять своим скрытием
+    onOpenChange: (isOpen: boolean) => void
+}
+
+export default function NotificationsMenu({ onOpenChange }: NotificationsMenuProps) {
     const [isOpen, setIsOpen] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
     const [authenticated, setAuthenticated] = useState<boolean | null>(null)
@@ -18,6 +23,8 @@ export default function NotificationsMenu() {
 
     const containerRef = useRef<HTMLDivElement>(null)
     const prefersReducedMotion = useReducedMotion()
+
+
 
     const close = useCallback(() => setIsOpen(false), [])
 
@@ -55,6 +62,8 @@ export default function NotificationsMenu() {
     // Закрытие по Escape, тапу/клику вне окна и блокировка скролла фона на мобильных (< 640px)
     useEffect(() => {
         if (!isOpen) return
+        //хедеру запрещено сжиматься
+        onOpenChange(true)
 
         const mobileQuery = window.matchMedia("(max-width: 639px)")
         const originalOverflow = document.body.style.overflow
@@ -91,8 +100,10 @@ export default function NotificationsMenu() {
             document.removeEventListener("keydown", handleKeyDown)
             document.removeEventListener("pointerdown", handlePointerDown)
             window.removeEventListener("resize", handleResize)
+            //Хедер модет вновь сжиматься
+            onOpenChange(false)
         }
-    }, [isOpen, close, updateMobilePosition])
+    }, [isOpen, close, updateMobilePosition, onOpenChange])
 
     return (
         <div ref={containerRef} className="relative">
