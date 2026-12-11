@@ -10,6 +10,7 @@ import {
     type TransitionStartFunction,
 } from "react"
 
+//что содержит контекст
 interface CatalogPendingContextProps {
     isPending: boolean
     startTransition: TransitionStartFunction
@@ -19,6 +20,7 @@ interface CatalogPendingContextProps {
     toggleFilterDrawer: () => void
 }
 
+//создание контекста 1 раз
 const CatalogPendingContext = createContext<CatalogPendingContextProps | null>(null)
 
 // Один общий контекст на сайдбар, шторку фильтров, шапку и список машин.
@@ -32,6 +34,7 @@ export default function CatalogPendingProvider({ children }: { children: ReactNo
 
     return (
         <CatalogPendingContext.Provider
+            //все что в вэлью доступно чилдренам
             value={{
                 isPending,
                 startTransition,
@@ -49,23 +52,19 @@ export default function CatalogPendingProvider({ children }: { children: ReactNo
 // Вне провайдера (например, сайдбар на странице car-details) работает локальный transition.
 export function useCatalogTransition(): Pick<CatalogPendingContextProps, "isPending" | "startTransition"> {
     const shared = useContext(CatalogPendingContext)
-    const [isPending, startTransition] = useTransition()
 
-    return shared
-        ? { isPending: shared.isPending, startTransition: shared.startTransition }
-        : { isPending, startTransition }
+    if (!shared) {
+        throw new Error("Component must be in <CatalogPendingProvider>")
+    }
+
+    return { isPending: shared.isPending, startTransition: shared.startTransition }
 }
 
 export function useFilterDrawer() {
     const shared = useContext(CatalogPendingContext)
 
     if (!shared) {
-        return {
-            isFilterDrawerOpen: false,
-            openFilterDrawer: () => {},
-            closeFilterDrawer: () => {},
-            toggleFilterDrawer: () => {},
-        }
+        throw new Error("Component must be in <CatalogPendingProvider>")
     }
 
     return {
