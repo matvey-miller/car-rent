@@ -104,6 +104,8 @@ export default function NotificationsMenu({ onOpenChange }: NotificationsMenuPro
             onOpenChange(false)
         }
     }, [isOpen, close, updateMobilePosition, onOpenChange])
+    
+
 
     return (
         <div ref={containerRef} className="relative">
@@ -247,8 +249,8 @@ export default function NotificationsMenu({ onOpenChange }: NotificationsMenuPro
                                                 <div className="flex items-center justify-between gap-[8px]">
                                                     <span
                                                         className={`truncate text-s-10 font-semibold ${item.status === "overdue"
-                                                                ? "text-[#FF4423]"
-                                                                : "text-secondary-400"
+                                                            ? "text-[#FF4423]"
+                                                            : "text-secondary-400"
                                                             }`}
                                                     >
                                                         {item.timeText}
@@ -293,3 +295,6 @@ function NotificationsSkeleton() {
         </div>
     )
 }
+
+
+

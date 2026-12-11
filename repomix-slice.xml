@@ -33,7 +33,7 @@ The content is organized as follows:
 <notes>
 - Some files may have been excluded based on .gitignore rules and Repomix's configuration
 - Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
-- Only files matching these patterns are included: app/layout.tsx, app/globals.css, components/layout/**, app/category/page.tsx, components/filter/CatalogPendidngProvider.tsx, components/filter/FilterDrawer.tsx, components/filter/FilterSideBar.tsx, components/filter/FilterSection.tsx, components/filter/FilterPrice.tsx, data/filters.ts
+- Only files matching these patterns are included: components/layout/**, components/filter/**, app/category/page.tsx, app/globals.css
 - Files matching patterns in .gitignore are excluded
 - Files matching default ignore patterns are excluded
 - Code comments have been removed from supported file types
@@ -47,10 +47,11 @@ app/
   category/
     page.tsx
   globals.css
-  layout.tsx
 components/
   filter/
     CatalogPendidngProvider.tsx
+    CatalogPendingArea.tsx
+    FilterCheckbox.tsx
     FilterDrawer.tsx
     FilterPrice.tsx
     FilterSection.tsx
@@ -60,12 +61,54 @@ components/
     Header.tsx
     NotificationsMenu.tsx
     SearchBar.tsx
-data/
-  filters.ts
 </directory_structure>
 
 <files>
 This section contains the contents of the repository's files.
+
+<file path="components/filter/CatalogPendingArea.tsx">
+'use client'
+
+import type { ReactNode } from "react"
+import TopProgressBar from "../ui/TopProgressBar"
+import { useCatalogTransition } from "./CatalogPendidngProvider"
+
+export default function CatalogPendingArea({ children }: { children: ReactNode }) {
+    const { isPending } = useCatalogTransition()
+
+    return (
+        <div className="relative">
+            {isPending && <TopProgressBar />}
+            {}
+            <div className={`flex flex-col gap-[32px] md:gap-[36px] list-fade ${isPending ? "list-fade-pending" : ""}`}>
+                {children}
+            </div>
+        </div>
+    )
+}
+</file>
+
+<file path="components/filter/FilterCheckbox.tsx">
+'use client'
+
+interface FilterCheckboxProps {
+    name: string;
+    count: number;
+    checked: boolean;
+    onChange: () => void;
+}
+
+export default function FilterCheckbox({ name, count, checked, onChange }: FilterCheckboxProps) {
+    return (
+        <label className="flex items-center gap-[8px] h-[24px] cursor-pointer">
+            <input type="checkbox" className="filter-checkbox" checked={checked} onChange={onChange} />
+            <span className="filter-text">
+                {name}<span className="text-secondary-300 ml-[6px]">({count})</span>
+            </span>
+        </label>
+    )
+}
+</file>
 
 <file path="components/filter/FilterDrawer.tsx">
 'use client'
@@ -166,31 +209,6 @@ export default function FilterDrawer() {
         </AnimatePresence>
     )
 }
-</file>
-
-<file path="data/filters.ts">
-export interface Checkboxes {
-  id: string;
-  name: string;
-  value: string;
-  count: number;
-}
-
-export const typeFilters: Checkboxes[] = [
-  { id: '1', name: 'Sport', value: 'Sport', count: 10 },
-  { id: '2', name: 'SUV', value: 'SUV', count: 12 },
-  { id: '3', name: 'MPV', value: 'MPV', count: 16 },
-  { id: '4', name: 'Sedan', value: 'Sedan', count: 20 },
-  { id: '5', name: 'Coupe', value: 'Coupe', count: 14 },
-  { id: '6', name: 'Hatchback', value: 'Hatchback', count: 14 },
-];
-
-export const capacityFilters: Checkboxes[] = [
-  { id: '1', name: '2 Person', value: '2', count: 10 },
-  { id: '2', name: '4 Person', value: '4', count: 14 },
-  { id: '3', name: '6 Person', value: '6', count: 12 },
-  { id: '4', name: '8 or More', value: '8', count: 16 },
-];
 </file>
 
 <file path="components/filter/CatalogPendidngProvider.tsx">
@@ -352,6 +370,77 @@ export default function FilterSidebar() {
 }
 </file>
 
+<file path="components/filter/FilterPrice.tsx">
+'use client'
+
+import { useState, CSSProperties } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { categoryUrl } from "../../lib/utils"
+import { useCatalogTransition } from "./CatalogPendidngProvider"
+
+const MAX_PRICE = 131.43;
+const DEFAULT_PRICE = 100;
+
+export default function FilterPrice() {
+    const router = useRouter()
+    const searchParams = useSearchParams()
+    const { startTransition } = useCatalogTransition()
+
+    const urlPrice = Number(searchParams.get("maxPrice")) || DEFAULT_PRICE
+
+    function applyPrice(price: number) {
+        if (price === urlPrice) return
+
+        const params = new URLSearchParams(searchParams.toString())
+        if (price === DEFAULT_PRICE) {
+            params.delete("maxPrice")
+        } else {
+            params.set("maxPrice", String(price))
+        }
+        params.delete("limit")
+
+        startTransition(() => {
+            router.push(categoryUrl(params), { scroll: false })
+        })
+    }
+
+    return (
+
+        <PriceSlider key={urlPrice} initialPrice={urlPrice} onApply={applyPrice}/>
+    )
+}
+
+function PriceSlider({ initialPrice, onApply }: { initialPrice: number, onApply: (price: number) => void }) {
+    const [price, setPrice] = useState(initialPrice)
+
+
+    const fillPercent = Math.min(100, Math.max(0, (price / MAX_PRICE) * 100))
+
+    return (
+        <section className="flex flex-col gap-[28px]">
+            <h3 className="filter-title">P R I C E</h3>
+
+            <div className="flex flex-col gap-[12px]">
+                <input
+                    type="range"
+                    min={0}
+                    max={MAX_PRICE}
+                    step={1}
+                    value={price}
+                    onChange={(e) => setPrice(Number(e.target.value))}
+                    onPointerUp={() => onApply(price)}
+                    onKeyUp={() => onApply(price)}
+                    className="filter-range"
+                    style={{ "--fill": `${fillPercent}%` } as CSSProperties}
+                    aria-label="Maximum price per day"
+                />
+                <p className="filter-text h-[24px] flex items-center">Max. ${price}.00</p>
+            </div>
+        </section>
+    )
+}
+</file>
+
 <file path="components/layout/NotificationsMenu.tsx">
 'use client'
 
@@ -363,7 +452,12 @@ import { getRentalNotifications } from "../../lib/actions"
 import type { RentalNotification } from "../../data/rentals"
 import BookingStatusBadge from "../booking/BookingStatusBadge"
 
-export default function NotificationsMenu() {
+interface NotificationsMenuProps {
+
+    onOpenChange: (isOpen: boolean) => void
+}
+
+export default function NotificationsMenu({ onOpenChange }: NotificationsMenuProps) {
     const [isOpen, setIsOpen] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
     const [authenticated, setAuthenticated] = useState<boolean | null>(null)
@@ -373,6 +467,8 @@ export default function NotificationsMenu() {
 
     const containerRef = useRef<HTMLDivElement>(null)
     const prefersReducedMotion = useReducedMotion()
+
+
 
     const close = useCallback(() => setIsOpen(false), [])
 
@@ -411,6 +507,8 @@ export default function NotificationsMenu() {
     useEffect(() => {
         if (!isOpen) return
 
+        onOpenChange(true)
+
         const mobileQuery = window.matchMedia("(max-width: 639px)")
         const originalOverflow = document.body.style.overflow
 
@@ -446,8 +544,12 @@ export default function NotificationsMenu() {
             document.removeEventListener("keydown", handleKeyDown)
             document.removeEventListener("pointerdown", handlePointerDown)
             window.removeEventListener("resize", handleResize)
+
+            onOpenChange(false)
         }
-    }, [isOpen, close, updateMobilePosition])
+    }, [isOpen, close, updateMobilePosition, onOpenChange])
+
+
 
     return (
         <div ref={containerRef} className="relative">
@@ -591,8 +693,8 @@ export default function NotificationsMenu() {
                                                 <div className="flex items-center justify-between gap-[8px]">
                                                     <span
                                                         className={`truncate text-s-10 font-semibold ${item.status === "overdue"
-                                                                ? "text-[#FF4423]"
-                                                                : "text-secondary-400"
+                                                            ? "text-[#FF4423]"
+                                                            : "text-secondary-400"
                                                             }`}
                                                     >
                                                         {item.timeText}
@@ -635,77 +737,6 @@ function NotificationsSkeleton() {
                 </div>
             ))}
         </div>
-    )
-}
-</file>
-
-<file path="components/filter/FilterPrice.tsx">
-'use client'
-
-import { useState, CSSProperties } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
-import { categoryUrl } from "../../lib/utils"
-import { useCatalogTransition } from "./CatalogPendidngProvider"
-
-const MAX_PRICE = 131.43;
-const DEFAULT_PRICE = 100;
-
-export default function FilterPrice() {
-    const router = useRouter()
-    const searchParams = useSearchParams()
-    const { startTransition } = useCatalogTransition()
-
-    const urlPrice = Number(searchParams.get("maxPrice")) || DEFAULT_PRICE
-
-    function applyPrice(price: number) {
-        if (price === urlPrice) return
-
-        const params = new URLSearchParams(searchParams.toString())
-        if (price === DEFAULT_PRICE) {
-            params.delete("maxPrice")
-        } else {
-            params.set("maxPrice", String(price))
-        }
-        params.delete("limit")
-
-        startTransition(() => {
-            router.push(categoryUrl(params), { scroll: false })
-        })
-    }
-
-    return (
-
-        <PriceSlider key={urlPrice} initialPrice={urlPrice} onApply={applyPrice}/>
-    )
-}
-
-function PriceSlider({ initialPrice, onApply }: { initialPrice: number, onApply: (price: number) => void }) {
-    const [price, setPrice] = useState(initialPrice)
-
-
-    const fillPercent = Math.min(100, Math.max(0, (price / MAX_PRICE) * 100))
-
-    return (
-        <section className="flex flex-col gap-[28px]">
-            <h3 className="filter-title">P R I C E</h3>
-
-            <div className="flex flex-col gap-[12px]">
-                <input
-                    type="range"
-                    min={0}
-                    max={MAX_PRICE}
-                    step={1}
-                    value={price}
-                    onChange={(e) => setPrice(Number(e.target.value))}
-                    onPointerUp={() => onApply(price)}
-                    onKeyUp={() => onApply(price)}
-                    className="filter-range"
-                    style={{ "--fill": `${fillPercent}%` } as CSSProperties}
-                    aria-label="Maximum price per day"
-                />
-                <p className="filter-text h-[24px] flex items-center">Max. ${price}.00</p>
-            </div>
-        </section>
     )
 }
 </file>
@@ -1098,56 +1129,6 @@ async function CategoryCars({ searchParams }: CategoryPageProps) {
 }
 </file>
 
-<file path="app/layout.tsx">
-import { Plus_Jakarta_Sans } from "next/font/google";
-import "./globals.css";
-import type { ReactNode } from "react";
-import type { Metadata } from "next";
-import AuthProvider from "../components/providers/AuthProvider";
-import FavoritesProvider from "../components/providers/FavoritesProvider";
-import Footer from "../components/layout/Footer"
-import Header from "../components/layout/Header"
-import CatalogPendingProvider from "../components/filter/CatalogPendidngProvider"
-
-
-export const metadata: Metadata = {
-  title: {
-    default: "MORENT - Car Rental Platform",
-    template: "%s | MORENT",
-  },
-  description: "The best platform for car rental. Safe, reliable and low price.",
-  icons: {
-    icon: "/buttons/like.svg",
-  },
-};
-
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-});
-
-export default function RootLayout({ children, }: { children: ReactNode; }) {
-  return (
-    <html lang="en">
-      <body className={`${jakarta.className} bg-bg-color min-h-screen flex flex-col`}>
-        <AuthProvider>
-          <FavoritesProvider>
-            <CatalogPendingProvider>
-              <Header />
-              <main className="flex-1">
-                {children}
-              </main>
-              <Footer />
-            </CatalogPendingProvider>
-          </FavoritesProvider>
-        </AuthProvider>
-      </ body>
-
-    </html>
-  );
-}
-</file>
-
 <file path="components/layout/Header.tsx">
 "use client"
 import Link from "next/link"
@@ -1155,19 +1136,20 @@ import { useSession } from "next-auth/react"
 import { usePathname } from "next/navigation"
 import SearchBar from "./SearchBar"
 import { Suspense, useEffect, useRef, useState } from "react"
-import { useCatalogTransition} from "../filter/CatalogPendidngProvider"
+import { useCatalogTransition } from "../filter/CatalogPendidngProvider"
 import TopProgressBar from "../ui/TopProgressBar"
 import { SearchBarSkeleton } from "../skeleton/SearchBarSkeleton"
 import NotificationsMenu from "./NotificationsMenu"
 
 export default function Header() {
-    const isCompact = useCompactHeader()
+
+    const [isNotificationOpen, setIsNotificationOpen] = useState(false)
+    const isCompact = useCompactHeader(isNotificationOpen)
 
     return (
         <header
-            className={`sticky z-30 w-full box-border border-b border-secondary-200/40 bg-white shadow-[0_1px_8px_rgba(26,32,44,0.06)] transition-[top] duration-200 ease-out motion-reduce:transition-none md:top-0 ${
-                isCompact ? "-top-[46px]" : "top-0"
-            }`}
+            className={`sticky z-30 w-full box-border border-b border-secondary-200/40 bg-white shadow-[0_1px_8px_rgba(26,32,44,0.06)] transition-[top] duration-200 ease-out motion-reduce:transition-none md:top-0 ${isCompact ? "-top-[46px]" : "top-0"
+                }`}
         >
             <Suspense>
                 <HeaderProgress />
@@ -1181,16 +1163,18 @@ export default function Header() {
                         <SearchBar />
                     </Suspense>
 
-                    <ButtonsPannel />
+                    <ButtonsPannel setNotificationOpen={setIsNotificationOpen} />
                 </div>
             </div>
         </header>
     )
 }
 
+interface ButtonsPannelProps {
+    setNotificationOpen: (isOpen: boolean) => void
+}
 
-
-function ButtonsPannel() {
+function ButtonsPannel({ setNotificationOpen }: ButtonsPannelProps) {
     const account = useSession()
 
     const profileHref = account.status === "authenticated" ? "/profile" : "/login"
@@ -1209,7 +1193,7 @@ function ButtonsPannel() {
                 <img src="/header/Like.svg" alt="" aria-hidden="true" />
             </Link>
 
-            <NotificationsMenu />
+            <NotificationsMenu onOpenChange={setNotificationOpen} />
 
             <Link
                 href={profileHref}
@@ -1246,7 +1230,7 @@ function HeaderProgress() {
 const TOP_SAFE_ZONE = 48
 const SCROLL_THRESHOLD = 10
 
-export function useCompactHeader(): boolean {
+export function useCompactHeader(isNotificationsOpen: boolean): boolean {
     const [isCompact, setIsCompact] = useState(false)
 
     const lastScrollY = useRef(0)
@@ -1254,7 +1238,10 @@ export function useCompactHeader(): boolean {
 
 
     useEffect(() => {
-
+        if (isNotificationsOpen) {
+            setIsCompact(false)
+            return
+        }
 
         function onScroll() {
             if (rafId.current !== null) return
@@ -1266,6 +1253,8 @@ export function useCompactHeader(): boolean {
             rafId.current = null
 
             const currentY = Math.max(0, window.scrollY)
+
+
 
             if (currentY <= TOP_SAFE_ZONE) {
                 setIsCompact(false)
@@ -1292,7 +1281,7 @@ export function useCompactHeader(): boolean {
         function syncMode() {
             if (mediaQuery.matches) {
                 lastScrollY.current = Math.max(0, window.scrollY)
-                window.addEventListener("scroll", onScroll, {passive: true})
+                window.addEventListener("scroll", onScroll, { passive: true })
             } else {
                 window.removeEventListener("scroll", onScroll)
                 if (rafId.current !== null) {
@@ -1317,7 +1306,7 @@ export function useCompactHeader(): boolean {
 
         }
 
-    }, [])
+    }, [isNotificationsOpen])
 
     return isCompact
 }

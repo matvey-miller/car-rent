@@ -1,5 +1,5 @@
 'use client'
-import { useRouter, useSearchParams, usePathname } from "next/navigation"
+import { useRouter, useSearchParams, usePathname, ReadonlyURLSearchParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { ArrowRight, X } from "lucide-react"
 import { useCatalogTransition, useFilterDrawer } from "../filter/CatalogPendidngProvider"
@@ -14,6 +14,8 @@ export default function SearchBar() {
     const inputRef = useRef<HTMLInputElement>(null) // для превода фокуса на инпут после очистки
     const { startTransition } = useCatalogTransition()
     const { isFilterDrawerOpen, openFilterDrawer } = useFilterDrawer()
+    
+    const count  = isCategoryPage ? getFiltersCount(searchParams) : 0 //счетчик филтров над кнопкой фильтра
 
 
     function onClear() {
@@ -21,11 +23,15 @@ export default function SearchBar() {
         inputRef.current?.focus()
     }
 
+
+
     useEffect(() => {
         setSearchValue(defaultValue)
     }, [defaultValue])
 
-    // Внутри SearchBar — читается за секунду:
+
+
+
     function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault()
         const nextUrl = buildCategorySearchUrl(searchParams.toString(), searchValue)
@@ -91,12 +97,20 @@ export default function SearchBar() {
                     aria-expanded={isFilterDrawerOpen}
                     className="icon-btn flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-[10px] border border-secondary-200/80 bg-white cursor-pointer md:h-[30px] md:w-[34px] md:rounded-none md:border-0 md:border-l md:border-secondary-100 md:bg-transparent md:pl-[8px] lg:hidden"
                 >
-                    <img
-                        src="/header/filter.svg"
-                        alt=""
-                        aria-hidden="true"
-                        className="w-[20px] h-[20px] md:w-[22px] md:h-[22px] pointer-events-none"
-                    />
+                    <span className="relative inline-flex">
+                        <img
+                            src="/header/filter.svg"
+                            alt=""
+                            aria-hidden="true"
+                            className="w-[20px] h-[20px] md:w-[22px] md:h-[22px] pointer-events-none"
+                        />
+                        {count > 0 && (
+                            <span className="absolute -top-[6px] -right-[6px] flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-primary-500 px-[4px] text-[10px] font-bold leading-none text-white ring-2 ring-white">
+                                {count}
+                            </span>
+                        )}
+                    </span>
+
                 </button>
             )}
         </form>
@@ -118,4 +132,13 @@ function buildCategorySearchUrl(currentParams: string, rawQuery: string): string
     params.delete("limit")
     const qs = params.toString()
     return qs ? `/category?${qs}` : "/category"
+}
+
+function getFiltersCount(searchParams: ReadonlyURLSearchParams): number {
+    const typeCount = new Set(searchParams.getAll("type").filter(Boolean)).size
+    const capacityCount = new Set(searchParams.getAll("capacity").filter(Boolean)).size
+    const maxPrice = Number(searchParams.get("maxPrice"))
+    const hasMaxPrice = Number.isFinite(maxPrice) && maxPrice > 0 ? 1 : 0
+
+    return (typeCount + capacityCount + hasMaxPrice)
 }
