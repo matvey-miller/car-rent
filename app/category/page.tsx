@@ -36,15 +36,18 @@ function toArray(value?: string | string[]): string[] {
 export default function CategoryPage({ searchParams }: CategoryPageProps) {
     return (
         <div className="flex max-w-[1440px] mx-auto w-full">
-            <FiltersProvider>
-                <Suspense fallback={<FilterSidebarSkeleton />}>
-                    <FilterSidebar />
-                </Suspense>
+            <Suspense>
+                <FiltersProvider>
+                    <Suspense fallback={<FilterSidebarSkeleton />}>
+                        <FilterSidebar />
+                    </Suspense>
 
-                <Suspense fallback={null}>
-                    <FilterDrawer />
-                </Suspense>
-            </FiltersProvider>
+                    <Suspense fallback={null}>
+                        <FilterDrawer />
+                    </Suspense>
+                </FiltersProvider>
+            </Suspense>
+
 
 
             <div className="min-w-0 flex-1 flex flex-col gap-[32px] md:gap-[36px] p-[24px] md:p-[32px]">
