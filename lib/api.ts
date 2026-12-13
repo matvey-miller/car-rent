@@ -11,7 +11,7 @@ import {
   isCarAvailableNowInCity,
   type ScheduledRental,
 } from "./booking-availability"
-import {requireAuth, requireUser} from "./requires"
+import { requireAuth, requireUser } from "./requires"
 
 export interface CarFilters {
   types: string[]
@@ -157,8 +157,22 @@ export async function getCarsPage(limit: number, filters: CarFilters): Promise<{
   }
 
   if (filters.q) {
-    where.name = { contains: filters.q, mode: "insensitive" }
+    const arrayOfSearchWords = filters.q.trim().split(/\s+/).filter(Boolean)
+    if (arrayOfSearchWords.length > 0) {
+      where.AND = arrayOfSearchWords.map((word) => ({
+        OR: [
+          { name: { contains: word, mode: "insensitive" } },
+          { description: { contains: word, mode: "insensitive" } },
+          { fuelCapacity: { contains: word, mode: "insensitive" } },
+          { transmission: { contains: word, mode: "insensitive" } },
+          { capacity: { contains: word, mode: "insensitive" } },
+          { type: { contains: word, mode: "insensitive" } }
+        ]
+      })
+      )
+    }
   }
+
 
   const [cars, total] = await Promise.all([
     prisma.car.findMany({ where, take: limit }),

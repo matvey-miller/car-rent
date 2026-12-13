@@ -1,39 +1,18 @@
 'use client'
 
-import { useState, CSSProperties } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
-import { categoryUrl } from "../../lib/utils"
-import { useCatalogTransition } from "./CatalogPendidngProvider"
+import { CSSProperties, useState } from "react"
+import { useFilters } from "../providers/FiltersProvider"
 
 const MAX_PRICE = 131.43;
-const DEFAULT_PRICE = 100;
 
 export default function FilterPrice() {
-    const router = useRouter()
-    const searchParams = useSearchParams()
-    const { startTransition } = useCatalogTransition()
+    const { currentFilters, maxPriceUpdate } = useFilters()
+    const price = currentFilters.maxPrice
 
-    const urlPrice = Number(searchParams.get("maxPrice")) || DEFAULT_PRICE
-    
-    function applyPrice(price: number) {
-        if (price === urlPrice) return
 
-        const params = new URLSearchParams(searchParams.toString())
-        if (price === DEFAULT_PRICE) {
-            params.delete("maxPrice")
-        } else {
-            params.set("maxPrice", String(price))
-        }
-        params.delete("limit")
-
-        startTransition(() => {
-            router.push(categoryUrl(params), { scroll: false })
-        })
-    }
-    
     return (
         // из-за key обновляется слайдер даже если пользователь вернется на страницу назад
-        <PriceSlider key={urlPrice} initialPrice={urlPrice} onApply={applyPrice}/>
+        <PriceSlider key={price} initialPrice={price} onApply={maxPriceUpdate} />
     )
 }
 
@@ -42,7 +21,7 @@ function PriceSlider({ initialPrice, onApply }: { initialPrice: number, onApply:
 
     // процент заливки работает на любой ширине сайдбара без вылезания за края
     const fillPercent = Math.min(100, Math.max(0, (price / MAX_PRICE) * 100))
-    
+
     return (
         <section className="flex flex-col gap-[28px]">
             <h3 className="filter-title">P R I C E</h3>

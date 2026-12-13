@@ -24,6 +24,7 @@ export default function FavoritesProvider({ children }: { children: ReactNode })
     const userEmail = session?.user?.email
 
     const [favorites, setFavorites] = useState<string[]>([])
+    
     //Debounce таймер воизбежание миллионов кликов -> в следствии запросов в бд
     const timerRef = useRef<NodeJS.Timeout | null>(null);
     const favoritesRef = useRef<string[]>([]);

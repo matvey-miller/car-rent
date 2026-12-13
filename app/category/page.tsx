@@ -9,6 +9,7 @@ import { categoryUrl } from "../../lib/utils"
 import CatalogPendingArea from "../../components/filter/CatalogPendingArea"
 import CarCardsGridSkeleton from "../../components/skeleton/CarCardsGridSkeleton"
 import FilterSidebarSkeleton from "../../components/skeleton/FilterSidebarSkeleton"
+import FiltersProvider from "../../components/providers/FiltersProvider"
 
 interface CategoryPageProps {
     searchParams: Promise<{
@@ -35,13 +36,19 @@ function toArray(value?: string | string[]): string[] {
 export default function CategoryPage({ searchParams }: CategoryPageProps) {
     return (
         <div className="flex max-w-[1440px] mx-auto w-full">
-            <Suspense fallback={<FilterSidebarSkeleton />}>
-                <FilterSidebar />
+            <Suspense>
+                <FiltersProvider>
+                    <Suspense fallback={<FilterSidebarSkeleton />}>
+                        <FilterSidebar />
+                    </Suspense>
+
+                    <Suspense fallback={null}>
+                        <FilterDrawer />
+                    </Suspense>
+                </FiltersProvider>
             </Suspense>
 
-            <Suspense fallback={null}>
-                <FilterDrawer />
-            </Suspense>
+
 
             <div className="min-w-0 flex-1 flex flex-col gap-[32px] md:gap-[36px] p-[24px] md:p-[32px]">
                 <Suspense fallback={<div className="w-full h-[272px] xl:h-[132px] bg-secondary-100 rounded-[10px]"></div>}>
