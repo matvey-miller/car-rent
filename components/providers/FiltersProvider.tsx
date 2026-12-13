@@ -1,10 +1,9 @@
 'use client'
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { createContext, ReactNode, useCallback, useContext, useRef, useState } from "react";
+import { ReadonlyURLSearchParams, useRouter, useSearchParams } from "next/navigation";
+import { createContext, ReactNode, useCallback, useContext, useRef, useState, useEffect } from "react";
 import { categoryUrl } from "../../lib/utils";
 import { useCatalogTransition } from "../filter/CatalogPendidngProvider";
-import { capacityFilters } from "../../data/filters";
 
 const TIMER_INTERVAL = 300
 const DEFAULT_PRICE = 100
@@ -32,92 +31,113 @@ export default function FiltersProvider({ children }: { children: ReactNode }) {
 
     //ДОСТАЕМ ТЕКУЩИЕ ФИЛЬТРЫ
     const searchParams = useSearchParams()
-    const currentTypes = searchParams.getAll("type")
-    const currentCapacity = searchParams.getAll("capacity")
 
-    const currentPrice = Number(searchParams.get("maxPrice")) || DEFAULT_PRICE
 
     //вписали фильтры из URL
-    const [currentFilters, setCurrentFilters] = useState<FilterState>({
-        type: currentTypes,
-        capacity: currentCapacity,
-        maxPrice: currentPrice
-    })
+    const [currentFilters, setCurrentFilters] = useState<FilterState>(() => parseFilter(searchParams))
 
-
+    //для синхронизации парамсов серчбара и локации и PickUp dropOff
+    const theNewestSearchParams = useRef<ReadonlyURLSearchParams>(searchParams)
     //Для дебаунса таймер и реф
-    const timer = useRef<NodeJS.Timeout | null>(null)
-    const theNewestFavorites = useRef<FilterState>(currentFilters)
+    const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const theNewestFilters = useRef<FilterState>(currentFilters)
 
 
-    const toggleFilter = useCallback((key: CheckboxFilterKey, value: string) => {
+    useEffect(() => {
+        theNewestSearchParams.current = searchParams
+        if (timer.current) return
 
-        const list = theNewestFavorites.current[key]
-        const updated = list.includes(value)
-            ? list.filter((item) => item !== value)
-            : [...list, value]
+        const fromUrl = parseFilter(theNewestSearchParams.current)
 
+        setCurrentFilters(fromUrl)
+        theNewestFilters.current = (fromUrl)
 
-        
-        const next = {
-            ...theNewestFavorites.current,
-            [key]: updated
-        }
-
-        theNewestFavorites.current = next
-        
-
-        setCurrentFilters(next)
-        updateAndDebounce(next)
-    }, [currentFilters])
-
-    const maxPriceUpdate = useCallback((newPrice: number) => {
-        const urlPrice = Number(newPrice) || DEFAULT_PRICE
-        
-
-        if (urlPrice === theNewestFavorites.current.maxPrice) return
-
-        const next = {
-            type: theNewestFavorites.current.type,
-            capacity: theNewestFavorites.current.capacity,
-            maxPrice: urlPrice
-        }
-        theNewestFavorites.current = next
-
-        setCurrentFilters(next)
-        updateAndDebounce(next)
-    }, [currentFilters])
+    }, [searchParams])
 
 
-
-    function updateAndDebounce(newestFilters) {
+    //функция обновления фильтров
+    const updateAndDebounce = useCallback((newestFilters: FilterState) => {
         if (timer.current) {
             clearTimeout(timer.current)
         }
 
 
-        const params = new URLSearchParams(searchParams.toString())
-        params.delete("type")
-        newestFilters.type.forEach((filter) => (params.append("type", filter)))
-        params.delete("capacity")
-        newestFilters.capacity.forEach((filter) => (params.append("capacity", filter)))
-        params.delete("maxPrice")
-        if (newestFilters.maxPrice >= 0 && newestFilters.maxPrice !== 100) {
-            params.append("maxPrice", String(theNewestFavorites.current.maxPrice))
-        }
-        
+        //таймер на 300ms для дебаунса
+        timer.current = setTimeout(() => {
+            //переходим на новую страницу -> нужно размонтировать таймер текуший
+            timer.current = null
+            
+            //сборка фильтров из новейших данных
+            const params = new URLSearchParams(theNewestSearchParams.current.toString())
+            params.delete("type")
+            newestFilters.type.forEach((filter) => (params.append("type", filter)))
+            params.delete("capacity")
+            newestFilters.capacity.forEach((filter) => (params.append("capacity", filter)))
+            params.delete("maxPrice")
+            if (newestFilters.maxPrice > 0 && newestFilters.maxPrice !== DEFAULT_PRICE) {
+                params.append("maxPrice", String(newestFilters.maxPrice))
+            }
 
-        params.delete("limit")
+            params.delete("limit")
 
-        timer.current = setTimeout(async () => {
-            //тут должен быть старт транзишон
+            //Перекидываем на страницу с новыми фильтрами
             startTransition(() => {
-                console.log(categoryUrl(params))
                 router.push(categoryUrl(params), { scroll: false })
             })
 
         }, TIMER_INTERVAL)
-    }
+    }, [router, startTransition])
+
+
+    //сборка новых type/capacity в локальных переменных перед обновлением
+    const toggleFilter = useCallback((key: CheckboxFilterKey, value: string) => {
+
+        const list = theNewestFilters.current[key]
+        const updated = list.includes(value)
+            ? list.filter((item) => item !== value)
+            : [...list, value]
+
+
+
+        const next = {
+            ...theNewestFilters.current,
+            [key]: updated
+        }
+
+        theNewestFilters.current = next
+
+
+        setCurrentFilters(next)
+        updateAndDebounce(next) // <---- кидаем в функцию обновления
+    }, [updateAndDebounce])
+
+    //сборка и обновление прайса в локальных переменных
+    const maxPriceUpdate = useCallback((newPrice: number) => {
+        const urlPrice = Number(newPrice) || DEFAULT_PRICE
+
+
+        if (urlPrice === theNewestFilters.current.maxPrice) return
+
+        const next = {
+            type: theNewestFilters.current.type,
+            capacity: theNewestFilters.current.capacity,
+            maxPrice: urlPrice
+        }
+        theNewestFilters.current = next
+
+        setCurrentFilters(next)
+        updateAndDebounce(next) // <---- кидаем в функцию обновления
+    }, [updateAndDebounce])
+
+    //для размонтирования таймера при уходе со страницы
+    useEffect(() => {
+        return () => {
+            if (timer.current) {
+                clearTimeout(timer.current)
+            }
+
+        }
+    }, [])
 
 
     return (
@@ -144,12 +164,15 @@ export function useFilters() {
     return ctx
 }
 
-function priceValidation(rawPrice: number | string) {
-    const parsedPrice = Number(rawPrice)
+function parseFilter(searchParams: ReadonlyURLSearchParams): FilterState {
+    const currentTypes = searchParams.getAll("type")
+    const currentCapacity = searchParams.getAll("capacity")
 
-    const validPrice = (!rawPrice || isNaN(parsedPrice) || parsedPrice <= 0)
-        ? 100
-        : parsedPrice
+    const currentPrice = Number(searchParams.get("maxPrice")) || DEFAULT_PRICE
 
-    return validPrice
+    return {
+        type: currentTypes,
+        capacity: currentCapacity,
+        maxPrice: currentPrice
+    }
 }

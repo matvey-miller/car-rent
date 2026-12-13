@@ -1,23 +1,18 @@
 'use client'
 
-import { useState, CSSProperties } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
-import { categoryUrl } from "../../lib/utils"
-import { useCatalogTransition } from "./CatalogPendidngProvider"
+import { CSSProperties, useState } from "react"
 import { useFilters } from "../providers/FiltersProvider"
 
 const MAX_PRICE = 131.43;
-const DEFAULT_PRICE = 100;
 
 export default function FilterPrice() {
-    const {currentFilters, maxPriceUpdate} = useFilters()
+    const { currentFilters, maxPriceUpdate } = useFilters()
     const price = currentFilters.maxPrice
 
-    
-    
+
     return (
         // из-за key обновляется слайдер даже если пользователь вернется на страницу назад
-        <PriceSlider key={price} initialPrice={price} onApply={maxPriceUpdate}/>
+        <PriceSlider key={price} initialPrice={price} onApply={maxPriceUpdate} />
     )
 }
 
@@ -26,7 +21,7 @@ function PriceSlider({ initialPrice, onApply }: { initialPrice: number, onApply:
 
     // процент заливки работает на любой ширине сайдбара без вылезания за края
     const fillPercent = Math.min(100, Math.max(0, (price / MAX_PRICE) * 100))
-    
+
     return (
         <section className="flex flex-col gap-[28px]">
             <h3 className="filter-title">P R I C E</h3>
