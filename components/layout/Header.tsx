@@ -53,15 +53,20 @@ function ButtonsPannel({ setNotificationOpen }: ButtonsPannelProps) {
 
     return (
         <div className="ml-auto flex items-center gap-[10px] sm:gap-[12px] lg:gap-[20px]">
-            <Link
-                href="/profile/favorites"
-                aria-label="Favorites"
-                className="icon-btn header-icon-btn hidden md:block"
-            >
-                <img src="/header/Like.svg" alt="" aria-hidden="true" />
-            </Link>
+            {account.status === "authenticated" && (
+                <>
+                    <Link
+                        href="/profile/favorites"
+                        aria-label="Favorites"
+                        className="icon-btn header-icon-btn hidden md:block"
+                    >
+                        <img src="/header/Like.svg" alt="" aria-hidden="true" />
+                    </Link>
 
-            <NotificationsMenu onOpenChange={setNotificationOpen} />
+                    <NotificationsMenu onOpenChange={setNotificationOpen} />
+                </>
+            )}
+
 
             <Link
                 href={profileHref}
