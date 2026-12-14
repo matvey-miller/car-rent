@@ -12,6 +12,7 @@ import RecentTracker from "../../../components/car/RecentTracker"
 import CarDetailsSkeleton from "../../../components/skeleton/CarDetailsSkeleton"
 import ReviewsSectionSkeleton from "../../../components/skeleton/ReviewSectionSkeleton"
 import { Metadata } from "next"
+import FiltersProvider from "../../../components/providers/FiltersProvider"
 
 
 //--------------------------------Meta Data (SEO)--------------------------
@@ -67,7 +68,10 @@ async function CarDetailsContent({ params }: { params: Promise<{ id: string }> }
 
     return (
         <div className="flex max-w-[1440px] mx-auto w-full fade-in">
-            <FilterSidebar />
+            <FiltersProvider>
+                <FilterSidebar />
+            </FiltersProvider>
+            
 
             <div className="min-w-0 flex-1 flex flex-col gap-[32px] p-[24px] md:p-[32px]">
                 <RecentTracker carId={id} />

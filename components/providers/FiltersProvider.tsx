@@ -146,7 +146,6 @@ export default function FiltersProvider({ children }: { children: ReactNode }) {
                 currentFilters,
                 toggleFilter,
                 maxPriceUpdate
-
             }}>
             {children}
         </FiltersContext.Provider>
