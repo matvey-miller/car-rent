@@ -1,10 +1,11 @@
 'use client'
-import Image from "next/image"
-import { useState } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
-import RentalDetailsForm from "./RentalDetailsForm"
 import { useAutoAnimate } from "@formkit/auto-animate/react"
+import { Search } from "lucide-react"
+import Image from "next/image"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useState } from "react"
 import { useCatalogTransition } from "../filter/CatalogPendidngProvider"
+import RentalDetailsForm from "./RentalDetailsForm"
 
 
 export type RentalState = {
@@ -108,20 +109,18 @@ export default function RentalDetailsSection({ compact }: { compact?: boolean })
         })
     }
 
-
-
     return (
-        <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col items-center gap-[24px] w-full">
-            <div className={`r-details-row ${compact ? "r-details-compact" : ""} ${swapCount === 0 ? "" : swapCount % 2 ? "swap-a" : "swap-b"}`}>
+        <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col items-center gap-[16px] w-full">
+            <div className={`r-details-row items-center ${compact ? "r-details-compact" : ""} ${swapCount === 0 ? "" : swapCount % 2 ? "swap-a" : "swap-b"}`}>
                 <RentalDetailsForm title="Pick - Up" number={1} data={pickUp} onChange={setPickUp} />
 
                 <div className="r-details-swap">
                     <button
                         type="button"
                         onClick={handleSwap}
-                        aria-label='swap Pick-Up and Drop-Off locations'
+                        aria-label="swap Pick-Up and Drop-Off locations"
                         className="w-[60px] h-[60px] flex items-center justify-center rounded-[10px] bg-primary-500 shrink-0 relative z-10 cursor-pointer transition-[transform,filter] duration-300 hover:brightness-110 active:scale-90 ease-out"
-                        style={{ transform: `rotate(${swapCount * 180}deg) ` } }
+                        style={{ transform: `rotate(${swapCount * 180}deg)` }}
                     >
                         <Image
                             src="/rental-details/swap.svg"
@@ -137,13 +136,17 @@ export default function RentalDetailsSection({ compact }: { compact?: boolean })
             </div>
 
             {error && (
-                <div className="text-s-8 font-semibold text-red-500 mt-[-8px]">
+                <div className="text-s-8 font-semibold text-red-500 mt-[-4px]">
                     {error}
                 </div>
             )}
 
-            <button type="submit" className="btn bg-primary-500 w-[160px] h-[44px] text-s-8 font-bold tracking-[-0.02em] text-white cursor-pointer">
-                Search Cars
+            <button
+                type="submit"
+                className="btn !rounded-full bg-white text-primary-500 border border-primary-500/30 shadow-sm h-[44px] px-[28px] gap-[8px] text-s-8 font-bold tracking-[-0.02em] cursor-pointer"
+            >
+                <Search className="w-[18px] h-[18px] shrink-0" aria-hidden="true" />
+                <span>Search Cars</span>
             </button>
         </form>
     )

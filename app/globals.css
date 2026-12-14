@@ -476,11 +476,14 @@ body {
   justify-content: center;
 }
 
+
 .r-details-fields {
   display: flex;
   align-items: center;
   gap: 12px;
 }
+
+
 
 .r-details-divider {
   width: 1px;
