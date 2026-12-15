@@ -226,6 +226,19 @@ function calculatePricing(pricePerDay: number, days: number, discountPercent = 0
     return { subtotal, amountInCents, totalPrice }
 }
 
+//Для UX при заполнении формы, сразу проверка дат
+export async function checkRentalDates({ carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation }: DateValidationObject): Promise<boolean> {
+    await requireAuth() //может выбросить REDIRECT_LOGIN поэтому вне try catch
+    try {
+        await requireCar(carId)
+        await validateDates({carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation})
+        return true
+    } catch {
+        return false
+    }
+    
+} 
+
 async function validateDates(
     { carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation }: DateValidationObject,
     options?: { allowPastPickUp?: boolean }
@@ -257,6 +270,7 @@ async function validateDates(
             dropOffLocation: true,
         },
     })
+
 
     const availability = checkCarAvailability({
         reqStartMs: reqStart,
