@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import type { Car } from "../../data/cars";
-import Stars from "../ui/Stars";
 import { useFavorite } from "../providers/FavoritesProvider";
+import Stars from "../ui/Stars";
 
 interface DetailCarProps {
     car: Car;
@@ -12,7 +12,7 @@ interface DetailCarProps {
 }
 
 export default function DetailCar({ car, rating, reviewsCount }: DetailCarProps) {
-    const {favorites, toggleFavorite} = useFavorite();
+    const { favorites, toggleFavorite } = useFavorite();
 
     const isFavorite = favorites.includes(car.id);
     // Массив характеристик
@@ -57,9 +57,9 @@ export default function DetailCar({ car, rating, reviewsCount }: DetailCarProps)
                 </p>
 
                 {/* characteristics */}
-                <div className="mt-[16px] grid grid-cols-2 gap-x-[24px] sm:gap-x-[44px] gap-y-[12px] md:mt-[32px] md:gap-y-[16px]">
+                <div className="mt-[16px] md:mt-[32px] flex flex-col border-y border-secondary-100 divide-y divide-secondary-100">
                     {specs.map((spec) => (
-                        <div key={spec.label} className="detail-car-spec">
+                        <div key={spec.label} className="detail-car-spec py-[10px] md:py-[12px]">
                             <span className="detail-car-spec-label">{spec.label}</span>
                             <span className="detail-car-spec-value">{spec.value}</span>
                         </div>

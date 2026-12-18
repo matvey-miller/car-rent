@@ -205,6 +205,13 @@
   }
 }
 
+/*---fields-icons----*/
+
+.field-icon {
+  color: var(--secondary-300);
+  height: 16px;
+  width: 16px;
+}
 
 /* ==========================================================================
    3. LAYOUT
@@ -476,11 +483,14 @@ body {
   justify-content: center;
 }
 
+
 .r-details-fields {
   display: flex;
   align-items: center;
   gap: 12px;
 }
+
+
 
 .r-details-divider {
   width: 1px;
@@ -1442,6 +1452,20 @@ body {
 /* --- Подъём интерактивных карточек (CarCard, RentalCard) --- */
 .card-lift {
   transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+.rental-highlight > a,
+.rental-highlight-fade > a {
+  border: 2px solid var(--primary-500);
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out, border-color 700ms ease-out;
+}
+
+.rental-highlight > a {
+  box-shadow: 0 8px 24px -4px rgba(53, 99, 233, 0.22);
+}
+
+.rental-highlight-fade > a {
+  border-color: transparent;
 }
 
 @media (hover: hover) {

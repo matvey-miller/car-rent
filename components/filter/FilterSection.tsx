@@ -1,9 +1,8 @@
 "use client"
 import { Checkboxes } from "../../data/filters"
 import FilterCheckbox from "./FilterCheckbox";
-import { useFilters } from "../providers/FiltersProvider";
+import { useFilters, CheckboxFilterKey } from "../providers/FiltersProvider";
 
-import { CheckboxFilterKey } from "../providers/FiltersProvider";
 
 interface FilterSectionProps {
     title: string;

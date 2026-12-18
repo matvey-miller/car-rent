@@ -6,6 +6,7 @@ import AuthProvider from "../components/providers/AuthProvider";
 import FavoritesProvider from "../components/providers/FavoritesProvider";
 import Footer from "../components/layout/Footer"
 import Header from "../components/layout/Header"
+import PopUpProvider from "../components/providers/PopUpProvider";
 import CatalogPendingProvider from "../components/filter/CatalogPendidngProvider"
 
 // 2. Экспортируем объект с метаданными
@@ -36,7 +37,9 @@ export default function RootLayout({ children, }: { children: ReactNode; }) {
               <main className="flex-1">
                 {children}
               </main>
-              <Footer />
+              <PopUpProvider>
+                <Footer />
+              </PopUpProvider>
             </CatalogPendingProvider>
           </FavoritesProvider>
         </AuthProvider>

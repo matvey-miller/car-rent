@@ -1,19 +1,15 @@
 'use client'
 
-import { useState, useTransition } from "react"
-import { useFormContext, useWatch } from "react-hook-form"
 import { useAutoAnimate } from "@formkit/auto-animate/react"
 import { Tag, X } from "lucide-react"
+import { useState, useTransition } from "react"
+import { useFormContext, useWatch } from "react-hook-form"
 import type { Car } from "../../data/cars"
-import type { PaymentFormValues } from "../../lib/validations/payment"
 import { validatePromoCode } from "../../lib/actions"
+import type { PaymentFormValues } from "../../lib/validations/payment"
+import { usePromoCode } from "../providers/PromoCodeProvider"
 
 const DAY_IN_MS = 1000 * 60 * 60 * 24
-
-interface AppliedPromo {
-    code: string
-    discountPercent: number
-}
 
 export default function RentalSummary({ car }: { car: Car }) {
     const { setValue, control } = useFormContext<PaymentFormValues>()
@@ -23,8 +19,9 @@ export default function RentalSummary({ car }: { car: Car }) {
         name: ["pickUpDate", "pickUpTime", "dropOffDate", "dropOffTime"],
     })
 
+
     const [promoInput, setPromoInput] = useState("")
-    const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null)
+    const {appliedPromo, setAppliedPromo} = usePromoCode()
     const [promoError, setPromoError] = useState<string | null>(null)
     const [isApplying, startTransition] = useTransition()
     const [promoWrapRef] = useAutoAnimate()

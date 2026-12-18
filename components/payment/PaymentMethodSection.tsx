@@ -4,6 +4,7 @@ import PaymentField from "./PaymentField"
 import { type ReactNode, useState } from "react"
 import { CardNumberElement, CardExpiryElement, CardCvcElement } from "@stripe/react-stripe-js"
 import type { StripeElementChangeEvent } from "@stripe/stripe-js"
+import { CreditCard, Calendar, User, Lock, LucideIcon } from "lucide-react"
 
 // Stripe рисует поля в iframe, поэтому стили передаются сюда, а не через CSS
 const stripeStyle = {
@@ -52,23 +53,24 @@ export default function PaymentMethodSection() {
                 </div>
 
                 <div className="payment-card-fields grid grid-cols-1 gap-y-[20px] md:grid-cols-2 md:gap-y-[24px] md:gap-x-[32px] mt-[24px] md:mt-[28px]">
-                    <StripeField label="Card Number" error={stripeErrors.cardNumber}>
+                    <StripeField label="Card Number" error={stripeErrors.cardNumber} icon={CreditCard}>
                         <CardNumberElement
                             options={{ style: stripeStyle, placeholder: "Card number" }}
                             onChange={handleStripeChange("cardNumber")}
                         />
                     </StripeField>
 
-                    <StripeField label="Expiration Date" error={stripeErrors.expiry}>
+                    <StripeField label="Expiration Date" error={stripeErrors.expiry} icon={Calendar}>
                         <CardExpiryElement
                             options={{ style: stripeStyle, placeholder: "MM / YY" }}
                             onChange={handleStripeChange("expiry")}
                         />
                     </StripeField>
 
-                    <PaymentField label="Card Holder" name="cardHolder" placeholder="Card holder" />
+                    <PaymentField label="Card Holder" name="cardHolder" placeholder="Card holder" icon={User} />
+                    
 
-                    <StripeField label="CVC" error={stripeErrors.cvc}>
+                    <StripeField label="CVC" error={stripeErrors.cvc} icon={Lock}>
                         <CardCvcElement
                             options={{ style: stripeStyle, placeholder: "CVC" }}
                             onChange={handleStripeChange("cvc")}
@@ -81,10 +83,14 @@ export default function PaymentMethodSection() {
 }
 
 // подпись + обёртка в стиле .payment-field, внутри которой живёт iframe Stripe
-function StripeField({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+function StripeField({ label, error, icon: Icon , children }: { label: string; error?: string; icon: LucideIcon; children: ReactNode }) {
     return (
         <div className="flex flex-col gap-[12px]">
-            <span className="payment-label">{label}</span>
+            <div className="flex gap-[5px] items-center">
+                {Icon && (<Icon className="field-icon" aria-hidden="true"/>)}
+                <span className="payment-label">{label}</span>
+            </div>
+            
             <div className={`payment-field flex flex-col justify-center ${error ? "border-red-500" : ""}`}>
                 {children}
             </div>

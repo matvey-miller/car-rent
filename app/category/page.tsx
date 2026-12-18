@@ -1,15 +1,15 @@
 import { Suspense } from "react"
-import FilterSidebar from "../../components/filter/FilterSideBar"
-import FilterDrawer from "../../components/filter/FilterDrawer"
-import RentalDetailsSection from "../../components/rental-details/RentalDetailsSection"
 import CarCardsGrid from "../../components/car/CarCardsGrid"
-import ShowMoreSection from "../../components/ui/ShowMoreSection"
-import { getCarsPage, CARS_PER_PAGE } from "../../lib/api"
-import { categoryUrl } from "../../lib/utils"
 import CatalogPendingArea from "../../components/filter/CatalogPendingArea"
+import FilterDrawer from "../../components/filter/FilterDrawer"
+import FilterSidebar from "../../components/filter/FilterSideBar"
+import FiltersProvider from "../../components/providers/FiltersProvider"
+import RentalDetailsSection from "../../components/rental-details/RentalDetailsSection"
 import CarCardsGridSkeleton from "../../components/skeleton/CarCardsGridSkeleton"
 import FilterSidebarSkeleton from "../../components/skeleton/FilterSidebarSkeleton"
-import FiltersProvider from "../../components/providers/FiltersProvider"
+import ShowMoreSection from "../../components/ui/ShowMoreSection"
+import { CARS_PER_PAGE, getCarsPage } from "../../lib/api"
+import { categoryUrl } from "../../lib/utils"
 
 interface CategoryPageProps {
     searchParams: Promise<{
@@ -36,15 +36,10 @@ function toArray(value?: string | string[]): string[] {
 export default function CategoryPage({ searchParams }: CategoryPageProps) {
     return (
         <div className="flex max-w-[1440px] mx-auto w-full">
-            <Suspense>
+            <Suspense fallback={<FilterSidebarSkeleton />}>
                 <FiltersProvider>
-                    <Suspense fallback={<FilterSidebarSkeleton />}>
-                        <FilterSidebar />
-                    </Suspense>
-
-                    <Suspense fallback={null}>
-                        <FilterDrawer />
-                    </Suspense>
+                    <FilterSidebar />
+                    <FilterDrawer />
                 </FiltersProvider>
             </Suspense>
 

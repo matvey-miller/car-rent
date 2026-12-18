@@ -10,7 +10,7 @@ export default function CarGallery({ car }: { car: Car }) {
     const carSrc = `/${car.image}`
 
     return (
-        <div className="flex flex-col min-[600px]:flex-row xl:flex-col justify-between gap-[16px] md:gap-[24px] w-full xl:w-[440px] 2xl:w-[492px] xl:shrink-0">
+        <div className="flex flex-col min-[600px]:flex-row xl:flex-col justify-start gap-[16px] md:gap-[24px] w-full xl:w-[440px] 2xl:w-[492px] xl:shrink-0">
             {/* Единый контейнер: все слайды предзагружены в DOM, переключение мгновенное без промежуточной прозрачности */}
             <div className="relative w-full aspect-[492/360] min-h-[232px] min-[600px]:aspect-auto min-[600px]:flex-1 min-[600px]:min-w-0 min-[600px]:h-[320px] sm:h-[360px] md:h-[400px] xl:flex-none xl:h-[360px] rounded-[10px] overflow-hidden">
                 {/* Слайд 0: Рекламный баннер */}

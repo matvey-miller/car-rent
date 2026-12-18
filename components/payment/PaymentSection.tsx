@@ -4,7 +4,7 @@ import { useAutoAnimate } from "@formkit/auto-animate/react"
 interface PaymentSectionProps {
     title: string;
     text: string;
-    step: number;
+    step?: number;
     children: ReactNode;
 }
 
@@ -19,9 +19,11 @@ export default function PaymentSection({ title, text, step, children }: PaymentS
                     <h2 className="text-s-8 md:text-s-6 font-bold leading-[24px] md:leading-[30px] tracking-[-0.02em] text-secondary-500">{title}</h2>
                     <p className="text-s-10 md:text-s-9 font-medium leading-[18px] md:leading-[21px] tracking-[-0.02em] text-secondary-300">{text}</p>
                 </div>
-                <span className="text-s-10 md:text-s-9 font-medium leading-[18px] md:leading-[21px] tracking-[-0.02em] text-secondary-300 shrink-0">
-                    Step {step} of 4
-                </span>
+                {step && (
+                    <span className="text-s-10 md:text-s-9 font-medium leading-[18px] md:leading-[21px] tracking-[-0.02em] text-secondary-300 shrink-0">
+                        Step {step} of 3
+                    </span>
+                )}
             </div>
 
             {children}

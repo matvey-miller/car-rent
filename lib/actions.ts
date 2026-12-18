@@ -226,6 +226,31 @@ function calculatePricing(pricePerDay: number, days: number, discountPercent = 0
     return { subtotal, amountInCents, totalPrice }
 }
 
+//Для UX при заполнении формы, сразу проверка дат
+export async function checkRentalDates({ carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation }: Omit<DateValidationObject, "promoCode">): Promise<string> {
+    await requireAuth() //может выбросить REDIRECT_LOGIN поэтому вне try catch
+    try {
+        await requireCar(carId)
+        await validateDates({carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation})
+        return ""
+    } catch (error)  {
+        if (error instanceof RentalDatesValidationError) {
+            return error.message
+        }
+        
+        console.error("checkRentalDates failed:", error)
+        return "Error, please try again" 
+    }
+    
+} 
+
+class RentalDatesValidationError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "RentalDatesValidationError"
+    }
+}
+
 async function validateDates(
     { carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation }: DateValidationObject,
     options?: { allowPastPickUp?: boolean }
@@ -235,15 +260,15 @@ async function validateDates(
     const now = Date.now()
 
     if (Number.isNaN(reqStart) || Number.isNaN(reqEnd)) {
-        throw new Error("Invalid rental dates")
+        throw new RentalDatesValidationError("Invalid rental dates")
     }
 
     if (!options?.allowPastPickUp && reqStart < now) {
-        throw new Error("Pick-up date cannot be in the past")
+        throw new RentalDatesValidationError("Pick-up date cannot be in the past")
     }
 
     if (reqEnd <= reqStart) {
-        throw new Error("Drop-off date must be after pick-up date")
+        throw new RentalDatesValidationError("Drop-off date must be after pick-up date")
     }
 
     const allRentals = await prisma.rental.findMany({
@@ -258,6 +283,7 @@ async function validateDates(
         },
     })
 
+
     const availability = checkCarAvailability({
         reqStartMs: reqStart,
         reqEndMs: reqEnd,
@@ -267,7 +293,7 @@ async function validateDates(
     })
 
     if ("reason" in availability) {
-        throw new Error(availability.reason)
+        throw new RentalDatesValidationError(availability.reason)
     }
 }
 
@@ -307,7 +333,7 @@ export async function createPaymentIntent(dateValidationObject: DateValidationOb
     return paymentIntent.client_secret
 }
 
-export async function rentCar(payInfo: RentCarDTO) {
+export async function rentCar(payInfo: RentCarDTO): Promise<string> {
     const { userId } = await requireAuth()
     const car = await requireCar(payInfo.carId)
     const validatedData = paymentFormSchema.parse(payInfo.formData)
@@ -316,7 +342,6 @@ export async function rentCar(payInfo: RentCarDTO) {
     const pickUpDate = `${validatedData.pickUpDate}T${validatedData.pickUpTime}`
     const dropOffDate = `${validatedData.dropOffDate}T${validatedData.dropOffTime}`
 
-    // Повторная серверная проверка доступности и 48-часового буфера перегона
     await validateDates(
         {
             carId: car.id,
@@ -328,7 +353,6 @@ export async function rentCar(payInfo: RentCarDTO) {
         { allowPastPickUp: true }
     )
 
-    // Повторная серверная проверка промокода и перерасчёт суммы
     const trimmedPromo = validatedData.promoCode?.trim()
     let promo: { code: string; discountPercent: number } | null = null
 
@@ -342,9 +366,30 @@ export async function rentCar(payInfo: RentCarDTO) {
     const days = calculateRentalDays(pickUpDate, dropOffDate)
     const { amountInCents, totalPrice } = calculatePricing(car.pricePerDay, days, promo?.discountPercent ?? 0)
 
-    const currentPaymentIntent = await stripe.paymentIntents.retrieve(intentId)
+    const existingRental = await prisma.rental.findUnique({
+        where: { paymentIntentId: intentId },
+        select: { id: true },
+    })
+    if (existingRental) {
+        throw new Error("Payment was already used")
+    }
+
+    const currentPaymentIntent = await stripe.paymentIntents.retrieve(intentId, {
+        expand: ["latest_charge"],
+    })
+
+    const latestCharge =
+        typeof currentPaymentIntent.latest_charge === "object" &&
+        currentPaymentIntent.latest_charge !== null
+            ? currentPaymentIntent.latest_charge
+            : null
+
+    const isRefunded = Boolean(
+        latestCharge?.refunded || (latestCharge?.amount_refunded ?? 0) > 0
+    )
 
     if (
+        isRefunded ||
         currentPaymentIntent.status !== "succeeded" ||
         currentPaymentIntent.metadata.carId !== car.id ||
         currentPaymentIntent.metadata.pickUpDate !== pickUpDate ||
@@ -358,7 +403,7 @@ export async function rentCar(payInfo: RentCarDTO) {
         throw new Error("Payment was declined")
     }
 
-    await prisma.$transaction([
+    const [createdRental] = await prisma.$transaction([
         prisma.rental.create({
             data: {
                 userId,
@@ -388,6 +433,8 @@ export async function rentCar(payInfo: RentCarDTO) {
     ])
 
     revalidatePath("/profile")
+
+    return createdRental.id
 }
 
 /* ==========================================================================
@@ -404,19 +451,24 @@ export async function cancelBooking(rentalId: string) {
         throw new Error("Cannot cancel a booking that has already started")
     }
 
-    await stripe.refunds.create({
-        payment_intent: rental.paymentIntentId,
-    })
+    await stripe.refunds.create(
+        { payment_intent: rental.paymentIntentId },
+        { idempotencyKey: `refund-${rental.paymentIntentId}` }
+    )
 
     if (rental.extensionPaymentIntentId) {
-        await stripe.refunds.create({
-            payment_intent: rental.extensionPaymentIntentId,
-        })
+        await stripe.refunds.create(
+            { payment_intent: rental.extensionPaymentIntentId },
+            { idempotencyKey: `refund-${rental.extensionPaymentIntentId}` }
+        )
     }
 
-    await prisma.rental.delete({
+    await prisma.rental.update({
         where: { id: rentalId },
+        data: { status: "cancelled" },
     })
+
+    revalidatePath(`/my-rentals/${rentalId}`)
     revalidatePath("/profile")
 }
 

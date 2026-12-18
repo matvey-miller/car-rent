@@ -1,11 +1,12 @@
 import Link from "next/link"
+import FooterLink from "./FooterLink"
 
-// TODO: replace with your Twitter URL
-const DEVELOPER_TWITTER_URL = "https://x.com/your_twitter_handle"
+const DEVELOPER_TWITTER_URL = "https://x.com/mlr_dever"
 
 interface FooterLinkItem {
     label: string
     href: string
+    pageExists: boolean
     external?: boolean
 }
 
@@ -13,28 +14,28 @@ const columns: Array<{ title: string; links: FooterLinkItem[] }> = [
     {
         title: "About",
         links: [
-            { label: "How it works", href: "/info?topic=how-it-works" },
-            { label: "Featured", href: "/info?topic=featured" },
-            { label: "Partnership", href: "/info?topic=partnership" },
-            { label: "Business Relation", href: "/info?topic=business-relation" },
+            { label: "How it works", href: "/info?topic=how-it-works", pageExists: false },
+            { label: "Featured", href: "/info?topic=featured", pageExists: false },
+            { label: "Partnership", href: "/info?topic=partnership", pageExists: false },
+            { label: "Business Relation", href: "/info?topic=business-relation", pageExists: false },
         ],
     },
     {
         title: "Community",
         links: [
-            { label: "Events", href: "/info?topic=events" },
-            { label: "Blog", href: "/info?topic=blog" },
-            { label: "Podcast", href: "/info?topic=podcast" },
-            { label: "Invite a friend", href: "/info?topic=invite" },
+            { label: "Events", href: "/info?topic=events", pageExists: false },
+            { label: "Blog", href: "/info?topic=blog", pageExists: false },
+            { label: "Podcast", href: "/info?topic=podcast", pageExists: false },
+            { label: "Invite a friend", href: "/info?topic=invite", pageExists: false },
         ],
     },
     {
         title: "Socials",
         links: [
-            { label: "Discord", href: "https://discord.com", external: true },
-            { label: "Instagram", href: "https://instagram.com", external: true },
-            { label: "Twitter / X", href: DEVELOPER_TWITTER_URL, external: true },
-            { label: "Facebook", href: "https://facebook.com", external: true },
+            { label: "Discord", href: "https://discord.com", external: true, pageExists: false },
+            { label: "Instagram", href: "https://instagram.com", external: true, pageExists: false },
+            { label: "Twitter / X", href: DEVELOPER_TWITTER_URL, external: true, pageExists: true },
+            { label: "Facebook", href: "https://facebook.com", external: true, pageExists: false },
         ],
     },
 ]
@@ -83,20 +84,13 @@ function FooterTop() {
                         <ul className="flex flex-col gap-[16px] md:gap-[20px] lg:gap-[24px]">
                             {column.links.map((item) => (
                                 <li key={item.label}>
-                                    {item.external ? (
-                                        <a
-                                            href={item.href}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className={footerLinkClass}
-                                        >
-                                            {item.label}
-                                        </a>
-                                    ) : (
-                                        <Link href={item.href} className={footerLinkClass}>
-                                            {item.label}
-                                        </Link>
-                                    )}
+                                    <FooterLink
+                                        label={item.label}
+                                        href={item.href}
+                                        pageExists={item.pageExists}
+                                        external={item.external}
+                                        className={footerLinkClass}
+                                    />
                                 </li>
                             ))}
                         </ul>
@@ -122,12 +116,18 @@ function FooterBottom() {
                 </a>
             </div>
             <div className="flex justify-between md:gap-[60px]">
-                <Link href="/info?topic=privacy-policy" className={footerBottomLinkClass}>
-                    Privacy & Policy
-                </Link>
-                <Link href="/info?topic=terms" className={`${footerBottomLinkClass} md:w-[144px] text-right`}>
-                    Terms & Condition
-                </Link>
+                <FooterLink
+                    label="Privacy & Policy"
+                    href="/info?topic=privacy-policy"
+                    pageExists={false}
+                    className={footerBottomLinkClass}
+                />
+                <FooterLink
+                    label="Terms & Condition"
+                    href="/info?topic=terms"
+                    pageExists={false}
+                    className={`${footerBottomLinkClass} md:w-[144px] text-right`}
+                />
             </div>
         </div>
     )

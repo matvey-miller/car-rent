@@ -2,23 +2,31 @@ import { useFormContext } from "react-hook-form";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { PaymentFormValues } from "../../lib/validations/payment";
 
+import { LucideIcon } from "lucide-react"
+
+
 interface PaymentFieldProps {
     label: string;
     name: keyof PaymentFormValues;
     placeholder?: string;
     type?: string;
+    icon?: LucideIcon;
 }
 
-export default function PaymentField({ label, name, placeholder, type = "text" }: PaymentFieldProps) {
+export default function PaymentField({ label, name, placeholder, type = "text", icon: Icon }: PaymentFieldProps) {
     const isPicker = type === "date" || type === "time"
-    const {register, formState:{errors}} = useFormContext<PaymentFormValues>()
+    const { register, formState: { errors } } = useFormContext<PaymentFormValues>()
     const [wrapRef] = useAutoAnimate()
 
     return (
         <div ref={wrapRef} className="flex flex-col gap-[12px]">
-            <label htmlFor={name} className="payment-label">{label}</label>
+            <div className="flex gap-[5px] items-center">
+                {Icon && (<Icon className="field-icon" aria-hidden="true"/>)}
+                <label htmlFor={name} className="payment-label">{label}</label>
+            </div>
 
-            <div className="relative">
+
+            <div className="relative flex">
                 <input
                     id={name}
                     type={type}
