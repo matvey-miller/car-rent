@@ -342,7 +342,6 @@ export async function rentCar(payInfo: RentCarDTO): Promise<string> {
     const pickUpDate = `${validatedData.pickUpDate}T${validatedData.pickUpTime}`
     const dropOffDate = `${validatedData.dropOffDate}T${validatedData.dropOffTime}`
 
-    // Повторная серверная проверка доступности и 48-часового буфера перегона
     await validateDates(
         {
             carId: car.id,
@@ -354,7 +353,6 @@ export async function rentCar(payInfo: RentCarDTO): Promise<string> {
         { allowPastPickUp: true }
     )
 
-    // Повторная серверная проверка промокода и перерасчёт суммы
     const trimmedPromo = validatedData.promoCode?.trim()
     let promo: { code: string; discountPercent: number } | null = null
 
@@ -368,9 +366,30 @@ export async function rentCar(payInfo: RentCarDTO): Promise<string> {
     const days = calculateRentalDays(pickUpDate, dropOffDate)
     const { amountInCents, totalPrice } = calculatePricing(car.pricePerDay, days, promo?.discountPercent ?? 0)
 
-    const currentPaymentIntent = await stripe.paymentIntents.retrieve(intentId)
+    const existingRental = await prisma.rental.findUnique({
+        where: { paymentIntentId: intentId },
+        select: { id: true },
+    })
+    if (existingRental) {
+        throw new Error("Payment was already used")
+    }
+
+    const currentPaymentIntent = await stripe.paymentIntents.retrieve(intentId, {
+        expand: ["latest_charge"],
+    })
+
+    const latestCharge =
+        typeof currentPaymentIntent.latest_charge === "object" &&
+        currentPaymentIntent.latest_charge !== null
+            ? currentPaymentIntent.latest_charge
+            : null
+
+    const isRefunded = Boolean(
+        latestCharge?.refunded || (latestCharge?.amount_refunded ?? 0) > 0
+    )
 
     if (
+        isRefunded ||
         currentPaymentIntent.status !== "succeeded" ||
         currentPaymentIntent.metadata.carId !== car.id ||
         currentPaymentIntent.metadata.pickUpDate !== pickUpDate ||
@@ -412,7 +431,7 @@ export async function rentCar(payInfo: RentCarDTO): Promise<string> {
             },
         }),
     ])
-    
+
     revalidatePath("/profile")
 
     return createdRental.id
@@ -432,19 +451,24 @@ export async function cancelBooking(rentalId: string) {
         throw new Error("Cannot cancel a booking that has already started")
     }
 
-    await stripe.refunds.create({
-        payment_intent: rental.paymentIntentId,
-    })
+    await stripe.refunds.create(
+        { payment_intent: rental.paymentIntentId },
+        { idempotencyKey: `refund-${rental.paymentIntentId}` }
+    )
 
     if (rental.extensionPaymentIntentId) {
-        await stripe.refunds.create({
-            payment_intent: rental.extensionPaymentIntentId,
-        })
+        await stripe.refunds.create(
+            { payment_intent: rental.extensionPaymentIntentId },
+            { idempotencyKey: `refund-${rental.extensionPaymentIntentId}` }
+        )
     }
 
-    await prisma.rental.delete({
+    await prisma.rental.update({
         where: { id: rentalId },
+        data: { status: "cancelled" },
     })
+
+    revalidatePath(`/my-rentals/${rentalId}`)
     revalidatePath("/profile")
 }
 

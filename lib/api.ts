@@ -231,7 +231,7 @@ export async function getRental(rentalId: string): Promise<RentalTransaction> {
     where: { id: rentalId },
   })
 
-  if (!rental || String(rental.userId) !== String(userId)) {
+  if (!rental || String(rental.userId) !== String(userId) || rental.status === "cancelled") {
     throw new Error("Access denied")
   }
 
@@ -250,7 +250,10 @@ export async function getRentals(): Promise<RentalTransaction[]> {
   const { userId } = await requireAuth()
 
   const rentals = await prisma.rental.findMany({
-    where: { userId },
+    where: {
+      userId,
+      status: { not: "cancelled" },
+    },
     orderBy: { pickUpDate: "asc" },
   })
 
@@ -318,7 +321,7 @@ export async function getBookingById(rentalId: string): Promise<BookingDetails |
     where: { id: rentalId },
   })
 
-  if (!rental || String(rental.userId) !== String(user.userId)) {
+  if (!rental || String(rental.userId) !== String(user.userId) || rental.status === "cancelled") {
     return null
   }
 
