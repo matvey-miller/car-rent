@@ -86,7 +86,7 @@ export default function ConfirmationSection() {
     }
 
     return (
-        <PaymentSection title="Confirmation" text="We are getting to the end. Just few clicks and your rental is ready!" step={4}>
+        <PaymentSection title="Confirmation" text="We are getting to the end. Just few clicks and your rental is ready!">
             <div className="flex flex-col gap-[16px] md:gap-[24px]">
                 <label className="flex items-center gap-[16px] md:gap-[20px] min-h-[56px] py-[12px] px-[16px] md:px-[32px] rounded-[10px] bg-bg-color cursor-pointer">
                     <input type="checkbox" {...register("marketing")} className="filter-checkbox" />

@@ -33,7 +33,7 @@ The content is organized as follows:
 <notes>
 - Some files may have been excluded based on .gitignore rules and Repomix's configuration
 - Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
-- Only files matching these patterns are included: app/payment/**, components/payment/**, lib/validations/payment.ts, lib/scroll.ts
+- Only files matching these patterns are included: app/payment/**, components/payment/**, components/providers/PromoCodeProvider.tsx, components/skeleton/PaymentFormSkeleton.tsx, lib/validations/payment.ts, lib/actions.ts, lib/requires.ts
 - Files matching patterns in .gitignore are excluded
 - Files matching default ignore patterns are excluded
 - Code comments have been removed from supported file types
@@ -61,14 +61,55 @@ components/
     PaymentSelect.tsx
     RentalInfoSection.tsx
     RentalSummary.tsx
+  providers/
+    PromoCodeProvider.tsx
+  skeleton/
+    PaymentFormSkeleton.tsx
 lib/
   validations/
     payment.ts
-  scroll.ts
+  actions.ts
+  requires.ts
 </directory_structure>
 
 <files>
 This section contains the contents of the repository's files.
+
+<file path="components/providers/PromoCodeProvider.tsx">
+'use client'
+
+import { createContext, useContext, useState, type Dispatch, type ReactNode, type SetStateAction } from "react"
+
+export interface AppliedPromo {
+    code: string
+    discountPercent: number
+}
+
+interface PromoCodeContextValue {
+    appliedPromo: AppliedPromo | null
+    setAppliedPromo: Dispatch<SetStateAction<AppliedPromo | null>>
+}
+
+const PromoCodeContext = createContext<PromoCodeContextValue | null>(null)
+
+export default function PromoCodeProvider({ children }: { children: ReactNode }) {
+    const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null)
+
+    return (
+        <PromoCodeContext.Provider value={{ appliedPromo, setAppliedPromo }}>
+            {children}
+        </PromoCodeContext.Provider>
+    )
+}
+
+export function usePromoCode() {
+    const ctx = useContext(PromoCodeContext)
+    if (!ctx) {
+        throw new Error("usePromoCode must be used within <PromoCodeProvider>")
+    }
+    return ctx
+}
+</file>
 
 <file path="components/payment/tests/RentalSummary.test.ts">
 import {describe, it, expect} from 'vitest'
@@ -118,44 +159,96 @@ describe("calculating", () => {
 })
 </file>
 
-<file path="lib/scroll.ts">
-export function scrollToElement(el: HTMLElement, duration = 350, offset = 120) {
-    const start = window.scrollY
-    const target = el.getBoundingClientRect().top + start - offset
-    const delta = target - start
+<file path="components/skeleton/PaymentFormSkeleton.tsx">
+export default function PaymentFormSkeleton() {
+    return (
+        <div
+            aria-busy="true"
+            aria-label="Loading payment form"
+            className="page-container flex flex-col-reverse gap-[32px] my-[32px] xl:flex-row xl:items-start min-h-[800px]"
+        >
+            <div className="min-w-0 flex-1 flex flex-col gap-[32px]">
+                <div className="rounded-[10px] bg-white p-[16px] md:p-[24px] flex flex-col gap-[24px] md:gap-[32px]">
+                    <div className="flex justify-between items-start gap-[12px] relative">
+                        <div className="flex flex-col gap-[8px]">
+                            <div className="h-[24px] md:h-[30px] w-[140px] rounded-[6px] bg-secondary-100 skeleton" />
+                            <div className="h-[18px] md:h-[21px] w-[60%] rounded-[6px] bg-secondary-100 skeleton" />
+                        </div>
+                        <div className="h-[18px] md:h-[21px] w-[20%] rounded-[6px] bg-secondary-100 skeleton shrink-0" />
+                    </div>
 
-    if (Math.abs(delta) < 2) return
+                    <div className="grid grid-cols-1 gap-y-[24px] md:grid-cols-2 md:gap-x-[32px]">
+                        {Array.from({ length: 4 }).map((_, i) => (
+                            <div key={i} className="flex flex-col gap-[12px]">
+                                <div className="h-[20px] w-[100px] rounded-[6px] bg-secondary-100 skeleton" />
+                                <div className="h-[56px] w-full rounded-[10px] bg-secondary-100 skeleton" />
+                            </div>
+                        ))}
+                    </div>
+                </div>
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        window.scrollTo(0, target)
-        return
-    }
+                <div className="flex gap-[10px]">
+                    <div className="h-[48px] md:h-[56px] w-[124px] md:w-[140px] rounded-[10px] bg-secondary-100 skeleton" />
+                </div>
+            </div>
+        </div>
+    )
+}
+</file>
 
-    const startTime = performance.now()
+<file path="lib/requires.ts">
+import { getServerSession } from "next-auth"
+import { authOptions } from "../app/api/auth/[...nextauth]/route"
+import { redirect } from "next/navigation"
+import { getUserData } from "./user"
+import { getCar } from "./api"
+import type { Car } from "../data/cars"
 
-    function step(now: number) {
-        const progress = Math.min(1, (now - startTime) / duration)
-        const eased = 1 - Math.pow(1 - progress, 3)
-        window.scrollTo(0, start + delta * eased)
-        if (progress < 1) requestAnimationFrame(step)
-    }
+export async function requireAuth() {
+  const session = await getServerSession(authOptions)
+  const userId = (session as any)?.user?.id
 
-    requestAnimationFrame(step)
+  if (!userId) {
+    redirect("/login")
+  }
+
+  return {
+    userId: String(userId),
+    name: session?.user?.name as string,
+    avatar: session?.user?.image as string,
+  }
+}
+
+export async function requireUser() {
+  const userData = await getUserData()
+  if (!userData) {
+    redirect("/login")
+  }
+  return userData
+}
+
+export async function requireCar(carId: string): Promise<Car> {
+  const car = await getCar(carId)
+  if (!car) {
+    throw new Error("Car is not found")
+  }
+  return car
 }
 </file>
 
 <file path="components/payment/BillingInfoSection.tsx">
 import PaymentSection from "./PaymentSection"
 import PaymentField from "./PaymentField"
+import { User, Phone, Home, Building2} from "lucide-react"
 
 export default function BillingInfoSection() {
     return (
         <PaymentSection title="Billing Info" text="Please enter your billing info" step={1}>
             <div className="grid grid-cols-1 gap-y-[24px] md:grid-cols-2 md:gap-x-[32px]">
-                <PaymentField label="Name" name="name" placeholder="Your name" />
-                <PaymentField label="Phone Number" name="phone" placeholder="Phone number" type="tel" />
-                <PaymentField label="Address" name="address" placeholder="Address" />
-                <PaymentField label="Town / City" name="city" placeholder="Town or city" />
+                <PaymentField label="Name" name="name" placeholder="Your name" icon={User}/>
+                <PaymentField label="Phone Number" name="phone" placeholder="Phone number" type="tel" icon={Phone} />
+                <PaymentField label="Address" name="address" placeholder="Address" icon={Home}/>
+                <PaymentField label="Town / City" name="city" placeholder="Town or city" icon={Building2}/>
             </div>
         </PaymentSection>
     )
@@ -225,23 +318,31 @@ import { useFormContext } from "react-hook-form";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { PaymentFormValues } from "../../lib/validations/payment";
 
+import { LucideIcon } from "lucide-react"
+
+
 interface PaymentFieldProps {
     label: string;
     name: keyof PaymentFormValues;
     placeholder?: string;
     type?: string;
+    icon?: LucideIcon;
 }
 
-export default function PaymentField({ label, name, placeholder, type = "text" }: PaymentFieldProps) {
+export default function PaymentField({ label, name, placeholder, type = "text", icon: Icon }: PaymentFieldProps) {
     const isPicker = type === "date" || type === "time"
-    const {register, formState:{errors}} = useFormContext<PaymentFormValues>()
+    const { register, formState: { errors } } = useFormContext<PaymentFormValues>()
     const [wrapRef] = useAutoAnimate()
 
     return (
         <div ref={wrapRef} className="flex flex-col gap-[12px]">
-            <label htmlFor={name} className="payment-label">{label}</label>
+            <div className="flex gap-[5px] items-center">
+                {Icon && (<Icon className="field-icon" aria-hidden="true"/>)}
+                <label htmlFor={name} className="payment-label">{label}</label>
+            </div>
 
-            <div className="relative">
+
+            <div className="relative flex">
                 <input
                     id={name}
                     type={type}
@@ -273,20 +374,26 @@ import { useFormContext } from "react-hook-form";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { PaymentFormValues } from "../../lib/validations/payment";
 import { CITIES } from "../../data/locations";
+import { LucideIcon } from "lucide-react";
 
 interface PaymentSelectProps {
     label: string;
     name: keyof PaymentFormValues;
     placeholder: string;
+    icon?: LucideIcon;
 }
 
-export default function PaymentSelect({ label, name, placeholder }: PaymentSelectProps) {
+export default function PaymentSelect({ label, name, placeholder, icon: Icon }: PaymentSelectProps) {
     const {register, formState: {errors}} = useFormContext<PaymentFormValues>()
     const [wrapRef] = useAutoAnimate()
 
     return (
         <div ref={wrapRef} className="flex flex-col gap-[12px]">
-            <label htmlFor={name} className="payment-label">{label}</label>
+            <div className="flex gap-[5px] items-center">
+                {Icon && (<Icon className="field-icon" aria-hidden="true"/>)}
+                <label htmlFor={name} className="payment-label">{label}</label>
+            </div>
+
 
             <div className="relative">
                 <select
@@ -319,6 +426,10 @@ import PaymentSection from "./PaymentSection"
 import PaymentSelect from "./PaymentSelect"
 import PaymentField from "./PaymentField"
 import type { PaymentFormValues } from "../../lib/validations/payment"
+import { MapPin, Calendar, Clock } from "lucide-react"
+
+
+
 
 export default function RentalInfoSection() {
     return (
@@ -361,85 +472,11 @@ function RentalGroup({ title, number, locationName, dateName, timeName }: Rental
             </div>
 
             <div className="grid grid-cols-1 gap-y-[24px] md:grid-cols-2 md:gap-x-[32px]">
-                <PaymentSelect label="Locations" name={locationName} placeholder="Select your city" />
-                <PaymentField label="Date" name={dateName} type="date" placeholder="Select your date" />
-                <PaymentField label="Time" name={timeName} type="time" placeholder="Select your time" />
+                <PaymentSelect label="Locations" name={locationName} placeholder="Select your city" icon={MapPin}/>
+                <PaymentField label="Date" name={dateName} type="date" placeholder="Select your date" icon={Calendar}/>
+                <PaymentField label="Time" name={timeName} type="time" placeholder="Select your time" icon={Clock}/>
             </div>
         </fieldset>
-    )
-}
-</file>
-
-<file path="app/payment/[id]/page.tsx">
-import PaymentForm from "../../../components/payment/PaymentForm"
-import { getCar } from "../../../lib/api"
-import { notFound } from "next/navigation"
-import RentalSummary from "../../../components/payment/RentalSummary"
-import { Suspense } from "react"
-
-export default async function PaymentPage({ params }: { params: Promise<{ id: string }> }) {
-
-    return (
-        <PaymentForm>
-            <Suspense fallback={<div className="w-full xl:w-[492px] h-[546px] rounded-[10px] bg-secondary-100 p-[32px] flex flex-col gap-[24px] skeleton"></div>}>
-                    <RentalSummaryWrapper params={params}/>
-            </Suspense>
-        </PaymentForm>
-    )
-}
-
-async function RentalSummaryWrapper({ params }: { params: Promise<{ id: string }> }) {
-    const { id } = await params
-    const car = await getCar(id)
-
-    if (!car) notFound()
-
-    return <RentalSummary car={car} />
-}
-</file>
-
-<file path="components/payment/PaymentForm.tsx">
-'use client'
-import BillingInfoSection from "../../components/payment/BillingInfoSection"
-import RentalInfoSection from "../../components/payment/RentalInfoSection"
-import PaymentMethodSection from "../../components/payment/PaymentMethodSection"
-import ConfirmationSection from "../../components/payment/ConfirmationSection"
-import { Suspense, type ReactNode } from "react"
-import ClientStripeProvider from "../../components/payment/ClientStripeProvider"
-import { useForm, FormProvider } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { paymentFormSchema, PaymentFormValues } from "../../lib/validations/payment"
-
-export default function PaymentForm({ children }: { children: ReactNode }) {
-    const methods = useForm<PaymentFormValues>({
-        resolver: zodResolver(paymentFormSchema),
-        shouldFocusError: false,
-        defaultValues: {
-            promoCode: "",
-            marketing: false,
-            terms: false,
-        },
-    })
-
-    return (
-        <FormProvider {...methods}>
-            {/* flex-col-reverse: на телефоне Rental Summary (идёт 2-м в DOM) оказывается сверху, как в Figma */}
-            <form className="page-container flex flex-col-reverse gap-[32px] my-[32px] xl:flex-row xl:items-start">
-                <div className="min-w-0 flex-1 flex flex-col gap-[32px]">
-                    <BillingInfoSection />
-                    <RentalInfoSection />
-                    <ClientStripeProvider>
-                        <PaymentMethodSection />
-                        <Suspense>
-                            <ConfirmationSection />
-                        </Suspense>
-                    </ClientStripeProvider>
-                </div>
-                <Suspense fallback={<div className="w-full xl:w-[492px] h-[546px] rounded-[10px] bg-secondary-100 p-[32px] flex flex-col gap-[24px]"></div>}>
-                    {children}
-                </Suspense>
-            </form>
-        </FormProvider>
     )
 }
 </file>
@@ -451,7 +488,7 @@ import { useAutoAnimate } from "@formkit/auto-animate/react"
 interface PaymentSectionProps {
     title: string;
     text: string;
-    step: number;
+    step?: number;
     children: ReactNode;
 }
 
@@ -466,9 +503,11 @@ export default function PaymentSection({ title, text, step, children }: PaymentS
                     <h2 className="text-s-8 md:text-s-6 font-bold leading-[24px] md:leading-[30px] tracking-[-0.02em] text-secondary-500">{title}</h2>
                     <p className="text-s-10 md:text-s-9 font-medium leading-[18px] md:leading-[21px] tracking-[-0.02em] text-secondary-300">{text}</p>
                 </div>
-                <span className="text-s-10 md:text-s-9 font-medium leading-[18px] md:leading-[21px] tracking-[-0.02em] text-secondary-300 shrink-0">
-                    Step {step} of 4
-                </span>
+                {step && (
+                    <span className="text-s-10 md:text-s-9 font-medium leading-[18px] md:leading-[21px] tracking-[-0.02em] text-secondary-300 shrink-0">
+                        Step {step} of 3
+                    </span>
+                )}
             </div>
 
             {children}
@@ -477,23 +516,56 @@ export default function PaymentSection({ title, text, step, children }: PaymentS
 }
 </file>
 
+<file path="app/payment/[id]/page.tsx">
+import { notFound } from "next/navigation"
+import { Suspense } from "react"
+import PaymentForm from "../../../components/payment/PaymentForm"
+import RentalSummary from "../../../components/payment/RentalSummary"
+import PaymentFormSkeleton from "../../../components/skeleton/PaymentFormSkeleton"
+import { getCar } from "../../../lib/api"
+import PromoCodeProvider from "../../../components/providers/PromoCodeProvider"
+
+export default async function PaymentPage({ params }: { params: Promise<{ id: string }> }) {
+
+    return (
+        <PromoCodeProvider>
+            <Suspense fallback={<PaymentFormSkeleton />}>
+                <PaymentForm>
+                    <Suspense fallback={<div className="w-full xl:w-[492px] h-[546px] rounded-[10px] bg-secondary-100 p-[32px] flex flex-col gap-[24px] skeleton"></div>}>
+                        <RentalSummaryWrapper params={params} />
+                    </Suspense>
+                </PaymentForm>
+            </Suspense>
+        </PromoCodeProvider>
+
+
+
+    )
+}
+
+async function RentalSummaryWrapper({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params
+    const car = await getCar(id)
+
+    if (!car) notFound()
+
+    return <RentalSummary car={car} />
+}
+</file>
+
 <file path="components/payment/RentalSummary.tsx">
 'use client'
 
-import { useState, useTransition } from "react"
-import { useFormContext, useWatch } from "react-hook-form"
 import { useAutoAnimate } from "@formkit/auto-animate/react"
 import { Tag, X } from "lucide-react"
+import { useState, useTransition } from "react"
+import { useFormContext, useWatch } from "react-hook-form"
 import type { Car } from "../../data/cars"
-import type { PaymentFormValues } from "../../lib/validations/payment"
 import { validatePromoCode } from "../../lib/actions"
+import type { PaymentFormValues } from "../../lib/validations/payment"
+import { usePromoCode } from "../providers/PromoCodeProvider"
 
 const DAY_IN_MS = 1000 * 60 * 60 * 24
-
-interface AppliedPromo {
-    code: string
-    discountPercent: number
-}
 
 export default function RentalSummary({ car }: { car: Car }) {
     const { setValue, control } = useFormContext<PaymentFormValues>()
@@ -503,8 +575,9 @@ export default function RentalSummary({ car }: { car: Car }) {
         name: ["pickUpDate", "pickUpTime", "dropOffDate", "dropOffTime"],
     })
 
+
     const [promoInput, setPromoInput] = useState("")
-    const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null)
+    const {appliedPromo, setAppliedPromo} = usePromoCode()
     const [promoError, setPromoError] = useState<string | null>(null)
     const [isApplying, startTransition] = useTransition()
     const [promoWrapRef] = useAutoAnimate()
@@ -693,6 +766,160 @@ export function calculateDays(
 }
 </file>
 
+<file path="components/payment/PaymentForm.tsx">
+'use client'
+import { useAutoAnimate } from "@formkit/auto-animate/react"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { AnimatePresence, motion } from "framer-motion"
+import { useParams } from "next/navigation"
+import { useState, type ReactNode } from "react"
+import { FormProvider, useForm } from "react-hook-form"
+import BillingInfoSection from "../../components/payment/BillingInfoSection"
+import ClientStripeProvider from "../../components/payment/ClientStripeProvider"
+import ConfirmationSection from "../../components/payment/ConfirmationSection"
+import PaymentMethodSection from "../../components/payment/PaymentMethodSection"
+import RentalInfoSection from "../../components/payment/RentalInfoSection"
+import { checkRentalDates } from "../../lib/actions"
+import { paymentFormSchema, PaymentFormValues } from "../../lib/validations/payment"
+
+export default function PaymentForm({ children }: { children: ReactNode }) {
+    const params = useParams<{ id: string }>()
+    const { id } = params
+
+    const [isChecking, setIsChecking] = useState(false)
+    const [step, setStep] = useState(1)
+    const [dateError, setDateError] = useState<string | null>(null)
+    const [wrapRef] = useAutoAnimate()
+
+    const methods = useForm<PaymentFormValues>({
+        resolver: zodResolver(paymentFormSchema),
+        shouldFocusError: false,
+        defaultValues: {
+            promoCode: "",
+            marketing: false,
+            terms: false,
+        },
+        mode: "onBlur"
+    })
+
+    const currentStepFields: (keyof PaymentFormValues)[] =
+        step === 1 ? ["name", "address", "city", "phone"]
+            : ["dropOffDate", "dropOffLocation", "dropOffTime", "pickUpDate", "pickUpLocation", "pickUpTime"]
+
+
+    async function onContinue() {
+        if (isChecking) return
+        setIsChecking(true)
+
+        setDateError(null)
+
+        try {
+            const isValid = await methods.trigger(currentStepFields)
+            if (!isValid) return
+
+
+
+            if (step === 2) {
+                const { pickUpDate, pickUpTime, pickUpLocation, dropOffDate, dropOffTime, dropOffLocation } = methods.getValues()
+
+                const errorMessage = await checkRentalDates({
+                    carId: id,
+                    currentPUD: `${pickUpDate}T${pickUpTime}`,
+                    currentDOD: `${dropOffDate}T${dropOffTime}`,
+                    pickUpLocation,
+                    dropOffLocation,
+                })
+
+                if (errorMessage) {
+                    setDateError(errorMessage)
+                    return
+                }
+            }
+
+
+            setStep((prev) => Math.min(prev + 1, 3))
+            scrollUp()
+
+        } catch {
+            setDateError("Something went wrong. Please try again later")
+        } finally {
+            setIsChecking(false)
+        }
+    }
+
+    return (
+        <FormProvider {...methods}>
+            {}
+            <form className="page-container flex flex-col-reverse gap-[32px] my-[32px] xl:flex-row xl:items-start md:min-h-[1150px]">
+                <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                        key={step}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -8 }}
+                        transition={{ duration: 0.2, ease: "easeOut" }}
+                        className="min-w-0 flex-1 flex flex-col gap-[32px]"
+                    >
+                        {step === 1 && (
+                            <BillingInfoSection />
+                        )}
+                        {step === 2 && (
+                            <RentalInfoSection />
+                        )}
+
+                        {step === 3 && (
+                            <ClientStripeProvider>
+                                <div className="flex flex-col xl:flex-row-reverse xl:items-start gap-[32px]">
+                                    {children} {}
+                                    <div className="min-w-0 flex-1 flex flex-col gap-[32px]">
+                                        <PaymentMethodSection />
+                                        <ConfirmationSection />
+                                    </div>
+                                </div>
+                            </ClientStripeProvider>
+                        )}
+
+
+                        <div ref={wrapRef} className="flex flex-col gap-[16px]">
+                            {dateError && step === 2 && (
+                                <div role="alert" className="text-s-8 font-semibold text-red-500">
+                                    {dateError}
+                                </div>
+                            )}
+                            <div className="flex gap-[10px]">
+
+                                {step > 1 && (
+                                    <button type="button" onClick={() => { setStep((prev) => Math.max(prev - 1, 1)); scrollUp(); setDateError(null) }} disabled={isChecking}
+                                        className="h-[48px] md:h-[56px] px-[20px] md:px-[28px] rounded-[10px] border border-secondary-100 bg-white text-s-9 md:text-s-8 font-semibold tracking-[-0.02em] text-secondary-400 hover:text-secondary-500 hover:bg-bg-color disabled:opacity-50 cursor-pointer transition-colors"
+                                    >
+                                        Back
+                                    </button>
+                                )}
+                                {step < 3 && (
+                                    <button type="button" onClick={onContinue} disabled={isChecking}
+                                        className="btn h-[48px] md:h-[56px] px-[24px] md:px-[32px] rounded-[10px] bg-primary-500 text-s-9 md:text-s-8 font-bold tracking-[-0.02em] text-white hover:opacity-90 disabled:opacity-50 cursor-pointer transition-opacity"
+                                    >
+                                        {isChecking ? "Checking..." : "Continue"}
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+
+                    </motion.div>
+                </AnimatePresence>
+
+            </form>
+        </FormProvider>
+    )
+}
+
+function scrollUp() {
+    setTimeout(() => {
+        window.scrollTo({ top: 0, behavior: "smooth" })
+    }, 300)
+}
+</file>
+
 <file path="components/payment/PaymentMethodSection.tsx">
 'use client'
 import PaymentSection from "./PaymentSection"
@@ -700,6 +927,7 @@ import PaymentField from "./PaymentField"
 import { type ReactNode, useState } from "react"
 import { CardNumberElement, CardExpiryElement, CardCvcElement } from "@stripe/react-stripe-js"
 import type { StripeElementChangeEvent } from "@stripe/stripe-js"
+import { CreditCard, Calendar, User, Lock, LucideIcon } from "lucide-react"
 
 
 const stripeStyle = {
@@ -748,23 +976,24 @@ export default function PaymentMethodSection() {
                 </div>
 
                 <div className="payment-card-fields grid grid-cols-1 gap-y-[20px] md:grid-cols-2 md:gap-y-[24px] md:gap-x-[32px] mt-[24px] md:mt-[28px]">
-                    <StripeField label="Card Number" error={stripeErrors.cardNumber}>
+                    <StripeField label="Card Number" error={stripeErrors.cardNumber} icon={CreditCard}>
                         <CardNumberElement
                             options={{ style: stripeStyle, placeholder: "Card number" }}
                             onChange={handleStripeChange("cardNumber")}
                         />
                     </StripeField>
 
-                    <StripeField label="Expiration Date" error={stripeErrors.expiry}>
+                    <StripeField label="Expiration Date" error={stripeErrors.expiry} icon={Calendar}>
                         <CardExpiryElement
                             options={{ style: stripeStyle, placeholder: "MM / YY" }}
                             onChange={handleStripeChange("expiry")}
                         />
                     </StripeField>
 
-                    <PaymentField label="Card Holder" name="cardHolder" placeholder="Card holder" />
+                    <PaymentField label="Card Holder" name="cardHolder" placeholder="Card holder" icon={User} />
 
-                    <StripeField label="CVC" error={stripeErrors.cvc}>
+
+                    <StripeField label="CVC" error={stripeErrors.cvc} icon={Lock}>
                         <CardCvcElement
                             options={{ style: stripeStyle, placeholder: "CVC" }}
                             onChange={handleStripeChange("cvc")}
@@ -777,10 +1006,14 @@ export default function PaymentMethodSection() {
 }
 
 
-function StripeField({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+function StripeField({ label, error, icon: Icon , children }: { label: string; error?: string; icon: LucideIcon; children: ReactNode }) {
     return (
         <div className="flex flex-col gap-[12px]">
-            <span className="payment-label">{label}</span>
+            <div className="flex gap-[5px] items-center">
+                {Icon && (<Icon className="field-icon" aria-hidden="true"/>)}
+                <span className="payment-label">{label}</span>
+            </div>
+
             <div className={`payment-field flex flex-col justify-center ${error ? "border-red-500" : ""}`}>
                 {children}
             </div>
@@ -879,7 +1112,7 @@ export default function ConfirmationSection() {
     }
 
     return (
-        <PaymentSection title="Confirmation" text="We are getting to the end. Just few clicks and your rental is ready!" step={4}>
+        <PaymentSection title="Confirmation" text="We are getting to the end. Just few clicks and your rental is ready!">
             <div className="flex flex-col gap-[16px] md:gap-[24px]">
                 <label className="flex items-center gap-[16px] md:gap-[20px] min-h-[56px] py-[12px] px-[16px] md:px-[32px] rounded-[10px] bg-bg-color cursor-pointer">
                     <input type="checkbox" {...register("marketing")} className="filter-checkbox" />
@@ -942,6 +1175,569 @@ export default function ConfirmationSection() {
             </div>
         </PaymentSection>
     )
+}
+</file>
+
+<file path="lib/actions.ts">
+'use server'
+
+import { getServerSession } from "next-auth"
+import { revalidatePath } from "next/cache"
+import Stripe from "stripe"
+import { authOptions } from "../app/api/auth/[...nextauth]/route"
+import type { BookingStatus } from "../data/booking"
+import type { RentalNotification } from "../data/rentals"
+import type { PaymentFormValues } from "./validations/payment"
+import { paymentFormSchema } from "./validations/payment"
+import { getRental } from "./api"
+import { getUserData } from "./user"
+import { prisma } from "./prisma"
+import { checkCarAvailability } from "./booking-availability"
+import { calculateTimeState, getLiveStatus } from "./booking-time"
+import {requireAuth, requireCar} from "./requires"
+
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string)
+
+
+
+
+
+export async function postReview(carId: string, rating: number, comment: string): Promise<void> {
+    const { name, avatar } = await requireAuth()
+
+    await prisma.review.create({
+        data: {
+            carId,
+            userName: name || "Verified Customer",
+            userAvatar: avatar || "/users/default.svg",
+            userRole: "Verified Customer",
+            rating,
+            comment,
+            date: new Date().toISOString().slice(0, 10),
+        },
+    })
+}
+
+export async function saveRecentCar(carId: string): Promise<void> {
+    const userData = await getUserData()
+    if (!userData) return
+
+    const currentRecent: string[] = userData.recentCars || []
+    const newRecent = [carId, ...currentRecent.filter((id) => id !== carId)].slice(0, 10)
+
+    await prisma.user.update({
+        where: { id: userData.id },
+        data: { recentCars: newRecent },
+    })
+}
+
+export interface RentalNotificationsResponse {
+    authenticated: boolean
+    notifications: RentalNotification[]
+}
+
+function formatShortDate(isoDate: string): string {
+    const date = new Date(isoDate)
+    if (Number.isNaN(date.getTime())) return isoDate
+    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+}
+
+export async function getRentalNotifications(): Promise<RentalNotificationsResponse> {
+    const session = await getServerSession(authOptions)
+    const userId = (session as any)?.user?.id
+
+    if (!userId) {
+        return { authenticated: false, notifications: [] }
+    }
+
+    const rentals = await prisma.rental.findMany({
+        where: {
+            userId: String(userId),
+            status: { not: "cancelled" },
+        },
+        include: {
+            car: true,
+        },
+    })
+
+    const now = Date.now()
+
+    const candidates: Array<{
+        notification: RentalNotification
+        priority: number
+        sortKey: number
+    }> = []
+
+    for (const rental of rentals) {
+        const serverStatus: BookingStatus =
+            rental.status === "overdue"
+                ? "overdue"
+                : rental.status === "cancelled"
+                    ? "cancelled"
+                    : "active"
+
+        const liveStatus = getLiveStatus(rental.pickUpDate, rental.dropOffDate, serverStatus)
+
+
+        if (liveStatus === "completed" || liveStatus === "cancelled") {
+            continue
+        }
+
+        const pickUpMs = new Date(rental.pickUpDate).getTime()
+        const dropOffMs = new Date(rental.dropOffDate).getTime()
+        const timeState = calculateTimeState(
+            rental.pickUpDate,
+            rental.dropOffDate,
+            liveStatus,
+            rental.car.pricePerDay
+        )
+
+        const timeText =
+            liveStatus === "overdue"
+                ? timeState.lateTime
+                    ? `Overdue (${timeState.lateTime})`
+                    : "Overdue"
+                : timeState.timeLabel
+
+
+
+
+        const isUrgentGroup = liveStatus === "overdue" || liveStatus === "active"
+        const priority = isUrgentGroup ? 0 : 1
+        const sortKey = isUrgentGroup ? dropOffMs - now : pickUpMs - now
+
+        candidates.push({
+            priority,
+            sortKey,
+            notification: {
+                id: rental.id,
+                carName: rental.car.name,
+                carType: rental.car.type,
+                carImage: `/${rental.car.image.replace(/^\//, "")}`,
+                status: liveStatus,
+                timeText,
+                dateRange: `${formatShortDate(rental.pickUpDate)} – ${formatShortDate(rental.dropOffDate)}`,
+            },
+        })
+    }
+
+    candidates.sort((a, b) => a.priority - b.priority || a.sortKey - b.sortKey)
+
+    return {
+        authenticated: true,
+        notifications: candidates.map((item) => item.notification),
+    }
+}
+
+
+
+
+
+export interface PromoValidationResult {
+    valid: boolean
+    code?: string
+    discountPercent?: number
+    error?: string
+}
+
+async function resolveActivePromoCode(rawCode?: string): Promise<{ code: string; discountPercent: number } | null> {
+    const normalized = rawCode?.trim().toUpperCase()
+    if (!normalized) return null
+
+    const promo = await prisma.promoCode.findUnique({
+        where: { code: normalized },
+    })
+
+    if (!promo || !promo.active || promo.discountPercent <= 0 || promo.discountPercent >= 100) {
+        return null
+    }
+
+    return {
+        code: promo.code,
+        discountPercent: promo.discountPercent,
+    }
+}
+
+export async function validatePromoCode(code: string): Promise<PromoValidationResult> {
+    const normalized = code.trim().toUpperCase()
+    if (!normalized) {
+        return { valid: false, error: "Please enter a promo code" }
+    }
+
+    const promo = await resolveActivePromoCode(normalized)
+    if (!promo) {
+        return { valid: false, error: "Invalid or expired promo code" }
+    }
+
+    return {
+        valid: true,
+        code: promo.code,
+        discountPercent: promo.discountPercent,
+    }
+}
+
+export interface DateValidationObject {
+    carId: string
+    currentPUD: string
+    currentDOD: string
+    pickUpLocation: string
+    dropOffLocation: string
+    promoCode?: string
+}
+
+export interface RentCarDTO {
+    carId: string
+    paymentIntentId: string
+    formData: PaymentFormValues
+}
+
+const DAY_IN_MS = 1000 * 60 * 60 * 24
+
+function calculateRentalDays(pickUpISO: string, dropOffISO: string): number {
+    const startMs = new Date(pickUpISO).getTime()
+    const endMs = new Date(dropOffISO).getTime()
+    const diffDays = Math.ceil((endMs - startMs) / DAY_IN_MS)
+    return Math.max(1, diffDays)
+}
+
+function calculatePricing(pricePerDay: number, days: number, discountPercent = 0) {
+    const subtotal = pricePerDay * days
+    const amountInCents = Math.round(subtotal * (1 - discountPercent / 100) * 100)
+    const totalPrice = amountInCents / 100
+    return { subtotal, amountInCents, totalPrice }
+}
+
+
+export async function checkRentalDates({ carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation }: DateValidationObject): Promise<string> {
+    await requireAuth()
+    try {
+        await requireCar(carId)
+        await validateDates({carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation})
+        return ""
+    } catch (error)  {
+        if (error instanceof RentalDatesValidationError) {
+            return error.message
+        }
+
+        console.error("checkRentalDates failed:", error)
+        return "Error, please try again"
+    }
+
+}
+
+class RentalDatesValidationError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "RentalDatesValidationError"
+    }
+}
+
+async function validateDates(
+    { carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation }: DateValidationObject,
+    options?: { allowPastPickUp?: boolean }
+) {
+    const reqStart = new Date(currentPUD).getTime()
+    const reqEnd = new Date(currentDOD).getTime()
+    const now = Date.now()
+
+    if (Number.isNaN(reqStart) || Number.isNaN(reqEnd)) {
+        throw new RentalDatesValidationError("Invalid rental dates")
+    }
+
+    if (!options?.allowPastPickUp && reqStart < now) {
+        throw new RentalDatesValidationError("Pick-up date cannot be in the past")
+    }
+
+    if (reqEnd <= reqStart) {
+        throw new RentalDatesValidationError("Drop-off date must be after pick-up date")
+    }
+
+    const allRentals = await prisma.rental.findMany({
+        where: { carId, status: { not: "cancelled" } },
+        select: {
+            id: true,
+            status: true,
+            pickUpDate: true,
+            dropOffDate: true,
+            pickUpLocation: true,
+            dropOffLocation: true,
+        },
+    })
+
+
+    const availability = checkCarAvailability({
+        reqStartMs: reqStart,
+        reqEndMs: reqEnd,
+        pickUpCity: pickUpLocation,
+        dropOffCity: dropOffLocation,
+        rentals: allRentals,
+    })
+
+    if ("reason" in availability) {
+        throw new RentalDatesValidationError(availability.reason)
+    }
+}
+
+export async function createPaymentIntent(dateValidationObject: DateValidationObject) {
+    await requireAuth()
+    const car = await requireCar(dateValidationObject.carId)
+    await validateDates(dateValidationObject)
+
+    const trimmedPromo = dateValidationObject.promoCode?.trim()
+    let promo: { code: string; discountPercent: number } | null = null
+
+    if (trimmedPromo) {
+        promo = await resolveActivePromoCode(trimmedPromo)
+        if (!promo) {
+            throw new Error("Invalid or expired promo code")
+        }
+    }
+
+    const days = calculateRentalDays(dateValidationObject.currentPUD, dateValidationObject.currentDOD)
+    const { amountInCents } = calculatePricing(car.pricePerDay, days, promo?.discountPercent ?? 0)
+
+    const paymentIntent = await stripe.paymentIntents.create({
+        amount: amountInCents,
+        currency: "usd",
+        metadata: {
+            carId: car.id,
+            pickUpDate: dateValidationObject.currentPUD,
+            dropOffDate: dateValidationObject.currentDOD,
+            pickUpLocation: dateValidationObject.pickUpLocation,
+            dropOffLocation: dateValidationObject.dropOffLocation,
+            days: String(days),
+            promoCode: promo?.code ?? "",
+            discountPercent: String(promo?.discountPercent ?? 0),
+        },
+    })
+
+    return paymentIntent.client_secret
+}
+
+export async function rentCar(payInfo: RentCarDTO) {
+    const { userId } = await requireAuth()
+    const car = await requireCar(payInfo.carId)
+    const validatedData = paymentFormSchema.parse(payInfo.formData)
+
+    const intentId = payInfo.paymentIntentId
+    const pickUpDate = `${validatedData.pickUpDate}T${validatedData.pickUpTime}`
+    const dropOffDate = `${validatedData.dropOffDate}T${validatedData.dropOffTime}`
+
+    // Повторная серверная проверка доступности и 48-часового буфера перегона
+    await validateDates(
+        {
+            carId: car.id,
+            currentPUD: pickUpDate,
+            currentDOD: dropOffDate,
+            pickUpLocation: validatedData.pickUpLocation,
+            dropOffLocation: validatedData.dropOffLocation,
+        },
+        { allowPastPickUp: true }
+    )
+
+    // Повторная серверная проверка промокода и перерасчёт суммы
+    const trimmedPromo = validatedData.promoCode?.trim()
+    let promo: { code: string; discountPercent: number } | null = null
+
+    if (trimmedPromo) {
+        promo = await resolveActivePromoCode(trimmedPromo)
+        if (!promo) {
+            throw new Error("Invalid or expired promo code")
+        }
+    }
+
+    const days = calculateRentalDays(pickUpDate, dropOffDate)
+    const { amountInCents, totalPrice } = calculatePricing(car.pricePerDay, days, promo?.discountPercent ?? 0)
+
+    const currentPaymentIntent = await stripe.paymentIntents.retrieve(intentId)
+
+    if (
+        currentPaymentIntent.status !== "succeeded" ||
+        currentPaymentIntent.metadata.carId !== car.id ||
+        currentPaymentIntent.metadata.pickUpDate !== pickUpDate ||
+        currentPaymentIntent.metadata.dropOffDate !== dropOffDate ||
+        currentPaymentIntent.metadata.pickUpLocation !== validatedData.pickUpLocation ||
+        currentPaymentIntent.metadata.dropOffLocation !== validatedData.dropOffLocation ||
+        (currentPaymentIntent.metadata.promoCode || "") !== (promo?.code || "") ||
+        Number(currentPaymentIntent.metadata.discountPercent || 0) !== (promo?.discountPercent || 0) ||
+        currentPaymentIntent.amount !== amountInCents
+    ) {
+        throw new Error("Payment was declined")
+    }
+
+    await prisma.$transaction([
+        prisma.rental.create({
+            data: {
+                userId,
+                carId: car.id,
+                paymentIntentId: intentId,
+                totalPrice,
+                status: "succeeded",
+                clientName: validatedData.name,
+                clientPhone: validatedData.phone,
+                clientAddress: validatedData.address,
+                clientCity: validatedData.city,
+                pickUpLocation: validatedData.pickUpLocation,
+                pickUpDate,
+                dropOffLocation: validatedData.dropOffLocation,
+                dropOffDate,
+                promoCode: promo?.code ?? null,
+                discountPercent: promo?.discountPercent ?? null,
+                termsAccepted: true,
+            },
+        }),
+        prisma.user.update({
+            where: { id: userId },
+            data: {
+                marketingOptIn: Boolean(validatedData.marketing),
+            },
+        }),
+    ])
+
+    revalidatePath("/profile")
+}
+
+
+
+
+
+export async function cancelBooking(rentalId: string) {
+    const rental = await getRental(rentalId)
+
+    const now = Date.now()
+    const pickUpTime = new Date(rental.pickUpDate).getTime()
+
+    if (now >= pickUpTime) {
+        throw new Error("Cannot cancel a booking that has already started")
+    }
+
+    await stripe.refunds.create({
+        payment_intent: rental.paymentIntentId,
+    })
+
+    if (rental.extensionPaymentIntentId) {
+        await stripe.refunds.create({
+            payment_intent: rental.extensionPaymentIntentId,
+        })
+    }
+
+    await prisma.rental.delete({
+        where: { id: rentalId },
+    })
+    revalidatePath("/profile")
+}
+
+const FIVE_HOURS_MS = 5 * 60 * 60 * 1000
+
+export interface ExtendBookingDTO {
+    rentalId: string
+    newDropOffDate: string
+}
+
+async function validateExtensionAndCalculate(rentalId: string, newDropOffDate: string) {
+    const rental = await getRental(rentalId)
+    const car = await requireCar(rental.carId)
+
+    if (rental.status === "cancelled") {
+        throw new Error("Cannot extend a cancelled booking")
+    }
+
+    const now = Date.now()
+    const currentDropOffMs = new Date(rental.dropOffDate).getTime()
+    const newDropOffMs = new Date(newDropOffDate).getTime()
+
+    if (currentDropOffMs - now < FIVE_HOURS_MS) {
+        throw new Error("Rental can only be extended at least 5 hours before drop-off")
+    }
+
+    const diffMs = newDropOffMs - currentDropOffMs
+    const extraDays = Math.round(diffMs / DAY_IN_MS)
+
+    if (extraDays < 1) {
+        throw new Error("New drop-off date must be at least 1 day after current drop-off")
+    }
+
+    const allCarRentals = await prisma.rental.findMany({
+        where: {
+            carId: car.id,
+            id: { not: rental.id },
+            status: { not: "cancelled" },
+        },
+        select: {
+            id: true,
+            status: true,
+            pickUpDate: true,
+            dropOffDate: true,
+            pickUpLocation: true,
+            dropOffLocation: true,
+        },
+    })
+
+
+    const availability = checkCarAvailability({
+        reqStartMs: currentDropOffMs,
+        reqEndMs: newDropOffMs,
+        dropOffCity: rental.dropOffLocation,
+        rentals: allCarRentals,
+        excludeRentalId: rental.id,
+    })
+
+    if ("reason" in availability) {
+        throw new Error(availability.reason)
+    }
+
+    const extraPrice = extraDays * car.pricePerDay
+    return { rental, car, extraDays, extraPrice }
+}
+
+export async function createExtensionPaymentIntent({ rentalId, newDropOffDate }: ExtendBookingDTO) {
+    const { rental, car, extraDays, extraPrice } = await validateExtensionAndCalculate(rentalId, newDropOffDate)
+
+    const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(extraPrice * 100),
+        currency: "usd",
+        metadata: {
+            type: "rental_extension",
+            rentalId: String(rental.id),
+            carId: car.id,
+            newDropOffDate,
+            extraDays: String(extraDays),
+        },
+    })
+
+    return {
+        clientSecret: paymentIntent.client_secret,
+        extraDays,
+        extraPrice,
+    }
+}
+
+export async function extendBooking(rentalId: string, newDropOffDate: string, paymentIntentId: string) {
+    const { rental, extraPrice } = await validateExtensionAndCalculate(rentalId, newDropOffDate)
+
+    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId)
+
+    if (
+        paymentIntent.status !== "succeeded" ||
+        paymentIntent.metadata.rentalId !== String(rental.id) ||
+        paymentIntent.metadata.newDropOffDate !== newDropOffDate ||
+        paymentIntent.amount !== Math.round(extraPrice * 100)
+    ) {
+        throw new Error("Extension payment verification failed")
+    }
+
+    await prisma.rental.update({
+        where: { id: rentalId },
+        data: {
+            dropOffDate: newDropOffDate,
+            totalPrice: rental.totalPrice + extraPrice,
+            originalDropOffDate: rental.originalDropOffDate || rental.dropOffDate,
+            extensionPaymentIntentId: paymentIntentId,
+        },
+    })
+
+    revalidatePath(`/my-rentals/${rental.id}`)
+    revalidatePath("/profile")
 }
 </file>
 

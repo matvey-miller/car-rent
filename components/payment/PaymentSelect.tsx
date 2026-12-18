@@ -2,20 +2,26 @@ import { useFormContext } from "react-hook-form";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { PaymentFormValues } from "../../lib/validations/payment";
 import { CITIES } from "../../data/locations";
+import { LucideIcon } from "lucide-react";
 
 interface PaymentSelectProps {
     label: string;
     name: keyof PaymentFormValues;
     placeholder: string;
+    icon?: LucideIcon;
 }
 
-export default function PaymentSelect({ label, name, placeholder }: PaymentSelectProps) {
+export default function PaymentSelect({ label, name, placeholder, icon: Icon }: PaymentSelectProps) {
     const {register, formState: {errors}} = useFormContext<PaymentFormValues>()
     const [wrapRef] = useAutoAnimate()
 
     return (
         <div ref={wrapRef} className="flex flex-col gap-[12px]">
-            <label htmlFor={name} className="payment-label">{label}</label>
+            <div className="flex gap-[5px] items-center">
+                {Icon && (<Icon className="field-icon" aria-hidden="true"/>)}
+                <label htmlFor={name} className="payment-label">{label}</label>
+            </div>
+            
 
             <div className="relative">
                 <select 
@@ -23,7 +29,7 @@ export default function PaymentSelect({ label, name, placeholder }: PaymentSelec
                 defaultValue="" 
                 {...register(name)}
                 className="payment-field payment-select">
-                        <option value="" disabled>Select your city</option>
+                        <option value="" disabled>{placeholder}</option>
                         {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
                 <img

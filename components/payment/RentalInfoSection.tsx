@@ -2,6 +2,10 @@ import PaymentSection from "./PaymentSection"
 import PaymentSelect from "./PaymentSelect"
 import PaymentField from "./PaymentField"
 import type { PaymentFormValues } from "../../lib/validations/payment"
+import { MapPin, Calendar, Clock } from "lucide-react"
+
+
+
 
 export default function RentalInfoSection() {
     return (
@@ -44,9 +48,9 @@ function RentalGroup({ title, number, locationName, dateName, timeName }: Rental
             </div>
 
             <div className="grid grid-cols-1 gap-y-[24px] md:grid-cols-2 md:gap-x-[32px]">
-                <PaymentSelect label="Locations" name={locationName} placeholder="Select your city" />
-                <PaymentField label="Date" name={dateName} type="date" placeholder="Select your date" />
-                <PaymentField label="Time" name={timeName} type="time" placeholder="Select your time" />
+                <PaymentSelect label="Locations" name={locationName} placeholder="Select your city" icon={MapPin}/>
+                <PaymentField label="Date" name={dateName} type="date" placeholder="Select your date" icon={Calendar}/>
+                <PaymentField label="Time" name={timeName} type="time" placeholder="Select your time" icon={Clock}/>
             </div>
         </fieldset>
     )

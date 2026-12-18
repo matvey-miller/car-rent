@@ -1,20 +1,25 @@
-import PaymentForm from "../../../components/payment/PaymentForm"
-import { getCar } from "../../../lib/api"
 import { notFound } from "next/navigation"
-import RentalSummary from "../../../components/payment/RentalSummary"
 import { Suspense } from "react"
+import PaymentForm from "../../../components/payment/PaymentForm"
+import RentalSummary from "../../../components/payment/RentalSummary"
 import PaymentFormSkeleton from "../../../components/skeleton/PaymentFormSkeleton"
+import { getCar } from "../../../lib/api"
+import PromoCodeProvider from "../../../components/providers/PromoCodeProvider"
 
 export default async function PaymentPage({ params }: { params: Promise<{ id: string }> }) {
 
     return (
-        <Suspense fallback={<PaymentFormSkeleton/>}>
-            <PaymentForm>
-                <Suspense fallback={<div className="w-full xl:w-[492px] h-[546px] rounded-[10px] bg-secondary-100 p-[32px] flex flex-col gap-[24px] skeleton"></div>}>
-                    <RentalSummaryWrapper params={params} />
-                </Suspense>
-            </PaymentForm>
-        </Suspense>
+        <PromoCodeProvider>
+            <Suspense fallback={<PaymentFormSkeleton />}>
+                <PaymentForm>
+                    <Suspense fallback={<div className="w-full xl:w-[492px] h-[546px] rounded-[10px] bg-secondary-100 p-[32px] flex flex-col gap-[24px] skeleton"></div>}>
+                        <RentalSummaryWrapper params={params} />
+                    </Suspense>
+                </PaymentForm>
+            </Suspense>
+        </PromoCodeProvider>
+            
+
 
     )
 }

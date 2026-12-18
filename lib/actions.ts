@@ -227,17 +227,29 @@ function calculatePricing(pricePerDay: number, days: number, discountPercent = 0
 }
 
 //Для UX при заполнении формы, сразу проверка дат
-export async function checkRentalDates({ carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation }: DateValidationObject): Promise<boolean> {
+export async function checkRentalDates({ carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation }: Omit<DateValidationObject, "promoCode">): Promise<string> {
     await requireAuth() //может выбросить REDIRECT_LOGIN поэтому вне try catch
     try {
         await requireCar(carId)
         await validateDates({carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation})
-        return true
-    } catch {
-        return false
+        return ""
+    } catch (error)  {
+        if (error instanceof RentalDatesValidationError) {
+            return error.message
+        }
+        
+        console.error("checkRentalDates failed:", error)
+        return "Error, please try again" 
     }
     
 } 
+
+class RentalDatesValidationError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "RentalDatesValidationError"
+    }
+}
 
 async function validateDates(
     { carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation }: DateValidationObject,
@@ -248,15 +260,15 @@ async function validateDates(
     const now = Date.now()
 
     if (Number.isNaN(reqStart) || Number.isNaN(reqEnd)) {
-        throw new Error("Invalid rental dates")
+        throw new RentalDatesValidationError("Invalid rental dates")
     }
 
     if (!options?.allowPastPickUp && reqStart < now) {
-        throw new Error("Pick-up date cannot be in the past")
+        throw new RentalDatesValidationError("Pick-up date cannot be in the past")
     }
 
     if (reqEnd <= reqStart) {
-        throw new Error("Drop-off date must be after pick-up date")
+        throw new RentalDatesValidationError("Drop-off date must be after pick-up date")
     }
 
     const allRentals = await prisma.rental.findMany({
@@ -281,7 +293,7 @@ async function validateDates(
     })
 
     if ("reason" in availability) {
-        throw new Error(availability.reason)
+        throw new RentalDatesValidationError(availability.reason)
     }
 }
 
