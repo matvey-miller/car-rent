@@ -1454,6 +1454,20 @@ body {
   transition: transform 200ms ease-out, box-shadow 200ms ease-out;
 }
 
+.rental-highlight > a,
+.rental-highlight-fade > a {
+  border: 2px solid var(--primary-500);
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out, border-color 700ms ease-out;
+}
+
+.rental-highlight > a {
+  box-shadow: 0 8px 24px -4px rgba(53, 99, 233, 0.22);
+}
+
+.rental-highlight-fade > a {
+  border-color: transparent;
+}
+
 @media (hover: hover) {
   .card-lift:hover {
     transform: translateY(-4px);

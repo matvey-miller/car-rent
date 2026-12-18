@@ -333,7 +333,7 @@ export async function createPaymentIntent(dateValidationObject: DateValidationOb
     return paymentIntent.client_secret
 }
 
-export async function rentCar(payInfo: RentCarDTO) {
+export async function rentCar(payInfo: RentCarDTO): Promise<string> {
     const { userId } = await requireAuth()
     const car = await requireCar(payInfo.carId)
     const validatedData = paymentFormSchema.parse(payInfo.formData)
@@ -384,7 +384,7 @@ export async function rentCar(payInfo: RentCarDTO) {
         throw new Error("Payment was declined")
     }
 
-    await prisma.$transaction([
+    const [createdRental] = await prisma.$transaction([
         prisma.rental.create({
             data: {
                 userId,
@@ -412,8 +412,10 @@ export async function rentCar(payInfo: RentCarDTO) {
             },
         }),
     ])
-
+    
     revalidatePath("/profile")
+
+    return createdRental.id
 }
 
 /* ==========================================================================
