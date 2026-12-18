@@ -1,25 +1,29 @@
 import PaymentSection from "./PaymentSection"
 import PaymentSelect from "./PaymentSelect"
 import PaymentField from "./PaymentField"
+import { CITIES } from "../../data/locations"
 import type { PaymentFormValues } from "../../lib/validations/payment"
 import { MapPin, Calendar, Clock } from "lucide-react"
 
-
-
+const TIME_SLOTS: readonly string[] = Array.from({ length: 48 }, (_, index) => {
+    const hours = String(Math.floor(index / 2)).padStart(2, "0")
+    const minutes = index % 2 === 0 ? "00" : "30"
+    return `${hours}:${minutes}`
+})
 
 export default function RentalInfoSection() {
     return (
         <PaymentSection title="Rental Info" text="Please select your rental date" step={2}>
-            <RentalGroup 
-                title="Pick - Up" 
-                number={1} 
+            <RentalGroup
+                title="Pick - Up"
+                number={1}
                 locationName="pickUpLocation"
                 dateName="pickUpDate"
                 timeName="pickUpTime"
             />
-            <RentalGroup 
-                title="Drop - Off" 
-                number={2} 
+            <RentalGroup
+                title="Drop - Off"
+                number={2}
                 locationName="dropOffLocation"
                 dateName="dropOffDate"
                 timeName="dropOffTime"
@@ -29,17 +33,16 @@ export default function RentalInfoSection() {
 }
 
 interface RentalGroupProps {
-    title: string;
-    number: number;
-    locationName: keyof PaymentFormValues;
-    dateName: keyof PaymentFormValues;
-    timeName: keyof PaymentFormValues;
+    title: string
+    number: number
+    locationName: keyof PaymentFormValues
+    dateName: keyof PaymentFormValues
+    timeName: keyof PaymentFormValues
 }
 
 function RentalGroup({ title, number, locationName, dateName, timeName }: RentalGroupProps) {
     return (
         <fieldset>
-            {/* legend для скринридеров, видимый заголовок ниже */}
             <legend className="sr-only">{title}</legend>
 
             <div aria-hidden="true" className="flex items-center gap-[8px] h-[24px] mb-[20px]">
@@ -48,9 +51,9 @@ function RentalGroup({ title, number, locationName, dateName, timeName }: Rental
             </div>
 
             <div className="grid grid-cols-1 gap-y-[24px] md:grid-cols-2 md:gap-x-[32px]">
-                <PaymentSelect label="Locations" name={locationName} placeholder="Select your city" icon={MapPin}/>
-                <PaymentField label="Date" name={dateName} type="date" placeholder="Select your date" icon={Calendar}/>
-                <PaymentField label="Time" name={timeName} type="time" placeholder="Select your time" icon={Clock}/>
+                <PaymentSelect label="Locations" name={locationName} placeholder="Select your city" options={CITIES} icon={MapPin} />
+                <PaymentField label="Date" name={dateName} type="date" placeholder="Select your date" icon={Calendar} />
+                <PaymentSelect label="Time" name={timeName} placeholder="Select your time" options={TIME_SLOTS} icon={Clock} />
             </div>
         </fieldset>
     )

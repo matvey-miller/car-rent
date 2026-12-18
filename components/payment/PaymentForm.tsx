@@ -30,7 +30,7 @@ export default function PaymentForm({ children }: { children: ReactNode }) {
             marketing: false,
             terms: false,
         },
-        mode: "onBlur"
+        mode: "onTouched"
     })
 
     const currentStepFields: (keyof PaymentFormValues)[] =
