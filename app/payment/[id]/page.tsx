@@ -5,6 +5,7 @@ import RentalSummary from "../../../components/payment/RentalSummary"
 import PaymentFormSkeleton from "../../../components/skeleton/PaymentFormSkeleton"
 import { getCar } from "../../../lib/api"
 import PromoCodeProvider from "../../../components/providers/PromoCodeProvider"
+import PaymentStepper from "../../../components/payment/PaymentStepper"
 
 export default async function PaymentPage({ params }: { params: Promise<{ id: string }> }) {
 

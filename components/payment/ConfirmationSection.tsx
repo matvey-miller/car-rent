@@ -32,8 +32,10 @@ export default function ConfirmationSection() {
             // Берём самое верхнее поле, а не первое по порядку ключей
             const first = fields.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]
             if (!first) return
-
-            scrollToElement(first)
+            
+            if (first.id !== "terms") {
+                scrollToElement(first)
+            }
             first.focus({ preventScroll: true })
         }))
     }

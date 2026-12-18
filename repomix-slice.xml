@@ -33,7 +33,7 @@ The content is organized as follows:
 <notes>
 - Some files may have been excluded based on .gitignore rules and Repomix's configuration
 - Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
-- Only files matching these patterns are included: app/payment/**, components/payment/**, components/providers/PromoCodeProvider.tsx, components/skeleton/PaymentFormSkeleton.tsx, lib/validations/payment.ts, lib/actions.ts, lib/requires.ts
+- Only files matching these patterns are included: app/payment/**, components/payment/**, app/globals.css
 - Files matching patterns in .gitignore are excluded
 - Files matching default ignore patterns are excluded
 - Code comments have been removed from supported file types
@@ -47,6 +47,7 @@ app/
   payment/
     [id]/
       page.tsx
+  globals.css
 components/
   payment/
     tests/
@@ -61,55 +62,10 @@ components/
     PaymentSelect.tsx
     RentalInfoSection.tsx
     RentalSummary.tsx
-  providers/
-    PromoCodeProvider.tsx
-  skeleton/
-    PaymentFormSkeleton.tsx
-lib/
-  validations/
-    payment.ts
-  actions.ts
-  requires.ts
 </directory_structure>
 
 <files>
 This section contains the contents of the repository's files.
-
-<file path="components/providers/PromoCodeProvider.tsx">
-'use client'
-
-import { createContext, useContext, useState, type Dispatch, type ReactNode, type SetStateAction } from "react"
-
-export interface AppliedPromo {
-    code: string
-    discountPercent: number
-}
-
-interface PromoCodeContextValue {
-    appliedPromo: AppliedPromo | null
-    setAppliedPromo: Dispatch<SetStateAction<AppliedPromo | null>>
-}
-
-const PromoCodeContext = createContext<PromoCodeContextValue | null>(null)
-
-export default function PromoCodeProvider({ children }: { children: ReactNode }) {
-    const [appliedPromo, setAppliedPromo] = useState<AppliedPromo | null>(null)
-
-    return (
-        <PromoCodeContext.Provider value={{ appliedPromo, setAppliedPromo }}>
-            {children}
-        </PromoCodeContext.Provider>
-    )
-}
-
-export function usePromoCode() {
-    const ctx = useContext(PromoCodeContext)
-    if (!ctx) {
-        throw new Error("usePromoCode must be used within <PromoCodeProvider>")
-    }
-    return ctx
-}
-</file>
 
 <file path="components/payment/tests/RentalSummary.test.ts">
 import {describe, it, expect} from 'vitest'
@@ -159,102 +115,6 @@ describe("calculating", () => {
 })
 </file>
 
-<file path="components/skeleton/PaymentFormSkeleton.tsx">
-export default function PaymentFormSkeleton() {
-    return (
-        <div
-            aria-busy="true"
-            aria-label="Loading payment form"
-            className="page-container flex flex-col-reverse gap-[32px] my-[32px] xl:flex-row xl:items-start min-h-[800px]"
-        >
-            <div className="min-w-0 flex-1 flex flex-col gap-[32px]">
-                <div className="rounded-[10px] bg-white p-[16px] md:p-[24px] flex flex-col gap-[24px] md:gap-[32px]">
-                    <div className="flex justify-between items-start gap-[12px] relative">
-                        <div className="flex flex-col gap-[8px]">
-                            <div className="h-[24px] md:h-[30px] w-[140px] rounded-[6px] bg-secondary-100 skeleton" />
-                            <div className="h-[18px] md:h-[21px] w-[60%] rounded-[6px] bg-secondary-100 skeleton" />
-                        </div>
-                        <div className="h-[18px] md:h-[21px] w-[20%] rounded-[6px] bg-secondary-100 skeleton shrink-0" />
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-y-[24px] md:grid-cols-2 md:gap-x-[32px]">
-                        {Array.from({ length: 4 }).map((_, i) => (
-                            <div key={i} className="flex flex-col gap-[12px]">
-                                <div className="h-[20px] w-[100px] rounded-[6px] bg-secondary-100 skeleton" />
-                                <div className="h-[56px] w-full rounded-[10px] bg-secondary-100 skeleton" />
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                <div className="flex gap-[10px]">
-                    <div className="h-[48px] md:h-[56px] w-[124px] md:w-[140px] rounded-[10px] bg-secondary-100 skeleton" />
-                </div>
-            </div>
-        </div>
-    )
-}
-</file>
-
-<file path="lib/requires.ts">
-import { getServerSession } from "next-auth"
-import { authOptions } from "../app/api/auth/[...nextauth]/route"
-import { redirect } from "next/navigation"
-import { getUserData } from "./user"
-import { getCar } from "./api"
-import type { Car } from "../data/cars"
-
-export async function requireAuth() {
-  const session = await getServerSession(authOptions)
-  const userId = (session as any)?.user?.id
-
-  if (!userId) {
-    redirect("/login")
-  }
-
-  return {
-    userId: String(userId),
-    name: session?.user?.name as string,
-    avatar: session?.user?.image as string,
-  }
-}
-
-export async function requireUser() {
-  const userData = await getUserData()
-  if (!userData) {
-    redirect("/login")
-  }
-  return userData
-}
-
-export async function requireCar(carId: string): Promise<Car> {
-  const car = await getCar(carId)
-  if (!car) {
-    throw new Error("Car is not found")
-  }
-  return car
-}
-</file>
-
-<file path="components/payment/BillingInfoSection.tsx">
-import PaymentSection from "./PaymentSection"
-import PaymentField from "./PaymentField"
-import { User, Phone, Home, Building2} from "lucide-react"
-
-export default function BillingInfoSection() {
-    return (
-        <PaymentSection title="Billing Info" text="Please enter your billing info" step={1}>
-            <div className="grid grid-cols-1 gap-y-[24px] md:grid-cols-2 md:gap-x-[32px]">
-                <PaymentField label="Name" name="name" placeholder="Your name" icon={User}/>
-                <PaymentField label="Phone Number" name="phone" placeholder="Phone number" type="tel" icon={Phone} />
-                <PaymentField label="Address" name="address" placeholder="Address" icon={Home}/>
-                <PaymentField label="Town / City" name="city" placeholder="Town or city" icon={Building2}/>
-            </div>
-        </PaymentSection>
-    )
-}
-</file>
-
 <file path="components/payment/ClientStripeProvider.tsx">
 'use client'
 import { ReactNode } from "react";
@@ -284,33 +144,23 @@ export default function ClientStripeProvider({ children }: { children: ReactNode
 }
 </file>
 
-<file path="lib/validations/payment.ts">
-import { z } from "zod";
+<file path="components/payment/BillingInfoSection.tsx">
+import PaymentSection from "./PaymentSection"
+import PaymentField from "./PaymentField"
+import { User, Phone, Home, Building2} from "lucide-react"
 
-export const paymentFormSchema = z.object({
-    name: z.string().min(2, "Name is too short"),
-    phone: z.string().min(10, "Phone must be at least 10 characters"),
-    address: z.string().min(5, "Address is too short"),
-    city: z.string().min(2, "City name is too short"),
-
-    pickUpLocation: z.string().min(1, "Please select a pick-up location"),
-    pickUpDate: z.string().min(1, "Please select a pick-up date"),
-    pickUpTime: z.string().min(1, "Please select a pick-up time"),
-
-    dropOffLocation: z.string().min(1, "Please select a drop-off location"),
-    dropOffDate: z.string().min(1, "Please select a drop-off date"),
-    dropOffTime: z.string().min(1, "Please select a drop-off time"),
-
-    cardHolder: z.string().min(2, "Card holder name is too short"),
-    promoCode: z.string().optional(),
-
-    marketing: z.boolean().optional(),
-    terms: z.boolean().refine((v) => v === true, {
-        message: "You must agree to the terms and conditions and privacy policy",
-    }),
-});
-
-export type PaymentFormValues = z.infer<typeof paymentFormSchema>;
+export default function BillingInfoSection() {
+    return (
+        <PaymentSection title="Billing Info" text="Please enter your billing info" step={1}>
+            <div className="grid grid-cols-1 gap-y-[24px] md:grid-cols-2 md:gap-x-[32px]">
+                <PaymentField label="Name" name="name" placeholder="Your name" icon={User}/>
+                <PaymentField label="Phone Number" name="phone" placeholder="Phone number" type="tel" icon={Phone} />
+                <PaymentField label="Address" name="address" placeholder="Address" icon={Home}/>
+                <PaymentField label="Town / City" name="city" placeholder="Town or city" icon={Building2}/>
+            </div>
+        </PaymentSection>
+    )
+}
 </file>
 
 <file path="components/payment/PaymentField.tsx">
@@ -369,118 +219,6 @@ export default function PaymentField({ label, name, placeholder, type = "text", 
 }
 </file>
 
-<file path="components/payment/PaymentSelect.tsx">
-import { useFormContext } from "react-hook-form";
-import { useAutoAnimate } from "@formkit/auto-animate/react";
-import { PaymentFormValues } from "../../lib/validations/payment";
-import { CITIES } from "../../data/locations";
-import { LucideIcon } from "lucide-react";
-
-interface PaymentSelectProps {
-    label: string;
-    name: keyof PaymentFormValues;
-    placeholder: string;
-    icon?: LucideIcon;
-}
-
-export default function PaymentSelect({ label, name, placeholder, icon: Icon }: PaymentSelectProps) {
-    const {register, formState: {errors}} = useFormContext<PaymentFormValues>()
-    const [wrapRef] = useAutoAnimate()
-
-    return (
-        <div ref={wrapRef} className="flex flex-col gap-[12px]">
-            <div className="flex gap-[5px] items-center">
-                {Icon && (<Icon className="field-icon" aria-hidden="true"/>)}
-                <label htmlFor={name} className="payment-label">{label}</label>
-            </div>
-
-
-            <div className="relative">
-                <select
-                id={name}
-                defaultValue=""
-                {...register(name)}
-                className="payment-field payment-select">
-                        <option value="" disabled>Select your city</option>
-                        {CITIES.map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-                <img
-                    src="/rental-details/arrow-down.svg"
-                    alt=""
-                    aria-hidden="true"
-                    className="w-[16px] h-[16px] absolute right-[24px] top-1/2 -translate-y-1/2 pointer-events-none"
-                />
-            </div>
-            {errors[name]?.message && (
-                <span className="text-s-10 font-medium text-red-500">
-                    {errors[name].message}
-                </span>
-            )}
-        </div>
-    )
-}
-</file>
-
-<file path="components/payment/RentalInfoSection.tsx">
-import PaymentSection from "./PaymentSection"
-import PaymentSelect from "./PaymentSelect"
-import PaymentField from "./PaymentField"
-import type { PaymentFormValues } from "../../lib/validations/payment"
-import { MapPin, Calendar, Clock } from "lucide-react"
-
-
-
-
-export default function RentalInfoSection() {
-    return (
-        <PaymentSection title="Rental Info" text="Please select your rental date" step={2}>
-            <RentalGroup
-                title="Pick - Up"
-                number={1}
-                locationName="pickUpLocation"
-                dateName="pickUpDate"
-                timeName="pickUpTime"
-            />
-            <RentalGroup
-                title="Drop - Off"
-                number={2}
-                locationName="dropOffLocation"
-                dateName="dropOffDate"
-                timeName="dropOffTime"
-            />
-        </PaymentSection>
-    )
-}
-
-interface RentalGroupProps {
-    title: string;
-    number: number;
-    locationName: keyof PaymentFormValues;
-    dateName: keyof PaymentFormValues;
-    timeName: keyof PaymentFormValues;
-}
-
-function RentalGroup({ title, number, locationName, dateName, timeName }: RentalGroupProps) {
-    return (
-        <fieldset>
-            {}
-            <legend className="sr-only">{title}</legend>
-
-            <div aria-hidden="true" className="flex items-center gap-[8px] h-[24px] mb-[20px]">
-                <img src={`/rental-details/circle${number}.svg`} alt="" className="w-[16px] h-[16px]" />
-                <span className="text-s-8 font-semibold leading-[24px] tracking-[-0.02em] text-secondary-500">{title}</span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-y-[24px] md:grid-cols-2 md:gap-x-[32px]">
-                <PaymentSelect label="Locations" name={locationName} placeholder="Select your city" icon={MapPin}/>
-                <PaymentField label="Date" name={dateName} type="date" placeholder="Select your date" icon={Calendar}/>
-                <PaymentField label="Time" name={timeName} type="time" placeholder="Select your time" icon={Clock}/>
-            </div>
-        </fieldset>
-    )
-}
-</file>
-
 <file path="components/payment/PaymentSection.tsx">
 import type { ReactNode } from "react"
 import { useAutoAnimate } from "@formkit/auto-animate/react"
@@ -512,6 +250,123 @@ export default function PaymentSection({ title, text, step, children }: PaymentS
 
             {children}
         </section>
+    )
+}
+</file>
+
+<file path="components/payment/PaymentSelect.tsx">
+import { useFormContext } from "react-hook-form"
+import { useAutoAnimate } from "@formkit/auto-animate/react"
+import type { LucideIcon } from "lucide-react"
+import type { PaymentFormValues } from "../../lib/validations/payment"
+
+interface PaymentSelectProps {
+    label: string
+    name: keyof PaymentFormValues
+    placeholder: string
+    options: readonly string[]
+    icon?: LucideIcon
+}
+
+export default function PaymentSelect({ label, name, placeholder, options, icon: Icon }: PaymentSelectProps) {
+    const { register, formState: { errors } } = useFormContext<PaymentFormValues>()
+    const [wrapRef] = useAutoAnimate()
+
+    return (
+        <div ref={wrapRef} className="flex flex-col gap-[12px]">
+            <div className="flex gap-[5px] items-center">
+                {Icon && <Icon className="field-icon" aria-hidden="true" />}
+                <label htmlFor={name} className="payment-label">{label}</label>
+            </div>
+
+            <div className="relative">
+                <select
+                    id={name}
+                    defaultValue=""
+                    {...register(name)}
+                    className="payment-field payment-select"
+                >
+                    <option value="" disabled>{placeholder}</option>
+                    {options.map((option) => (
+                        <option key={option} value={option}>{option}</option>
+                    ))}
+                </select>
+                <img
+                    src="/rental-details/arrow-down.svg"
+                    alt=""
+                    aria-hidden="true"
+                    className="w-[16px] h-[16px] absolute right-[24px] top-1/2 -translate-y-1/2 pointer-events-none"
+                />
+            </div>
+            {errors[name]?.message && (
+                <span className="text-s-10 font-medium text-red-500">
+                    {errors[name].message}
+                </span>
+            )}
+        </div>
+    )
+}
+</file>
+
+<file path="components/payment/RentalInfoSection.tsx">
+import PaymentSection from "./PaymentSection"
+import PaymentSelect from "./PaymentSelect"
+import PaymentField from "./PaymentField"
+import { CITIES } from "../../data/locations"
+import type { PaymentFormValues } from "../../lib/validations/payment"
+import { MapPin, Calendar, Clock } from "lucide-react"
+
+const TIME_SLOTS: readonly string[] = Array.from({ length: 48 }, (_, index) => {
+    const hours = String(Math.floor(index / 2)).padStart(2, "0")
+    const minutes = index % 2 === 0 ? "00" : "30"
+    return `${hours}:${minutes}`
+})
+
+export default function RentalInfoSection() {
+    return (
+        <PaymentSection title="Rental Info" text="Please select your rental date" step={2}>
+            <RentalGroup
+                title="Pick - Up"
+                number={1}
+                locationName="pickUpLocation"
+                dateName="pickUpDate"
+                timeName="pickUpTime"
+            />
+            <RentalGroup
+                title="Drop - Off"
+                number={2}
+                locationName="dropOffLocation"
+                dateName="dropOffDate"
+                timeName="dropOffTime"
+            />
+        </PaymentSection>
+    )
+}
+
+interface RentalGroupProps {
+    title: string
+    number: number
+    locationName: keyof PaymentFormValues
+    dateName: keyof PaymentFormValues
+    timeName: keyof PaymentFormValues
+}
+
+function RentalGroup({ title, number, locationName, dateName, timeName }: RentalGroupProps) {
+    return (
+        <fieldset>
+            <legend className="sr-only">{title}</legend>
+
+            <div aria-hidden="true" className="flex items-center gap-[8px] h-[24px] mb-[20px]">
+                <img src={`/rental-details/circle${number}.svg`} alt="" className="w-[16px] h-[16px]" />
+                <span className="text-s-8 font-semibold leading-[24px] tracking-[-0.02em] text-secondary-500">{title}</span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-y-[24px] md:grid-cols-2 md:gap-x-[32px]">
+                <PaymentSelect label="Locations" name={locationName} placeholder="Select your city" options={CITIES} icon={MapPin} />
+                <PaymentField label="Date" name={dateName} type="date" placeholder="Select your date" icon={Calendar} />
+                <PaymentSelect label="Time" name={timeName} placeholder="Select your time" options={TIME_SLOTS} icon={Clock} />
+            </div>
+        </fieldset>
     )
 }
 </file>
@@ -766,6 +621,109 @@ export function calculateDays(
 }
 </file>
 
+<file path="components/payment/PaymentMethodSection.tsx">
+'use client'
+import PaymentSection from "./PaymentSection"
+import PaymentField from "./PaymentField"
+import { type ReactNode, useState } from "react"
+import { CardNumberElement, CardExpiryElement, CardCvcElement } from "@stripe/react-stripe-js"
+import type { StripeElementChangeEvent } from "@stripe/stripe-js"
+import { CreditCard, Calendar, User, Lock, LucideIcon } from "lucide-react"
+
+
+const stripeStyle = {
+    base: {
+        fontSize: "14px",
+        fontWeight: "500",
+        color: "#1A202C",
+        "::placeholder": { color: "#90A3BF" },
+    },
+    invalid: { color: "#FF4423" },
+}
+
+export default function PaymentMethodSection() {
+    const [stripeErrors, setStripeErrors] = useState<Record<string, string>>({})
+
+    const handleStripeChange = (field: string) => (event: StripeElementChangeEvent) => {
+        setStripeErrors((prev) => ({
+            ...prev,
+            [field]: event.error ? event.error.message : "",
+        }))
+    }
+
+    return (
+        <PaymentSection title="Payment Method" text="Please enter your payment method" step={3}>
+            <div className="rounded-[10px] bg-bg-color p-[16px] md:p-[24px]">
+                <div className="flex items-center justify-between h-[24px]">
+                    <span className="flex items-center gap-[12px] md:gap-[16px]">
+                        <input
+                            type="radio"
+                            name="paymentMethod"
+                            value="card"
+                            checked
+                            readOnly
+                            aria-label="Credit Card"
+                            className="payment-radio"
+                        />
+                        <span className="text-s-8 font-semibold tracking-[-0.02em] text-secondary-500">
+                            Credit Card
+                        </span>
+                    </span>
+
+                    <span className="flex items-center gap-[12px] md:gap-[16px]" aria-hidden="true">
+                        <img src="/payment/visa.svg" alt="" />
+                        <img src="/payment/mastercard.svg" alt="" />
+                    </span>
+                </div>
+
+                <div className="payment-card-fields grid grid-cols-1 gap-y-[20px] md:grid-cols-2 md:gap-y-[24px] md:gap-x-[32px] mt-[24px] md:mt-[28px]">
+                    <StripeField label="Card Number" error={stripeErrors.cardNumber} icon={CreditCard}>
+                        <CardNumberElement
+                            options={{ style: stripeStyle, placeholder: "Card number" }}
+                            onChange={handleStripeChange("cardNumber")}
+                        />
+                    </StripeField>
+
+                    <StripeField label="Expiration Date" error={stripeErrors.expiry} icon={Calendar}>
+                        <CardExpiryElement
+                            options={{ style: stripeStyle, placeholder: "MM / YY" }}
+                            onChange={handleStripeChange("expiry")}
+                        />
+                    </StripeField>
+
+                    <PaymentField label="Card Holder" name="cardHolder" placeholder="Card holder" icon={User} />
+
+
+                    <StripeField label="CVC" error={stripeErrors.cvc} icon={Lock}>
+                        <CardCvcElement
+                            options={{ style: stripeStyle, placeholder: "CVC" }}
+                            onChange={handleStripeChange("cvc")}
+                        />
+                    </StripeField>
+                </div>
+            </div>
+        </PaymentSection>
+    )
+}
+
+
+function StripeField({ label, error, icon: Icon , children }: { label: string; error?: string; icon: LucideIcon; children: ReactNode }) {
+    return (
+        <div className="flex flex-col gap-[12px]">
+            <div className="flex gap-[5px] items-center">
+                {Icon && (<Icon className="field-icon" aria-hidden="true"/>)}
+                <span className="payment-label">{label}</span>
+            </div>
+
+            <div className={`payment-field flex flex-col justify-center ${error ? "border-red-500" : ""}`}>
+                {children}
+            </div>
+            {error && <span className="text-s-10 font-medium text-red-500">{error}</span>}
+        </div>
+    )
+}
+</file>
+
 <file path="components/payment/PaymentForm.tsx">
 'use client'
 import { useAutoAnimate } from "@formkit/auto-animate/react"
@@ -799,7 +757,7 @@ export default function PaymentForm({ children }: { children: ReactNode }) {
             marketing: false,
             terms: false,
         },
-        mode: "onBlur"
+        mode: "onTouched"
     })
 
     const currentStepFields: (keyof PaymentFormValues)[] =
@@ -917,109 +875,6 @@ function scrollUp() {
     setTimeout(() => {
         window.scrollTo({ top: 0, behavior: "smooth" })
     }, 300)
-}
-</file>
-
-<file path="components/payment/PaymentMethodSection.tsx">
-'use client'
-import PaymentSection from "./PaymentSection"
-import PaymentField from "./PaymentField"
-import { type ReactNode, useState } from "react"
-import { CardNumberElement, CardExpiryElement, CardCvcElement } from "@stripe/react-stripe-js"
-import type { StripeElementChangeEvent } from "@stripe/stripe-js"
-import { CreditCard, Calendar, User, Lock, LucideIcon } from "lucide-react"
-
-
-const stripeStyle = {
-    base: {
-        fontSize: "14px",
-        fontWeight: "500",
-        color: "#1A202C",
-        "::placeholder": { color: "#90A3BF" },
-    },
-    invalid: { color: "#FF4423" },
-}
-
-export default function PaymentMethodSection() {
-    const [stripeErrors, setStripeErrors] = useState<Record<string, string>>({})
-
-    const handleStripeChange = (field: string) => (event: StripeElementChangeEvent) => {
-        setStripeErrors((prev) => ({
-            ...prev,
-            [field]: event.error ? event.error.message : "",
-        }))
-    }
-
-    return (
-        <PaymentSection title="Payment Method" text="Please enter your payment method" step={3}>
-            <div className="rounded-[10px] bg-bg-color p-[16px] md:p-[24px]">
-                <div className="flex items-center justify-between h-[24px]">
-                    <span className="flex items-center gap-[12px] md:gap-[16px]">
-                        <input
-                            type="radio"
-                            name="paymentMethod"
-                            value="card"
-                            checked
-                            readOnly
-                            aria-label="Credit Card"
-                            className="payment-radio"
-                        />
-                        <span className="text-s-8 font-semibold tracking-[-0.02em] text-secondary-500">
-                            Credit Card
-                        </span>
-                    </span>
-
-                    <span className="flex items-center gap-[12px] md:gap-[16px]" aria-hidden="true">
-                        <img src="/payment/visa.svg" alt="" />
-                        <img src="/payment/mastercard.svg" alt="" />
-                    </span>
-                </div>
-
-                <div className="payment-card-fields grid grid-cols-1 gap-y-[20px] md:grid-cols-2 md:gap-y-[24px] md:gap-x-[32px] mt-[24px] md:mt-[28px]">
-                    <StripeField label="Card Number" error={stripeErrors.cardNumber} icon={CreditCard}>
-                        <CardNumberElement
-                            options={{ style: stripeStyle, placeholder: "Card number" }}
-                            onChange={handleStripeChange("cardNumber")}
-                        />
-                    </StripeField>
-
-                    <StripeField label="Expiration Date" error={stripeErrors.expiry} icon={Calendar}>
-                        <CardExpiryElement
-                            options={{ style: stripeStyle, placeholder: "MM / YY" }}
-                            onChange={handleStripeChange("expiry")}
-                        />
-                    </StripeField>
-
-                    <PaymentField label="Card Holder" name="cardHolder" placeholder="Card holder" icon={User} />
-
-
-                    <StripeField label="CVC" error={stripeErrors.cvc} icon={Lock}>
-                        <CardCvcElement
-                            options={{ style: stripeStyle, placeholder: "CVC" }}
-                            onChange={handleStripeChange("cvc")}
-                        />
-                    </StripeField>
-                </div>
-            </div>
-        </PaymentSection>
-    )
-}
-
-
-function StripeField({ label, error, icon: Icon , children }: { label: string; error?: string; icon: LucideIcon; children: ReactNode }) {
-    return (
-        <div className="flex flex-col gap-[12px]">
-            <div className="flex gap-[5px] items-center">
-                {Icon && (<Icon className="field-icon" aria-hidden="true"/>)}
-                <span className="payment-label">{label}</span>
-            </div>
-
-            <div className={`payment-field flex flex-col justify-center ${error ? "border-red-500" : ""}`}>
-                {children}
-            </div>
-            {error && <span className="text-s-10 font-medium text-red-500">{error}</span>}
-        </div>
-    )
 }
 </file>
 
@@ -1178,567 +1033,1565 @@ export default function ConfirmationSection() {
 }
 </file>
 
-<file path="lib/actions.ts">
-'use server'
-
-import { getServerSession } from "next-auth"
-import { revalidatePath } from "next/cache"
-import Stripe from "stripe"
-import { authOptions } from "../app/api/auth/[...nextauth]/route"
-import type { BookingStatus } from "../data/booking"
-import type { RentalNotification } from "../data/rentals"
-import type { PaymentFormValues } from "./validations/payment"
-import { paymentFormSchema } from "./validations/payment"
-import { getRental } from "./api"
-import { getUserData } from "./user"
-import { prisma } from "./prisma"
-import { checkCarAvailability } from "./booking-availability"
-import { calculateTimeState, getLiveStatus } from "./booking-time"
-import {requireAuth, requireCar} from "./requires"
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string)
+<file path="app/globals.css">
+@import "tailwindcss";
 
 
 
 
 
-export async function postReview(carId: string, rating: number, comment: string): Promise<void> {
-    const { name, avatar } = await requireAuth()
 
-    await prisma.review.create({
-        data: {
-            carId,
-            userName: name || "Verified Customer",
-            userAvatar: avatar || "/users/default.svg",
-            userRole: "Verified Customer",
-            rating,
-            comment,
-            date: new Date().toISOString().slice(0, 10),
-        },
-    })
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+:root {
+  --bg-color: #f3f5f8;
+
+  --primary-900: #0A196F;
+  --primary-800: #102587;
+  --primary-700: #1A37A7;
+  --primary-600: #264BC8;
+  --primary-500: #3563E9;
+  --primary-400: #658DF1;
+  --primary-300: #85A8F8;
+  --primary-200: #AEC8FC;
+  --primary-100: #D6E4FD;
+
+  --white: #FFFFFF;
+
+  --secondary-900: #040815;
+  --secondary-800: #080C19;
+  --secondary-700: #0D121F;
+  --secondary-600: #131825;
+  --secondary-500: #1A202C;
+  --secondary-400: #596780;
+  --secondary-300: #90A3BF;
+  --secondary-200: #C3D4E9;
+  --secondary-100: #E0E9F4;
+
+  --information-900: #102E7A;
+  --information-800: #1A4393;
+  --information-700: #2A60B7;
+  --information-600: #3D81DB;
+  --information-500: #54A6FF;
+  --information-400: #7EC2FF;
+  --information-300: #98D3FF;
+  --information-200: #BAE5FF;
+  --information-100: #DCF3FF;
+
+  --text-s-1: 72px;
+  --text-s-2: 40px;
+  --text-s-3: 36px;
+  --text-s-4: 32px;
+  --text-s-5: 24px;
+  --text-s-6: 20px;
+  --text-s-7: 18px;
+  --text-s-8: 16px;
+  --text-s-9: 14px;
+  --text-s-10: 12px;
 }
 
-export async function saveRecentCar(carId: string): Promise<void> {
-    const userData = await getUserData()
-    if (!userData) return
+@theme {
 
-    const currentRecent: string[] = userData.recentCars || []
-    const newRecent = [carId, ...currentRecent.filter((id) => id !== carId)].slice(0, 10)
+  --breakpoint-sm: 40rem;
 
-    await prisma.user.update({
-        where: { id: userData.id },
-        data: { recentCars: newRecent },
-    })
-}
+  --breakpoint-md: 48rem;
 
-export interface RentalNotificationsResponse {
-    authenticated: boolean
-    notifications: RentalNotification[]
-}
+  --breakpoint-lg: 64rem;
 
-function formatShortDate(isoDate: string): string {
-    const date = new Date(isoDate)
-    if (Number.isNaN(date.getTime())) return isoDate
-    return date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })
-}
+  --breakpoint-xl: 80rem;
 
-export async function getRentalNotifications(): Promise<RentalNotificationsResponse> {
-    const session = await getServerSession(authOptions)
-    const userId = (session as any)?.user?.id
-
-    if (!userId) {
-        return { authenticated: false, notifications: [] }
-    }
-
-    const rentals = await prisma.rental.findMany({
-        where: {
-            userId: String(userId),
-            status: { not: "cancelled" },
-        },
-        include: {
-            car: true,
-        },
-    })
-
-    const now = Date.now()
-
-    const candidates: Array<{
-        notification: RentalNotification
-        priority: number
-        sortKey: number
-    }> = []
-
-    for (const rental of rentals) {
-        const serverStatus: BookingStatus =
-            rental.status === "overdue"
-                ? "overdue"
-                : rental.status === "cancelled"
-                    ? "cancelled"
-                    : "active"
-
-        const liveStatus = getLiveStatus(rental.pickUpDate, rental.dropOffDate, serverStatus)
+  --breakpoint-2xl: 90rem;
 
 
-        if (liveStatus === "completed" || liveStatus === "cancelled") {
-            continue
-        }
+  --color-bg-color: #f3f5f8;
 
-        const pickUpMs = new Date(rental.pickUpDate).getTime()
-        const dropOffMs = new Date(rental.dropOffDate).getTime()
-        const timeState = calculateTimeState(
-            rental.pickUpDate,
-            rental.dropOffDate,
-            liveStatus,
-            rental.car.pricePerDay
-        )
+  --color-primary-900: #0A196F;
+  --color-primary-800: #102587;
+  --color-primary-700: #1A37A7;
+  --color-primary-600: #264BC8;
+  --color-primary-500: #3563E9;
+  --color-primary-400: #658DF1;
+  --color-primary-300: #85A8F8;
+  --color-primary-200: #AEC8FC;
+  --color-primary-100: #D6E4FD;
 
-        const timeText =
-            liveStatus === "overdue"
-                ? timeState.lateTime
-                    ? `Overdue (${timeState.lateTime})`
-                    : "Overdue"
-                : timeState.timeLabel
+  --color-white: #FFFFFF;
 
+  --color-secondary-900: #040815;
+  --color-secondary-800: #080C19;
+  --color-secondary-700: #0D121F;
+  --color-secondary-600: #131825;
+  --color-secondary-500: #1A202C;
+  --color-secondary-400: #596780;
+  --color-secondary-300: #90A3BF;
+  --color-secondary-200: #C3D4E9;
+  --color-secondary-100: #E0E9F4;
 
+  --color-information-900: #102E7A;
+  --color-information-800: #1A4393;
+  --color-information-700: #2A60B7;
+  --color-information-600: #3D81DB;
+  --color-information-500: #54A6FF;
+  --color-information-400: #7EC2FF;
+  --color-information-300: #98D3FF;
+  --color-information-200: #BAE5FF;
+  --color-information-100: #DCF3FF;
 
-
-        const isUrgentGroup = liveStatus === "overdue" || liveStatus === "active"
-        const priority = isUrgentGroup ? 0 : 1
-        const sortKey = isUrgentGroup ? dropOffMs - now : pickUpMs - now
-
-        candidates.push({
-            priority,
-            sortKey,
-            notification: {
-                id: rental.id,
-                carName: rental.car.name,
-                carType: rental.car.type,
-                carImage: `/${rental.car.image.replace(/^\//, "")}`,
-                status: liveStatus,
-                timeText,
-                dateRange: `${formatShortDate(rental.pickUpDate)} – ${formatShortDate(rental.dropOffDate)}`,
-            },
-        })
-    }
-
-    candidates.sort((a, b) => a.priority - b.priority || a.sortKey - b.sortKey)
-
-    return {
-        authenticated: true,
-        notifications: candidates.map((item) => item.notification),
-    }
+  --text-s-1: 72px;
+  --text-s-2: 40px;
+  --text-s-3: 36px;
+  --text-s-4: 32px;
+  --text-s-5: 24px;
+  --text-s-6: 20px;
+  --text-s-7: 18px;
+  --text-s-8: 16px;
+  --text-s-9: 14px;
+  --text-s-10: 12px;
 }
 
 
 
 
 
-export interface PromoValidationResult {
-    valid: boolean
-    code?: string
-    discountPercent?: number
-    error?: string
+
+
+
+.btn {
+  border-radius: 4px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: all 200ms ease-out;
 }
 
-async function resolveActivePromoCode(rawCode?: string): Promise<{ code: string; discountPercent: number } | null> {
-    const normalized = rawCode?.trim().toUpperCase()
-    if (!normalized) return null
-
-    const promo = await prisma.promoCode.findUnique({
-        where: { code: normalized },
-    })
-
-    if (!promo || !promo.active || promo.discountPercent <= 0 || promo.discountPercent >= 100) {
-        return null
-    }
-
-    return {
-        code: promo.code,
-        discountPercent: promo.discountPercent,
-    }
+@media (hover: hover) {
+  .btn:hover:not(:disabled) {
+    filter: brightness(0.92);
+  }
 }
 
-export async function validatePromoCode(code: string): Promise<PromoValidationResult> {
-    const normalized = code.trim().toUpperCase()
-    if (!normalized) {
-        return { valid: false, error: "Please enter a promo code" }
-    }
-
-    const promo = await resolveActivePromoCode(normalized)
-    if (!promo) {
-        return { valid: false, error: "Invalid or expired promo code" }
-    }
-
-    return {
-        valid: true,
-        code: promo.code,
-        discountPercent: promo.discountPercent,
-    }
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+  filter: brightness(0.88);
 }
 
-export interface DateValidationObject {
-    carId: string
-    currentPUD: string
-    currentDOD: string
-    pickUpLocation: string
-    dropOffLocation: string
-    promoCode?: string
-}
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
 
-export interface RentCarDTO {
-    carId: string
-    paymentIntentId: string
-    formData: PaymentFormValues
-}
-
-const DAY_IN_MS = 1000 * 60 * 60 * 24
-
-function calculateRentalDays(pickUpISO: string, dropOffISO: string): number {
-    const startMs = new Date(pickUpISO).getTime()
-    const endMs = new Date(dropOffISO).getTime()
-    const diffDays = Math.ceil((endMs - startMs) / DAY_IN_MS)
-    return Math.max(1, diffDays)
-}
-
-function calculatePricing(pricePerDay: number, days: number, discountPercent = 0) {
-    const subtotal = pricePerDay * days
-    const amountInCents = Math.round(subtotal * (1 - discountPercent / 100) * 100)
-    const totalPrice = amountInCents / 100
-    return { subtotal, amountInCents, totalPrice }
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 
-export async function checkRentalDates({ carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation }: DateValidationObject): Promise<string> {
-    await requireAuth()
-    try {
-        await requireCar(carId)
-        await validateDates({carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation})
-        return ""
-    } catch (error)  {
-        if (error instanceof RentalDatesValidationError) {
-            return error.message
-        }
 
-        console.error("checkRentalDates failed:", error)
-        return "Error, please try again"
-    }
-
+.skeleton {
+  border-radius: 10px;
+  background-color: var(--secondary-100);
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
 }
 
-class RentalDatesValidationError extends Error {
-    constructor(message: string) {
-        super(message);
-        this.name = "RentalDatesValidationError"
-    }
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
+  }
 }
 
-async function validateDates(
-    { carId, currentPUD, currentDOD, pickUpLocation, dropOffLocation }: DateValidationObject,
-    options?: { allowPastPickUp?: boolean }
-) {
-    const reqStart = new Date(currentPUD).getTime()
-    const reqEnd = new Date(currentDOD).getTime()
-    const now = Date.now()
-
-    if (Number.isNaN(reqStart) || Number.isNaN(reqEnd)) {
-        throw new RentalDatesValidationError("Invalid rental dates")
-    }
-
-    if (!options?.allowPastPickUp && reqStart < now) {
-        throw new RentalDatesValidationError("Pick-up date cannot be in the past")
-    }
-
-    if (reqEnd <= reqStart) {
-        throw new RentalDatesValidationError("Drop-off date must be after pick-up date")
-    }
-
-    const allRentals = await prisma.rental.findMany({
-        where: { carId, status: { not: "cancelled" } },
-        select: {
-            id: true,
-            status: true,
-            pickUpDate: true,
-            dropOffDate: true,
-            pickUpLocation: true,
-            dropOffLocation: true,
-        },
-    })
-
-
-    const availability = checkCarAvailability({
-        reqStartMs: reqStart,
-        reqEndMs: reqEnd,
-        pickUpCity: pickUpLocation,
-        dropOffCity: dropOffLocation,
-        rentals: allRentals,
-    })
-
-    if ("reason" in availability) {
-        throw new RentalDatesValidationError(availability.reason)
-    }
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
 }
 
-export async function createPaymentIntent(dateValidationObject: DateValidationObject) {
-    await requireAuth()
-    const car = await requireCar(dateValidationObject.carId)
-    await validateDates(dateValidationObject)
 
-    const trimmedPromo = dateValidationObject.promoCode?.trim()
-    let promo: { code: string; discountPercent: number } | null = null
 
-    if (trimmedPromo) {
-        promo = await resolveActivePromoCode(trimmedPromo)
-        if (!promo) {
-            throw new Error("Invalid or expired promo code")
-        }
-    }
-
-    const days = calculateRentalDays(dateValidationObject.currentPUD, dateValidationObject.currentDOD)
-    const { amountInCents } = calculatePricing(car.pricePerDay, days, promo?.discountPercent ?? 0)
-
-    const paymentIntent = await stripe.paymentIntents.create({
-        amount: amountInCents,
-        currency: "usd",
-        metadata: {
-            carId: car.id,
-            pickUpDate: dateValidationObject.currentPUD,
-            dropOffDate: dateValidationObject.currentDOD,
-            pickUpLocation: dateValidationObject.pickUpLocation,
-            dropOffLocation: dateValidationObject.dropOffLocation,
-            days: String(days),
-            promoCode: promo?.code ?? "",
-            discountPercent: String(promo?.discountPercent ?? 0),
-        },
-    })
-
-    return paymentIntent.client_secret
+.fade-in {
+  animation: fade-in 0.35s ease-out;
 }
 
-export async function rentCar(payInfo: RentCarDTO) {
-    const { userId } = await requireAuth()
-    const car = await requireCar(payInfo.carId)
-    const validatedData = paymentFormSchema.parse(payInfo.formData)
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
 
-    const intentId = payInfo.paymentIntentId
-    const pickUpDate = `${validatedData.pickUpDate}T${validatedData.pickUpTime}`
-    const dropOffDate = `${validatedData.dropOffDate}T${validatedData.dropOffTime}`
 
-    // Повторная серверная проверка доступности и 48-часового буфера перегона
-    await validateDates(
-        {
-            carId: car.id,
-            currentPUD: pickUpDate,
-            currentDOD: dropOffDate,
-            pickUpLocation: validatedData.pickUpLocation,
-            dropOffLocation: validatedData.dropOffLocation,
-        },
-        { allowPastPickUp: true }
-    )
 
-    // Повторная серверная проверка промокода и перерасчёт суммы
-    const trimmedPromo = validatedData.promoCode?.trim()
-    let promo: { code: string; discountPercent: number } | null = null
-
-    if (trimmedPromo) {
-        promo = await resolveActivePromoCode(trimmedPromo)
-        if (!promo) {
-            throw new Error("Invalid or expired promo code")
-        }
-    }
-
-    const days = calculateRentalDays(pickUpDate, dropOffDate)
-    const { amountInCents, totalPrice } = calculatePricing(car.pricePerDay, days, promo?.discountPercent ?? 0)
-
-    const currentPaymentIntent = await stripe.paymentIntents.retrieve(intentId)
-
-    if (
-        currentPaymentIntent.status !== "succeeded" ||
-        currentPaymentIntent.metadata.carId !== car.id ||
-        currentPaymentIntent.metadata.pickUpDate !== pickUpDate ||
-        currentPaymentIntent.metadata.dropOffDate !== dropOffDate ||
-        currentPaymentIntent.metadata.pickUpLocation !== validatedData.pickUpLocation ||
-        currentPaymentIntent.metadata.dropOffLocation !== validatedData.dropOffLocation ||
-        (currentPaymentIntent.metadata.promoCode || "") !== (promo?.code || "") ||
-        Number(currentPaymentIntent.metadata.discountPercent || 0) !== (promo?.discountPercent || 0) ||
-        currentPaymentIntent.amount !== amountInCents
-    ) {
-        throw new Error("Payment was declined")
-    }
-
-    await prisma.$transaction([
-        prisma.rental.create({
-            data: {
-                userId,
-                carId: car.id,
-                paymentIntentId: intentId,
-                totalPrice,
-                status: "succeeded",
-                clientName: validatedData.name,
-                clientPhone: validatedData.phone,
-                clientAddress: validatedData.address,
-                clientCity: validatedData.city,
-                pickUpLocation: validatedData.pickUpLocation,
-                pickUpDate,
-                dropOffLocation: validatedData.dropOffLocation,
-                dropOffDate,
-                promoCode: promo?.code ?? null,
-                discountPercent: promo?.discountPercent ?? null,
-                termsAccepted: true,
-            },
-        }),
-        prisma.user.update({
-            where: { id: userId },
-            data: {
-                marketingOptIn: Boolean(validatedData.marketing),
-            },
-        }),
-    ])
-
-    revalidatePath("/profile")
+.field-icon {
+  color: var(--secondary-300);
+  height: 16px;
+  width: 16px;
 }
 
 
 
 
 
-export async function cancelBooking(rentalId: string) {
-    const rental = await getRental(rentalId)
 
-    const now = Date.now()
-    const pickUpTime = new Date(rental.pickUpDate).getTime()
 
-    if (now >= pickUpTime) {
-        throw new Error("Cannot cancel a booking that has already started")
-    }
 
-    await stripe.refunds.create({
-        payment_intent: rental.paymentIntentId,
-    })
-
-    if (rental.extensionPaymentIntentId) {
-        await stripe.refunds.create({
-            payment_intent: rental.extensionPaymentIntentId,
-        })
-    }
-
-    await prisma.rental.delete({
-        where: { id: rentalId },
-    })
-    revalidatePath("/profile")
+body {
+  background-color: var(--bg-color);
 }
 
-const FIVE_HOURS_MS = 5 * 60 * 60 * 1000
-
-export interface ExtendBookingDTO {
-    rentalId: string
-    newDropOffDate: string
+.page-container {
+  width: 100%;
+  max-width: 1376px;
+  margin-inline: auto;
+  padding-inline: 24px;
 }
 
-async function validateExtensionAndCalculate(rentalId: string, newDropOffDate: string) {
-    const rental = await getRental(rentalId)
-    const car = await requireCar(rental.carId)
-
-    if (rental.status === "cancelled") {
-        throw new Error("Cannot extend a cancelled booking")
-    }
-
-    const now = Date.now()
-    const currentDropOffMs = new Date(rental.dropOffDate).getTime()
-    const newDropOffMs = new Date(newDropOffDate).getTime()
-
-    if (currentDropOffMs - now < FIVE_HOURS_MS) {
-        throw new Error("Rental can only be extended at least 5 hours before drop-off")
-    }
-
-    const diffMs = newDropOffMs - currentDropOffMs
-    const extraDays = Math.round(diffMs / DAY_IN_MS)
-
-    if (extraDays < 1) {
-        throw new Error("New drop-off date must be at least 1 day after current drop-off")
-    }
-
-    const allCarRentals = await prisma.rental.findMany({
-        where: {
-            carId: car.id,
-            id: { not: rental.id },
-            status: { not: "cancelled" },
-        },
-        select: {
-            id: true,
-            status: true,
-            pickUpDate: true,
-            dropOffDate: true,
-            pickUpLocation: true,
-            dropOffLocation: true,
-        },
-    })
-
-
-    const availability = checkCarAvailability({
-        reqStartMs: currentDropOffMs,
-        reqEndMs: newDropOffMs,
-        dropOffCity: rental.dropOffLocation,
-        rentals: allCarRentals,
-        excludeRentalId: rental.id,
-    })
-
-    if ("reason" in availability) {
-        throw new Error(availability.reason)
-    }
-
-    const extraPrice = extraDays * car.pricePerDay
-    return { rental, car, extraDays, extraPrice }
+@media (min-width: 768px) {
+  .page-container {
+    padding-inline: 32px;
+  }
 }
 
-export async function createExtensionPaymentIntent({ rentalId, newDropOffDate }: ExtendBookingDTO) {
-    const { rental, car, extraDays, extraPrice } = await validateExtensionAndCalculate(rentalId, newDropOffDate)
 
-    const paymentIntent = await stripe.paymentIntents.create({
-        amount: Math.round(extraPrice * 100),
-        currency: "usd",
-        metadata: {
-            type: "rental_extension",
-            rentalId: String(rental.id),
-            carId: car.id,
-            newDropOffDate,
-            extraDays: String(extraDays),
-        },
-    })
 
-    return {
-        clientSecret: paymentIntent.client_secret,
-        extraDays,
-        extraPrice,
-    }
+
+
+.logo {
+  color: var(--primary-500);
+  font-size: var(--text-s-5);
+
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  margin-right: 16px;
 }
 
-export async function extendBooking(rentalId: string, newDropOffDate: string, paymentIntentId: string) {
-    const { rental, extraPrice } = await validateExtensionAndCalculate(rentalId, newDropOffDate)
+@layer components {
+  .header-icon-btn {
+    display: block;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
 
-    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId)
+  .header-icon-btn > img {
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
 
-    if (
-        paymentIntent.status !== "succeeded" ||
-        paymentIntent.metadata.rentalId !== String(rental.id) ||
-        paymentIntent.metadata.newDropOffDate !== newDropOffDate ||
-        paymentIntent.amount !== Math.round(extraPrice * 100)
-    ) {
-        throw new Error("Extension payment verification failed")
+  @media (min-width: 768px) {
+    .header-icon-btn {
+      width: 42px;
+      height: 42px;
     }
-
-    await prisma.rental.update({
-        where: { id: rentalId },
-        data: {
-            dropOffDate: newDropOffDate,
-            totalPrice: rental.totalPrice + extraPrice,
-            originalDropOffDate: rental.originalDropOffDate || rental.dropOffDate,
-            extensionPaymentIntentId: paymentIntentId,
-        },
-    })
-
-    revalidatePath(`/my-rentals/${rental.id}`)
-    revalidatePath("/profile")
+  }
 }
+
+@media (min-width: 768px) {
+  .logo {
+    font-size: var(--text-s-4);
+  }
+
+
+}
+
+
+
+.footer {
+  width: 100%;
+  background-color: var(--white);
+}
+
+@media (min-width: 1024px) {
+  .footer {
+    min-height: 480px;
+  }
+}
+
+.footer-bottom-text {
+  font-size: var(--text-s-10);
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: -0.02em;
+  color: var(--secondary-500);
+}
+
+@media (min-width: 768px) {
+  .footer-bottom-text {
+    font-size: var(--text-s-8);
+    line-height: 24px;
+  }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+.adv-bg {
+  width: 100%;
+  height: 232px;
+}
+
+
+.adv-3 {
+  width: 100%;
+  height: 100%;
+}
+
+.adv-title {
+  max-width: 265px;
+  font-size: var(--text-s-8);
+  font-weight: 600;
+  line-height: 150%;
+  letter-spacing: -0.03em;
+}
+
+.adv-text {
+  font-size: var(--text-s-10);
+  font-weight: 500;
+  line-height: 160%;
+  letter-spacing: -0.02em;
+  max-width: 216px;
+}
+
+
+.adv-2 {
+  display: none;
+}
+
+@media (min-width: 480px) {
+  .adv-bg:not(.adv-3) {
+    height: 280px;
+  }
+
+  .adv-title {
+    max-width: 210px;
+    font-size: 21px;
+  }
+
+  .adv-text {
+    font-size: 14px;
+    line-height: 150%;
+    max-width: 240px;
+  }
+
+  .adv-3 div h2 {
+    max-width: 290px;
+  }
+}
+
+@media (min-width: 640px) {
+  .adv-bg:not(.adv-3) {
+    height: 340px;
+  }
+
+  .adv-title {
+    max-width: 260px;
+    font-size: 28px;
+  }
+
+  .adv-text {
+    font-size: var(--text-s-8);
+    line-height: 150%;
+    max-width: 284px;
+  }
+
+  .adv-3 div h2 {
+    max-width: 350px;
+  }
+}
+
+@media (min-width: 768px) {
+  .adv-bg:not(.adv-3) {
+    height: 360px;
+  }
+
+  .adv-title {
+    max-width: 700px;
+    font-size: var(--text-s-3);
+  }
+
+  .adv-3 div h2 {
+    max-width: 372px;
+    font-size: var(--text-s-4);
+  }
+}
+
+@media (min-width: 1024px) {
+  .adv-2 {
+    display: block;
+  }
+
+  .adv-bg:not(.adv-3) {
+    height: 330px;
+  }
+
+  .adv-1 h2,
+  .adv-2 h2 {
+    max-width: 245px;
+    font-size: 26px;
+  }
+
+  .adv-1 p,
+  .adv-2 p {
+    font-size: var(--text-s-9);
+    max-width: 260px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .adv-bg:not(.adv-3) {
+    height: 360px;
+  }
+
+  .adv-1 h2,
+  .adv-2 h2 {
+    max-width: 272px;
+    font-size: var(--text-s-4);
+  }
+
+  .adv-1 p,
+  .adv-2 p {
+    font-size: var(--text-s-8);
+    max-width: 284px;
+  }
+}
+
+
+
+
+
+.r-details-row {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.r-details-swap {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+}
+
+.r-details-form {
+  width: 100%;
+  min-width: 0;
+  min-height: 120px;
+  padding: 16px;
+  border-radius: 10px;
+  background-color: var(--white);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+
+.r-details-fields {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+
+
+.r-details-divider {
+  width: 1px;
+  align-self: stretch;
+  background-color: rgba(195, 212, 233, 0.4);
+}
+
+@media (min-width: 768px) {
+  .r-details-form {
+    height: 132px;
+    padding: 24px 28px;
+  }
+
+  .r-details-fields {
+    gap: 20px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .r-details-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    height: 132px;
+  }
+
+  .r-details-form {
+    width: auto;
+    flex: 1 1 0;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+
+  .r-details-swap {
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+    z-index: 20;
+  }
+}
+
+@media (min-width: 1440px) {
+  .r-details-row {
+    gap: 44px;
+  }
+
+  .r-details-fields {
+    gap: 24px;
+  }
+
+  .r-details-form {
+    padding-left: 48px;
+    padding-right: 48px;
+  }
+
+
+
+  .r-details-compact {
+    gap: 44px;
+  }
+
+  .r-details-compact .r-details-form {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .r-details-compact .r-details-swap {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+}
+
+
+
+.cars-category-container {
+  width: 100%;
+  height: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-sizing: border-box;
+  font-weight: 600;
+}
+
+@media (min-width: 768px) {
+  .cars-category-container {
+    height: 44px;
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
+
+
+.car-offers-container {
+  width: 100%;
+  max-width: 1312px;
+}
+
+
+
+
+
+
+
+
+
+.car-cards-container {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-top: -12px;
+}
+
+.car-card {
+  --k: 0.64;
+
+  position: relative;
+  width: 100%;
+  height: 240px;
+  border-radius: 10px;
+  background-color: var(--white);
+  padding: 16px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: 48px 1fr 36px;
+  column-gap: 12px;
+}
+
+@media (min-width: 430px) {
+  .car-card {
+    --k: 0.90;
+  }
+}
+
+.car-card-head {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  justify-content: space-between;
+  height: 48px;
+}
+
+.car-card-image-box {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+
+.car-card-image {
+  width: calc(var(--w) * var(--k));
+  height: calc(var(--h) * var(--k));
+  max-width: 100%;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.car-card-specs {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.car-card-bottom {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.car-card-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.car-card-heart {
+  width: 20px;
+  height: 20px;
+}
+
+.car-card-spec {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-s-10);
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: -0.02em;
+  color: var(--secondary-300);
+  white-space: nowrap;
+}
+
+.car-card-spec-transmission {
+  gap: 4px;
+}
+
+
+
+@media (max-width: 599px) {
+  .car-cards-carousel {
+    flex-direction: row;
+    width: calc(100% + 48px);
+
+    margin-left: -24px;
+    margin-right: -24px;
+    padding-left: 24px;
+    padding-right: 24px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-left: 24px;
+    scrollbar-width: none;
+  }
+
+  .car-cards-carousel::-webkit-scrollbar {
+    display: none;
+  }
+
+  .car-cards-carousel .car-card {
+    --k: 0.71;
+    flex: 0 0 240px;
+    width: 240px;
+    height: 286px;
+    grid-template-columns: 1fr;
+    grid-template-rows: 48px 1fr 24px 56px;
+    scroll-snap-align: start;
+  }
+
+  .car-cards-carousel .car-card-specs {
+    grid-column: 1;
+    grid-row: 3;
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 8px;
+    align-self: center;
+  }
+
+  .car-cards-carousel .car-card-bottom {
+    grid-row: 4;
+    align-self: end;
+  }
+
+
+  .car-cards-mobile-5>.car-card:nth-child(n+6) {
+    display: none;
+  }
+
+  .car-cards-carousel > .skeleton { flex: 0 0 240px; height: 286px; }
+}
+
+
+@media (min-width: 600px) {
+  .car-cards-container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: -12px;
+  }
+
+  .car-card {
+    --k: 0.88;
+    display: flex;
+    flex-direction: column;
+    height: 368px;
+    padding: 20px;
+  }
+
+  .car-card::after {
+    content: "";
+    position: absolute;
+    top: 158px;
+    left: 0;
+    width: 100%;
+    height: 64px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, #FFFFFF 100%);
+    pointer-events: none;
+  }
+
+  .car-card-image-box {
+    height: 184px;
+  }
+
+  .car-card-specs {
+    flex-direction: row;
+    justify-content: space-between;
+    align-self: auto;
+    gap: 8px;
+    height: 24px;
+  }
+
+  .car-card-bottom {
+    height: 44px;
+    margin-top: 24px;
+  }
+}
+
+/* --- планшет (768px+): полноразмерная карточка 388px как в Figma --- */
+@media (min-width: 768px) {
+  .car-cards-container {
+    gap: 24px;
+  }
+
+  .car-card {
+    --k: 1;
+    height: 388px;
+    padding: 24px;
+  }
+
+  .car-card::after {
+    top: 167px;
+    height: 68px;
+  }
+
+  .car-card-image-box {
+    height: 200px;
+  }
+
+  .car-card-icon,
+  .car-card-heart {
+    width: 24px;
+    height: 24px;
+  }
+
+  .car-card-spec {
+    gap: 6px;
+    font-size: var(--text-s-9);
+    line-height: 21px;
+  }
+
+  .car-card-spec-transmission {
+    gap: 4px;
+  }
+}
+
+/* --- широкий планшет без сайдбара (970px - 1023px): 3 колонки --- */
+@media (min-width: 970px) and (max-width: 1023px) {
+  .car-cards-container {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* --- ноутбук (1024px+): страницы без сайдбара — 3 колонки --- */
+@media (min-width: 1024px) {
+  .car-cards-container-wide {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* --- ноутбук с сайдбаром (1250px+): 3 колонки --- */
+@media (min-width: 1250px) {
+  .car-cards-container:not(.car-cards-container-wide) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* --- десктоп без сайдбара (1280px+): 4 колонки --- */
+@media (min-width: 1280px) {
+  .car-cards-container-wide {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* --- макет Figma (1440px+): отступы 32px --- */
+@media (min-width: 1440px) {
+  .car-cards-container {
+    gap: 32px;
+  }
+
+  .car-card-specs {
+    justify-content: flex-start;
+    gap: 16px;
+  }
+}
+
+
+/* ==========================================================================
+   5. CATEGORY PAGE
+   ========================================================================== */
+
+.car-details-page {
+  display: flex;
+  width: 100%;
+}
+
+/* --- Filter sidebar --- */
+
+.filter-text {
+  font-size: var(--text-s-6);
+  font-weight: 600;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+  color: var(--secondary-400);
+}
+
+.filter-title {
+  height: 20px;
+  display: flex;
+  align-items: center;
+  font-size: var(--text-s-10);
+  font-weight: 600;
+  line-height: 15.12px;
+  letter-spacing: -0.02em;
+  color: var(--secondary-300);
+}
+
+/* checkbox */
+
+.filter-checkbox {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px;
+  flex-shrink: 0;
+  border: 1px solid var(--secondary-300);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.filter-checkbox:checked {
+  background-color: var(--primary-500);
+  border-color: var(--primary-500);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M5.5 10.3l3 3 6-6.3' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+
+
+.filter-range {
+  appearance: none;
+  width: 100%;
+  max-width: 296px;
+  height: 20px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.filter-range::-webkit-slider-runnable-track {
+  height: 12px;
+  border-radius: 12px;
+  background: linear-gradient(to right, var(--primary-500) var(--fill), var(--secondary-300) var(--fill));
+}
+
+.filter-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -4px;
+  box-sizing: border-box;
+  border: 4px solid var(--white);
+  border-radius: 50%;
+  background-color: var(--primary-500);
+}
+
+.filter-range::-moz-range-track {
+  height: 12px;
+  border-radius: 12px;
+  background: linear-gradient(to right, var(--primary-500) var(--fill), var(--secondary-300) var(--fill));
+}
+
+.filter-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 4px solid var(--white);
+  border-radius: 50%;
+  background-color: var(--primary-500);
+}
+
+
+
+.detail-car {
+  width: 100%;
+  border-radius: 10px;
+  background-color: var(--white);
+  padding: 16px;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+@media (min-width: 768px) {
+  .detail-car {
+    padding: 24px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .detail-car {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 508px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .detail-car {
+    width: 492px;
+    flex: none;
+    min-height: 508px;
+  }
+}
+
+.detail-car-spec {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 21px;
+  gap: 8px;
+  font-size: var(--text-s-10);
+  line-height: 18px;
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 375px) {
+  .detail-car-spec {
+    font-size: var(--text-s-9);
+    line-height: 21px;
+  }
+}
+
+@media (min-width: 768px) {
+  .detail-car-spec {
+    min-height: 28px;
+    font-size: var(--text-s-6);
+    line-height: 30px;
+  }
+}
+
+.detail-car-spec-label {
+  font-weight: 400;
+  color: var(--secondary-300);
+}
+
+.detail-car-spec-value {
+  font-weight: 600;
+  color: var(--secondary-400);
+  text-align: right;
+}
+
+
+
+.gallery-thumb {
+  flex: 1 1 0;
+  min-width: 0;
+  aspect-ratio: 96 / 64;
+  padding: 0;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 10px;
+  background-color: var(--white);
+  cursor: pointer;
+  transition: padding 0.2s, box-shadow 0.2s, transform 0.2s ease-out;
+}
+
+
+@media (min-width: 600px) and (max-width: 1279px) {
+  .gallery-thumb {
+    width: 100%;
+    aspect-ratio: auto;
+  }
+}
+
+
+@media (min-width: 1280px) {
+  .gallery-thumb {
+    flex: 1 1 0;
+    height: 124px;
+    aspect-ratio: auto;
+  }
+}
+
+@media (min-width: 1440px) {
+  .gallery-thumb {
+    flex: none;
+    width: 148px;
+    height: 124px;
+  }
+}
+
+.gallery-thumb-active {
+  padding: 6px;
+  box-shadow: inset 0 0 0 2px var(--primary-500);
+}
+
+@media (hover: hover) {
+  .gallery-thumb:hover {
+    transform: scale(1.02);
+  }
+}
+
+@media (min-width: 768px) {
+  .gallery-thumb-active {
+    padding: 8px;
+  }
+}
+
+
+
+.review-field {
+  width: 100%;
+  box-sizing: border-box;
+  padding-left: 24px;
+  padding-right: 24px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background-color: var(--bg-color);
+  font-size: var(--text-s-9);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--secondary-500);
+  outline: none;
+}
+
+.review-field::placeholder {
+  color: var(--secondary-300);
+}
+
+.review-field:focus {
+  border-color: var(--primary-500);
+}
+
+.review-field-error {
+  border-color: #FF4423;
+}
+
+.review-error {
+  font-size: var(--text-s-10);
+  font-weight: 500;
+  color: #FF4423;
+}
+
+.review-field-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+
+
+
+
+
+
+
+.payment-label {
+  font-size: var(--text-s-9);
+  font-weight: 600;
+  line-height: 21px;
+  letter-spacing: -0.02em;
+  color: var(--secondary-500);
+}
+
+@media (min-width: 768px) {
+  .payment-label {
+    font-size: var(--text-s-8);
+    line-height: 24px;
+  }
+}
+
+.payment-field {
+  width: 100%;
+  height: 56px;
+  box-sizing: border-box;
+  padding-left: 20px;
+  padding-right: 20px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background-color: var(--bg-color);
+  font-size: var(--text-s-10);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--secondary-500);
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+@media (min-width: 768px) {
+  .payment-field {
+    padding-left: 32px;
+    padding-right: 32px;
+    font-size: var(--text-s-9);
+  }
+}
+
+.payment-field::placeholder {
+  color: var(--secondary-300);
+}
+
+.payment-field:hover {
+  border-color: var(--secondary-200);
+}
+
+
+.payment-field:focus,
+.payment-field:has(.StripeElement--focus) {
+  border-color: var(--primary-500);
+}
+
+
+.payment-select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 48px;
+}
+
+.payment-select:has(option[value=""]:checked) {
+  color: var(--secondary-300);
+}
+
+/* поля внутри серой плашки Credit Card — белые */
+.payment-card-fields .payment-field {
+  background-color: var(--white);
+}
+
+/* --- Radio (PaymentMethodSection) --- */
+
+.payment-radio {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px;
+  flex-shrink: 0;
+  border: 1px solid var(--secondary-300);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.payment-radio:checked {
+  border-color: var(--primary-200);
+  background: radial-gradient(circle, var(--primary-500) 0 4px, var(--primary-200) 5px);
+}
+
+/* date / time: нативный input, но со своей стрелкой вместо иконки браузера */
+.payment-picker {
+  position: relative;
+  appearance: none;
+  cursor: pointer;
+  padding-right: 48px;
+}
+
+.payment-picker::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+
+/* ==========================================================================
+   7. BOOKING PAGE (Manage Booking)
+   ========================================================================== */
+
+.booking-card {
+  border-radius: 10px;
+  background-color: var(--white);
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+@media (min-width: 768px) {
+  .booking-card {
+    padding: 24px;
+  }
+}
+
+.booking-card-title {
+  font-size: var(--text-s-6);
+  font-weight: 600;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+  color: var(--secondary-500);
+}
+
+/* серая подпись */
+.booking-label {
+  font-size: var(--text-s-9);
+  font-weight: 500;
+  line-height: 21px;
+  letter-spacing: -0.02em;
+  color: var(--secondary-300);
+}
+
+/* значение рядом с подписью */
+.booking-value {
+  font-size: var(--text-s-9);
+  font-weight: 600;
+  line-height: 21px;
+  letter-spacing: -0.02em;
+  color: var(--secondary-500);
+}
+
+/* кнопки панели действий */
+.booking-btn {
+  width: 100%;
+  height: 44px;
+  gap: 8px;
+  font-size: var(--text-s-8);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+}
+
+
+/* ==========================================================================
+   8. VERIFY PAGE
+   ========================================================================== */
+
+.verify-card {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  padding: 32px 24px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background-color: var(--white);
+  text-align: center;
+  animation: fade-in 0.35s ease-out;
+}
+
+.verify-icon {
+  width: 80px;
+  height: 80px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50%;
+}
+
+.verify-icon-success {
+  background-color: #DDF7E8;
+  color: #0E9F5B;
+}
+
+.verify-icon-error {
+  background-color: #FFE3DE;
+  color: #FF4423;
+}
+
+/* ==========================================================================
+   9. MOTION (анимации и микро-взаимодействия)
+   ========================================================================== */
+
+/* --- Top Progress Bar ---
+   родитель должен быть position: relative */
+
+.top-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background-color: var(--primary-100);
+  z-index: 20;
+}
+
+.top-progress-bottom {
+  top: auto;
+  bottom: 0;
+}
+
+.top-progress::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: 3px;
+  background-color: var(--primary-500);
+  animation: top-progress-run 1.1s ease-in-out infinite;
+}
+
+@keyframes top-progress-run {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+
+
+.list-fade {
+  transition: opacity 200ms ease-out, filter 200ms ease-out;
+}
+
+.list-fade-pending {
+  opacity: 0.5;
+  filter: blur(1px);
+  pointer-events: none;
+}
+
+
+
+
+.fade-scale {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+  transition: opacity 300ms ease-out, transform 300ms ease-out;
+}
+
+.fade-scale-active {
+  z-index: 10;
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+
+
+.like-btn {
+  transition: transform 150ms ease-out;
+}
+
+.like-btn:active {
+  transform: scale(0.75);
+}
+
+@media (hover: hover) {
+  .like-btn:hover {
+    transform: scale(1.1);
+  }
+
+  .like-btn:active {
+    transform: scale(0.75);
+  }
+}
+
+
+.card-lift {
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+@media (hover: hover) {
+  .card-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px -8px rgba(26, 32, 44, 0.14);
+  }
+
+  .card-lift:active {
+    transform: translateY(-1px);
+  }
+}
+
+
+.icon-btn {
+  transition: transform 150ms ease-out, opacity 150ms ease-out;
+}
+
+@media (hover: hover) {
+  .icon-btn:hover {
+    opacity: 0.75;
+    transform: scale(1.05);
+  }
+}
+
+.icon-btn:active {
+  transform: scale(0.92);
+}
+
+
+.text-link {
+  transition: color 200ms ease-out;
+}
+
+@media (hover: hover) {
+  .text-link:hover {
+    color: var(--primary-500);
+  }
+}
+
+
+.value-pulse {
+  animation: value-pulse 300ms ease-out;
+}
+
+@keyframes value-pulse {
+  from {
+    opacity: 0.4;
+    transform: scale(1.08);
+  }
+}
+
+
+.swap-a .r-details-form {
+  animation: swap-pulse-a 350ms ease-out;
+}
+
+.swap-b .r-details-form {
+  animation: swap-pulse-b 350ms ease-out;
+}
+
+@keyframes swap-pulse-a {
+  40% {
+    transform: scale(0.985);
+    opacity: 0.8;
+  }
+}
+
+@keyframes swap-pulse-b {
+  40% {
+    transform: scale(0.985);
+    opacity: 0.8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-progress::after {
+    animation: none;
+    width: 100%;
+    opacity: 0.6;
+  }
+
+  .fade-scale,
+  .like-btn,
+  .gallery-thumb,
+  .list-fade {
+    transition: none;
+  }
+
+  .value-pulse,
+  .swap-a .r-details-form,
+  .swap-b .r-details-form {
+    animation: none;
+  }
+
+  .card-lift,
+  .icon-btn,
+  .text-link {
+    transition: none;
+  }
+}
+
+.month-in { animation: month-in 150ms ease-out; }
+@keyframes month-in { from { opacity: 0; transform: scale(1.03); } }
 </file>
 
 </files>

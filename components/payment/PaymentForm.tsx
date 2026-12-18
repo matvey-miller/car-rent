@@ -12,6 +12,7 @@ import PaymentMethodSection from "../../components/payment/PaymentMethodSection"
 import RentalInfoSection from "../../components/payment/RentalInfoSection"
 import { checkRentalDates } from "../../lib/actions"
 import { paymentFormSchema, PaymentFormValues } from "../../lib/validations/payment"
+import PaymentStepper from "./PaymentStepper"
 
 export default function PaymentForm({ children }: { children: ReactNode }) {
     const params = useParams<{ id: string }>()
@@ -79,9 +80,11 @@ export default function PaymentForm({ children }: { children: ReactNode }) {
     }
 
     return (
-        <FormProvider {...methods}>
+        <div className="page-container flex flex-col gap-[32px] my-[32px] md:min-h-[1150px]">
+            <PaymentStepper currentStep={step}/>
+            <FormProvider {...methods}>
             {/* flex-col-reverse: на телефоне Rental Summary (идёт 2-м в DOM) оказывается сверху, как в Figma */}
-            <form className="page-container flex flex-col-reverse gap-[32px] my-[32px] xl:flex-row xl:items-start md:min-h-[1150px]">
+            <form className="flex flex-col gap-[32px]">
                 <AnimatePresence mode="wait" initial={false}>
                     <motion.div
                         key={step}
@@ -141,6 +144,8 @@ export default function PaymentForm({ children }: { children: ReactNode }) {
 
             </form>
         </FormProvider>
+        </div>
+        
     )
 }
 
