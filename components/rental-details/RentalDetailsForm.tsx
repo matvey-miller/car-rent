@@ -15,6 +15,13 @@ const TIME_OPTIONS = Array.from({ length: 24 }, (_, i) => `${i.toString().padSta
 const fieldBoxClass =
     "min-w-0 cursor-pointer bg-[#F6F7F9] rounded-[10px] px-[12px] py-[10px] md:bg-transparent md:rounded-none md:p-0 md:flex-1";
 
+function formatDate(dateStr: string): string {
+    const parts = dateStr.split("-");
+    if (parts.length !== 3) return dateStr;
+    const [year, month, day] = parts;
+    return `${day}.${month}.${year}`;
+}
+
 export default function RentalDetailsForm({ title, number, data, onChange, className = "" }: RentalDetailsFormProps) {
     return (
         <fieldset className={`r-details-form relative z-10 ${className} max-w-[840px]`}>
@@ -26,7 +33,6 @@ export default function RentalDetailsForm({ title, number, data, onChange, class
             </div>
 
             <div className="grid grid-cols-2 gap-[10px] md:flex md:items-center md:gap-[20px]">
-                {/* City — на всю ширину на мобилке (col-span-2) */}
                 <label className={`col-span-2 ${fieldBoxClass}`}>
                     <span className="flex items-center gap-[6px] text-s-8 font-bold text-secondary-500 leading-[24px] tracking-[-0.02em]">
                         <MapPin className="w-[14px] h-[14px] md:w-[16px] md:h-[16px] text-primary-500 shrink-0" aria-hidden="true" />
@@ -52,26 +58,37 @@ export default function RentalDetailsForm({ title, number, data, onChange, class
 
                 <div className="hidden md:block r-details-divider" aria-hidden="true" />
 
-                {/* Date — левая нижняя колонка на мобилке */}
                 <label className={fieldBoxClass}>
                     <span className="flex items-center gap-[6px] text-s-8 font-bold text-secondary-500 leading-[24px] tracking-[-0.02em]">
                         <Calendar className="w-[14px] h-[14px] md:w-[16px] md:h-[16px] text-primary-500 shrink-0" aria-hidden="true" />
                         Date
                     </span>
                     <div className="relative flex items-center mt-[4px] md:mt-[8px]">
+                        <span className="w-full pr-[18px] text-s-10 font-medium text-secondary-300 truncate">
+                            {data.date ? formatDate(data.date) : "Select your date"}
+                        </span>
+                        <img
+                            src="/rental-details/arrow-down.svg"
+                            alt=""
+                            aria-hidden="true"
+                            className="w-[14px] h-[14px] absolute right-0 pointer-events-none"
+                        />
                         <input
                             type="date"
                             value={data.date}
                             onChange={(e) => onChange({ ...data, date: e.target.value })}
-                            onClick={(e) => e.currentTarget.showPicker()}
-                            className="w-full outline-none text-s-10 font-medium text-secondary-300 bg-transparent cursor-pointer"
+                            onClick={(e) => {
+                                try {
+                                    e.currentTarget.showPicker?.();
+                                } catch {}
+                            }}
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                         />
                     </div>
                 </label>
 
                 <div className="hidden md:block r-details-divider" aria-hidden="true" />
 
-                {/* Time — правая нижняя колонка на мобилке */}
                 <label className={fieldBoxClass}>
                     <span className="flex items-center gap-[6px] text-s-8 font-bold text-secondary-500 leading-[24px] tracking-[-0.02em]">
                         <Clock className="w-[14px] h-[14px] md:w-[16px] md:h-[16px] text-primary-500 shrink-0" aria-hidden="true" />

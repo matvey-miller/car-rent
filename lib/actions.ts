@@ -3,7 +3,7 @@
 import { getServerSession } from "next-auth"
 import { revalidatePath } from "next/cache"
 import Stripe from "stripe"
-import { authOptions } from "../app/api/auth/[...nextauth]/route"
+import { authOptions } from "./auth"
 import type { BookingStatus } from "../data/booking"
 import type { RentalNotification } from "../data/rentals"
 import type { PaymentFormValues } from "./validations/payment"

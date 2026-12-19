@@ -1,13 +1,13 @@
-import { Plus_Jakarta_Sans } from "next/font/google";
-import "./globals.css";
-import type { ReactNode } from "react";
 import type { Metadata } from "next";
+import { Plus_Jakarta_Sans } from "next/font/google";
+import type { ReactNode } from "react";
+import CatalogPendingProvider from "../components/filter/CatalogPendidngProvider";
+import Footer from "../components/layout/Footer";
+import Header from "../components/layout/Header";
 import AuthProvider from "../components/providers/AuthProvider";
 import FavoritesProvider from "../components/providers/FavoritesProvider";
-import Footer from "../components/layout/Footer"
-import Header from "../components/layout/Header"
 import PopUpProvider from "../components/providers/PopUpProvider";
-import CatalogPendingProvider from "../components/filter/CatalogPendidngProvider"
+import "./globals.css";
 
 // 2. Экспортируем объект с метаданными
 export const metadata: Metadata = {
@@ -26,7 +26,7 @@ const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
 });
 
-export default function RootLayout({ children, }: { children: ReactNode; }) {
+export default async function RootLayout({ children, }: { children: ReactNode; }) {
   return (
     <html lang="en">
       <body className={`${jakarta.className} bg-bg-color min-h-screen flex flex-col`}>
