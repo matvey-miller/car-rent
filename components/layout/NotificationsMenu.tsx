@@ -170,7 +170,7 @@ export default function NotificationsMenu({ onOpenChange }: NotificationsMenuPro
                             </div>
 
                             {/* Содержимое: высота подстраивается под контент, при переполнении включается скролл */}
-                            <div className="min-h-0 flex-1 overflow-y-auto p-[16px] flex flex-col gap-[12px]">
+                            <div className="h-[250px] overflow-y-auto p-[16px] flex flex-col gap-[12px]">
                                 {isLoading && <NotificationsSkeleton />}
 
                                 {!isLoading && error && (

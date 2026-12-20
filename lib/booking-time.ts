@@ -3,6 +3,9 @@ import type { BookingStatus } from "../data/booking"
 export interface TimeState {
     progress: number;
     timeLabel: string;
+    timePrefix?: string;
+    timeValue?: string;
+    timeSuffix?: string;
     lateFee?: number;
     lateTime?: string;
 }
@@ -46,9 +49,12 @@ export function calculateTimeState(
 
     // Аренда еще не началась
     if (now < start) {
+        const duration = formatDuration(start - now)
         return {
             progress: 0,
-            timeLabel: `Starts in ${formatDuration(start - now)}`,
+            timeLabel: `Starts in ${duration}`,
+            timePrefix: "Starts in ",
+            timeValue: duration,
         }
     }
 
@@ -56,10 +62,13 @@ export function calculateTimeState(
     if (now >= start && now <= end) {
         const totalDuration = Math.max(end - start, 1)
         const progress = Math.min(100, Math.max(0, Math.round(((now - start) / totalDuration) * 100)))
+        const duration = formatDuration(end - now)
 
         return {
             progress,
-            timeLabel: `${formatDuration(end - now)} left`,
+            timeLabel: `${duration} left`,
+            timeValue: duration,
+            timeSuffix: " left",
         }
     }
 

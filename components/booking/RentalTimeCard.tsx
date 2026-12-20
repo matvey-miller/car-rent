@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
 import type { BookingPoint, BookingStatus } from "../../data/booking"
 import { calculateTimeState, getLiveStatus, type TimeState } from "../../lib/booking-time"
 import PenaltyAlert from "./PenaltyAlert"
@@ -55,7 +55,15 @@ export default function RentalTimeCard({
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="booking-card-title">Rental Time</h2>
                 <span className={`text-s-6 font-bold tracking-[-0.02em] ${isOverdue ? "text-[#FF4423]" : "text-secondary-500"}`}>
-                    {timeState.timeLabel}
+                    {timeState.timeValue ? (
+                        <>
+                            {timeState.timePrefix}
+                            <span className="text-primary-600">{timeState.timeValue}</span>
+                            {timeState.timeSuffix}
+                        </>
+                    ) : (
+                        timeState.timeLabel
+                    )}
                 </span>
             </div>
 

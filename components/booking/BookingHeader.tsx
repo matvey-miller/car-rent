@@ -30,7 +30,7 @@ export default function BookingHeader({
 
                 <div className="flex flex-col gap-1">
                     <h1 className="text-s-5 font-bold leading-[36px] tracking-[-0.03em] text-secondary-500">{carName}</h1>
-                    <span className="booking-label">{carType} · #{id}</span>
+                    <span className="booking-label break-all">{carType} · #{id}</span>
                 </div>
             </div>
 
