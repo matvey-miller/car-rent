@@ -3,10 +3,8 @@ import { getRental } from '../api'
 import { requireAuth } from '../requires'
 import { prisma } from '../prisma' // Именованный импорт в фигурных скобках
 import type { Rental } from '@prisma/client'
+import { OWNER_ID, RENTAL_ID, createMockRental} from './helpers/rental'
 
-//default values for tests and for default object in 'createMockRental'
-const RENTAL_ID = "rental-1"
-const OWNER_ID = "user-1"
 
 vi.mock('../requires', () => ({
     requireAuth: vi.fn()
@@ -81,28 +79,3 @@ describe("getRental", () => {
 })
 
 
-function createMockRental(override: Partial<Rental> = {}): Rental {
-    return {
-        id: RENTAL_ID,
-        createdAt: new Date('2026-12-04T12:00:00.000Z'),
-        carId: "car-1",
-        userId: OWNER_ID,
-        paymentIntentId: "123456789",
-        totalPrice: 3000,
-        status: "active",
-        clientName: "Alex",
-        clientPhone: "+0000000000000",
-        clientAddress: "Wallstreet 12/3",
-        clientCity: "New York",
-        pickUpLocation: "Berlin",
-        pickUpDate: "2026-12-04T11:40",
-        dropOffLocation: "Berlin",
-        dropOffDate: "2026-12-10T11:40",
-        promoCode: null,
-        discountPercent: null,
-        termsAccepted: true,
-        originalDropOffDate: null,
-        extensionPaymentIntentId: null,
-        ...override
-    }
-}
