@@ -2,7 +2,7 @@
 
 import { getServerSession } from "next-auth"
 import { revalidatePath } from "next/cache"
-import Stripe from "stripe"
+import { stripe } from "./stripe"
 import { authOptions } from "./auth"
 import type { BookingStatus } from "../data/booking"
 import type { RentalNotification } from "../data/rentals"
@@ -15,7 +15,6 @@ import { checkCarAvailability } from "./booking-availability"
 import { calculateTimeState, getLiveStatus } from "./booking-time"
 import {requireAuth, requireCar} from "./requires"
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string)
 
 /* ==========================================================================
    1. REVIEWS, HISTORY & NOTIFICATIONS

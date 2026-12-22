@@ -1,14 +1,16 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { getRental } from '../api'
 import { requireAuth } from '../requires'
 import { prisma } from '../prisma' // Именованный импорт в фигурных скобках
+import type { Rental } from '@prisma/client'
+import { OWNER_ID, RENTAL_ID, createMockRental} from './helpers/helper'
+
 
 vi.mock('../requires', () => ({
     requireAuth: vi.fn()
 }))
 
 vi.mock('../prisma', () => ({
-    // Подменяем именно экспортируемую константу prisma, а не default
     prisma: {
         rental: {
             findUnique: vi.fn()
@@ -16,32 +18,64 @@ vi.mock('../prisma', () => ({
     }
 }))
 
-describe('getRental', () => {
-    it('должен возвращать данные аренды, пользователь = владелец', async () => {
-        vi.mocked(requireAuth).mockResolvedValue({ userId: 'user-1' } as any)
-
-        const mockDate = new Date('2026-12-04T12:00:00Z')
-        vi.mocked(prisma.rental.findUnique).mockResolvedValue({
-            id: 'rental-1',
-            userId: 'user-1',
-            createdAt: mockDate,
-        } as any)
-
-
-        const result = await getRental('rental-1')
-        expect(result.id).toBe('rental-1')
-        expect(result.createdAt).toBe(mockDate.toISOString())
+describe("getRental", () => {
+    //сброс моков перед каждым новым тестом, чтобы значения не мешались
+    beforeEach(() => {
+        vi.resetAllMocks()
     })
-    it('должен выбрасывать ошибку, если пользователь - чужак', async () => {
-        // 1. Авторизация возвращает хакера
-        vi.mocked(requireAuth).mockResolvedValue({ userId: 'HACKER' } as any)
 
-        // 2. База возвращает только то, что нужно для проверки if
-        vi.mocked(prisma.rental.findUnique).mockResolvedValue({
-            userId: 'user-1'
-        } as any)
+    it("Если владелец пытается получить данные о своей брони", async () => {
+        vi.mocked(requireAuth).mockResolvedValue({ userId: OWNER_ID } as any)
 
-        // 3. Перехватываем асинхронную ошибку
-        await expect(getRental('rental-1')).rejects.toThrow("Access denied")
+        const rental = createMockRental()
+        vi.mocked(prisma.rental.findUnique).mockResolvedValue(rental)
+
+        const result = await getRental(RENTAL_ID) //запускаем функцию с тестовыми данными
+
+        //проверка
+        expect(result).toEqual({
+            ...rental,
+            discountPercent: undefined,
+            extensionPaymentIntentId: undefined,
+            promoCode: undefined,
+            originalDropOffDate: undefined,
+            createdAt: rental.createdAt.toISOString()
+        })
+    })
+
+    it("User-1 пытается посмотреть аренду от User-2", async () => {
+        vi.mocked(requireAuth).mockResolvedValue({ userId: OWNER_ID } as any)
+
+        //используем готовый объект с дефолтными даннными и меняем только те, что проверяем
+        vi.mocked(prisma.rental.findUnique).mockResolvedValue(createMockRental({userId: "user-2"}))
+
+
+        await expect(getRental(RENTAL_ID)).rejects.toThrow("Access denied")
+    })
+
+    it("User пытается запросить данные отмененной аренды", async () => {
+        vi.mocked(requireAuth).mockResolvedValue({ userId: OWNER_ID } as any)
+        
+        //используем готовый объект с дефолтными даннными и меняем только те, что проверяем
+        vi.mocked(prisma.rental.findUnique).mockResolvedValue(createMockRental({status: "cancelled"}))
+
+        await expect(getRental(RENTAL_ID)).rejects.toThrow("Access denied")
+    })
+
+    it("User пытается запросить данные аренды, которой не существует", async () => {
+        vi.mocked(requireAuth).mockResolvedValue({ userId: OWNER_ID } as any)
+
+        vi.mocked(prisma.rental.findUnique).mockResolvedValue(null)
+
+        await expect(getRental(RENTAL_ID)).rejects.toThrow("Access denied")
+    })
+
+    it("Незарегестрированный user пытается получить данные об аренде", async () => {
+        vi.mocked(requireAuth).mockRejectedValue(new Error("NEXT_REDIRECT"))
+
+        await expect(getRental(RENTAL_ID)).rejects.toThrow("NEXT_REDIRECT")
+        expect(prisma.rental.findUnique).not.toHaveBeenCalled()
     })
 })
+
+

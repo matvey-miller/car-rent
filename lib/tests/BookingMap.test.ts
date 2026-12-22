@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { getBounds } from '../BookingMap'
+import { getBounds } from '../../components/booking/BookingMap'
 
 describe('getBounds', () => {
     it('должен возвращать массив из минимальной и максимальной точек', () => {

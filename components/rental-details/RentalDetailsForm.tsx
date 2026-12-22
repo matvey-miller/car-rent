@@ -100,7 +100,7 @@ export default function RentalDetailsForm({ title, number, data, onChange, class
                             onChange={(e) => onChange({ ...data, time: e.target.value })}
                             className="w-full pr-[18px] outline-none text-s-10 font-medium text-secondary-300 bg-transparent cursor-pointer appearance-none truncate"
                         >
-                            <option value="" disabled>Select time</option>
+                            <option value="" disabled>Select your time</option>
                             {TIME_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
                         </select>
                         <img

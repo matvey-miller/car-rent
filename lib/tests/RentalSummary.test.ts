@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest'
-import { calculateDays } from '../RentalSummary'
+import { calculateDays } from '../../components/payment/RentalSummary'
 
 describe("calculating", () => {
     it("должен вычислять количество дней при корректных и полных входных данных", () => {

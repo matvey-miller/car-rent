@@ -5,5 +5,9 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    env: {
+      STRIPE_SECRET_KEY: 'sk_test_fake',
+    },
   },
+  
 })
