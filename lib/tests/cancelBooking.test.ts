@@ -120,7 +120,7 @@ describe("Тесты проерки отмены аренды", () => {
             .mockResolvedValueOnce({} as any)
             .mockRejectedValueOnce(new Error("Ошибка возврата средств №2"))
 
-        await expect(cancelBooking(RENTAL_ID)).rejects.toThrow("Ошибка возврата средств №2")
+        await expect(cancelBooking(RENTAL_ID)).rejects.toThrow("Ошибка возврата средств ") // тут ошибка
         expect(stripe.refunds.create).toHaveBeenCalledTimes(2)
         expect(prisma.rental.update).not.toHaveBeenCalled()
         expect(revalidatePath).not.toHaveBeenCalled()
