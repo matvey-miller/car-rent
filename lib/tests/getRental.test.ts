@@ -3,7 +3,7 @@ import { getRental } from '../api'
 import { requireAuth } from '../requires'
 import { prisma } from '../prisma' // Именованный импорт в фигурных скобках
 import type { Rental } from '@prisma/client'
-import { OWNER_ID, RENTAL_ID, createMockRental} from './helpers/rental'
+import { OWNER_ID, RENTAL_ID, createMockRental} from './helpers/helper'
 
 
 vi.mock('../requires', () => ({

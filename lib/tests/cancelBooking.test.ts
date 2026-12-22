@@ -4,7 +4,7 @@ import { cancelBooking } from '../actions';
 import { getRental } from '../api';
 import { prisma } from '../prisma'; // Именованный импорт в фигурных скобках
 import { stripe } from "../stripe";
-import { RENTAL_ID, createMockRentalTransaction } from './helpers/rental';
+import { RENTAL_ID, createMockRentalTransaction } from './helpers/helper';
 
 
 vi.mock("../api", () => ({
@@ -121,9 +121,7 @@ describe("Тесты проерки отмены аренды", () => {
             .mockRejectedValueOnce(new Error("Ошибка возврата средств №2"))
 
         
-        await cancelBooking(RENTAL_ID)
-        
-        await expect(cancelBooking(RENTAL_ID)).rejects.toThrow("Ошибка возврата средств №2") //тут ошибка должна быть
+        await expect(cancelBooking(RENTAL_ID)).rejects.toThrow("Ошибка возврата средств №2") 
         expect(stripe.refunds.create).toHaveBeenCalledTimes(2)
         expect(prisma.rental.update).not.toHaveBeenCalled()
         expect(revalidatePath).not.toHaveBeenCalled()
