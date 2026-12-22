@@ -5,9 +5,9 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: 'jsdom',
+    setupFiles: ['./vitest.setup.ts'],
     env: {
       STRIPE_SECRET_KEY: 'sk_test_fake',
     },
   },
-  
 })
